@@ -14,6 +14,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Image> Images => Set<Image>();
     public DbSet<Body> Bodies => Set<Body>();
     public DbSet<StorageLocation> StorageLocations => Set<StorageLocation>();
+    public DbSet<MissingPerson> MissingPersons => Set<MissingPerson>();
+    public DbSet<Relative> Relatives => Set<Relative>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder mb)

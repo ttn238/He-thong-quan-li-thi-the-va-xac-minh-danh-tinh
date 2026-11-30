@@ -1,0 +1,160 @@
+using DeathManagement.API.DTOs.MissingPerson;
+using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DeathManagement.API.Controllers;
+
+[ApiController]
+[Route("api/v1/missing-persons")]
+public class MissingPersonController : ControllerBase
+{
+    private readonly IMissingPersonService _service;
+
+    public MissingPersonController(IMissingPersonService? service = null)
+    {
+        _service = service ?? new MissingPersonService();
+    }
+
+    /// <summary>
+    /// Lấy danh sách hồ sơ người mất tích có phân trang và lọc
+    /// GET /api/v1/missing-persons
+    /// </summary>
+    [HttpGet]
+    [Authorize]
+    public async Task<ActionResult> GetPaged(
+        [FromQuery] string? keyword = null,
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        try
+        {
+            var (items, total) = await _service.GetPagedListAsync(keyword, status, page, pageSize);
+            return Ok(new
+            {
+                items,
+                totalCount = total,
+                pageIndex = page,
+                pageSize
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Lấy chi tiết một hồ sơ người mất tích theo mã định danh
+    /// GET /api/v1/missing-persons/{id}
+    /// </summary>
+    [HttpGet("{id:long}")]
+    [Authorize]
+    public async Task<ActionResult<MissingPersonDto>> GetById(long id)
+    {
+        try
+        {
+            var result = await _service.GetByIdAsync(id);
+            if (result == null)
+                return NotFound(new { message = $"Không tìm thấy hồ sơ người mất tích #{id}." });
+
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Khai báo tạo mới hồ sơ người mất tích
+    /// POST /api/v1/missing-persons
+    /// </summary>
+    [HttpPost]
+    [Authorize]
+    public async Task<ActionResult<MissingPersonDto>> Create([FromBody] CreateMissingPersonRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var created = await _service.CreateAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = created.MaHoSoMatTich }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Cập nhật thông tin hồ sơ người mất tích và danh sách người thân (Task 8.2)
+    /// PUT /api/v1/missing-persons/{id}
+    /// </summary>
+    [HttpPut("{id:long}")]
+    [Authorize]
+    public async Task<ActionResult<MissingPersonDto>> Update(long id, [FromBody] UpdateMissingPersonRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var updated = await _service.UpdateAsync(id, request);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Chuyển đổi trạng thái hồ sơ người mất tích (Task 8.2)
+    /// PATCH /api/v1/missing-persons/{id}/status
+    /// </summary>
+    [HttpPatch("{id:long}/status")]
+    [Authorize]
+    public async Task<ActionResult<MissingPersonDto>> ChangeStatus(long id, [FromBody] ChangeMissingPersonStatusRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var updated = await _service.ChangeStatusAsync(id, request.TrangThaiMoi, request.LyDo);
+            return Ok(new
+            {
+                message = $"Chuyển trạng thái hồ sơ #{id} sang '{request.TrangThaiMoi}' thành công.",
+                data = updated
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+}
