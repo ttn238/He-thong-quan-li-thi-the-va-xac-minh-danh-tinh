@@ -41,17 +41,22 @@ public class MissingPersonService : IMissingPersonService
     public async Task<(List<MissingPersonDto> Items, int Total)> GetPagedListAsync(
         string? keyword = null, string? status = null, int page = 1, int pageSize = 20)
     {
+        return await FilterAsync(new MissingPersonFilterRequest
+        {
+            Keyword = keyword,
+            TrangThai = status,
+            Page = page,
+            PageSize = pageSize
+        });
+    }
+
+    public async Task<(List<MissingPersonDto> Items, int Total)> FilterAsync(MissingPersonFilterRequest request)
+    {
         AccessControl.Require(ResourceMissingPerson, ActionView);
 
-        var (items, total) = await _repository.GetPagedListAsync(keyword, status, page, pageSize);
-
         var scope = AccessControl.ScopeOf(ResourceMissingPerson, ActionView);
-        if (scope == ScopeOwn)
-        {
-            var myId = AccessControl.UserId;
-            items = items.Where(x => !x.MaNguoiTao.HasValue || x.MaNguoiTao == myId).ToList();
-            total = items.Count;
-        }
+        var isOwnScope = scope == ScopeOwn;
+        var (items, total) = await _repository.FilterAsync(request, AccessControl.UserId, isOwnScope);
 
         return (items.Select(MapToDto).ToList(), total);
     }

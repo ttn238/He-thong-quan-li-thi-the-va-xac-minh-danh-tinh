@@ -49,31 +49,110 @@ public class MissingPersonRepository : IMissingPersonRepository
 
     public Task<(List<MissingPerson> Items, int Total)> GetPagedListAsync(
         string? keyword = null, string? status = null, int page = 1, int pageSize = 20) =>
+        FilterAsync(new MissingPersonFilterRequest
+        {
+            Keyword = keyword,
+            TrangThai = status,
+            Page = page,
+            PageSize = pageSize
+        });
+
+    public Task<(List<MissingPerson> Items, int Total)> FilterAsync(
+        MissingPersonFilterRequest filter, long? currentUserId = null, bool isOwnScope = false) =>
         WithDbAsync(async db =>
         {
+            // Xây dựng IQueryable động, chỉ nạp dữ liệu ở trang chỉ định (AsNoTracking tránh overhead và memory leak)
             var q = db.MissingPersons.AsNoTracking().Include(x => x.NguoiThans).AsQueryable();
 
-            if (!string.IsNullOrWhiteSpace(status))
+            // 1. Phân quyền dữ liệu theo phạm vi người tạo (nếu role NGUOI_DAN có scope OWN)
+            if (isOwnScope && currentUserId.HasValue)
             {
-                var s = status.Trim();
-                q = q.Where(x => x.TrangThai == s);
+                q = q.Where(x => !x.MaNguoiTao.HasValue || x.MaNguoiTao == currentUserId.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(keyword))
+            // 2. Lọc theo Giới tính (Nam / Nu / Khac / TatCa)
+            if (!string.IsNullOrWhiteSpace(filter.GioiTinh) &&
+                !filter.GioiTinh.Equals("TatCa", StringComparison.OrdinalIgnoreCase))
             {
-                var kw = keyword.Trim();
+                var gt = filter.GioiTinh.Trim();
+                q = q.Where(x => x.GioiTinh == gt);
+            }
+
+            // 3. Lọc theo Trạng thái (DangTimKiem / CoHoSoNghiVan / DaTimThay / DaDong)
+            if (!string.IsNullOrWhiteSpace(filter.TrangThai) &&
+                !filter.TrangThai.Equals("TatCa", StringComparison.OrdinalIgnoreCase))
+            {
+                var st = filter.TrangThai.Trim();
+                q = q.Where(x => x.TrangThai == st);
+            }
+
+            // 4. Lọc theo độ tuổi (TuTuoi - DenTuoi) tính toán từ NgaySinh
+            var today = DateTime.UtcNow.Date;
+            if (filter.TuTuoi.HasValue && filter.TuTuoi.Value >= 0)
+            {
+                // Độ tuổi >= TuTuoi => Ngày sinh <= hôm nay - TuTuoi năm
+                var maxBirthDate = today.AddYears(-filter.TuTuoi.Value);
+                q = q.Where(x => x.NgaySinh.HasValue && x.NgaySinh.Value <= maxBirthDate);
+            }
+
+            if (filter.DenTuoi.HasValue && filter.DenTuoi.Value >= 0)
+            {
+                // Độ tuổi <= DenTuoi => Ngày sinh >= hôm nay - (DenTuoi + 1) năm + 1 ngày
+                var minBirthDate = today.AddYears(-(filter.DenTuoi.Value + 1)).AddDays(1);
+                q = q.Where(x => x.NgaySinh.HasValue && x.NgaySinh.Value >= minBirthDate);
+            }
+
+            // 5. Lọc theo khoảng thời gian mất tích (TuNgay - DenNgay)
+            if (filter.TuNgay.HasValue)
+            {
+                q = q.Where(x => x.ThoiGianMatTich.HasValue && x.ThoiGianMatTich.Value >= filter.TuNgay.Value);
+            }
+
+            if (filter.DenNgay.HasValue)
+            {
+                q = q.Where(x => x.ThoiGianMatTich.HasValue && x.ThoiGianMatTich.Value <= filter.DenNgay.Value);
+            }
+
+            // 6. Lọc theo Nơi mất tích (Tỉnh/Thành phố hoặc Quận/Huyện)
+            if (!string.IsNullOrWhiteSpace(filter.NoiMatTich))
+            {
+                var nmt = filter.NoiMatTich.Trim();
+                q = q.Where(x => x.NoiMatTich != null && x.NoiMatTich.Contains(nmt));
+            }
+
+            // 7. Tìm kiếm tự do theo Từ khóa
+            if (!string.IsNullOrWhiteSpace(filter.Keyword))
+            {
+                var kw = filter.Keyword.Trim();
                 q = q.Where(x =>
                     x.HoTen.Contains(kw) ||
                     (x.NoiMatTich != null && x.NoiMatTich.Contains(kw)) ||
                     (x.DacDiemNhanDang != null && x.DacDiemNhanDang.Contains(kw)));
             }
 
+            // 8. Đếm tổng số bản ghi thỏa điều kiện trên SQL Server
             var total = await q.CountAsync();
-            page = Math.Max(1, page);
-            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            // 9. Sắp xếp động
+            var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+            q = (sortBy, filter.SortDescending) switch
+            {
+                ("hoten", false) => q.OrderBy(x => x.HoTen),
+                ("hoten", true)  => q.OrderByDescending(x => x.HoTen),
+                ("ngaysinh", false) => q.OrderBy(x => x.NgaySinh),
+                ("ngaysinh", true)  => q.OrderByDescending(x => x.NgaySinh),
+                ("thoigianmattich", false) => q.OrderBy(x => x.ThoiGianMatTich),
+                ("thoigianmattich", true)  => q.OrderByDescending(x => x.ThoiGianMatTich),
+                ("trangthai", false) => q.OrderBy(x => x.TrangThai),
+                ("trangthai", true)  => q.OrderByDescending(x => x.TrangThai),
+                _ => filter.SortDescending ? q.OrderByDescending(x => x.MaHoSoMatTich) : q.OrderBy(x => x.MaHoSoMatTich)
+            };
+
+            // 10. Phân trang lấy đúng tập bản ghi cần thiết (Skip/Take)
+            var page = Math.Max(1, filter.Page);
+            var pageSize = Math.Clamp(filter.PageSize, 1, 100);
 
             var items = await q
-                .OrderByDescending(x => x.MaHoSoMatTich)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

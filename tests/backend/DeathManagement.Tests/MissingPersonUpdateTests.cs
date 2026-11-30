@@ -30,11 +30,66 @@ public class MissingPersonUpdateTests
 
         public Task<(List<MissingPerson> Items, int Total)> GetPagedListAsync(string? keyword = null, string? status = null, int page = 1, int pageSize = 20)
         {
+            return FilterAsync(new MissingPersonFilterRequest { Keyword = keyword, TrangThai = status, Page = page, PageSize = pageSize });
+        }
+
+        public Task<(List<MissingPerson> Items, int Total)> FilterAsync(
+            MissingPersonFilterRequest filter, long? currentUserId = null, bool isOwnScope = false)
+        {
             var q = Database.AsQueryable();
-            if (!string.IsNullOrWhiteSpace(status)) q = q.Where(x => x.TrangThai == status);
-            if (!string.IsNullOrWhiteSpace(keyword)) q = q.Where(x => x.HoTen.Contains(keyword));
+
+            // Phân quyền theo phạm vi người tạo
+            if (isOwnScope && currentUserId.HasValue)
+                q = q.Where(x => !x.MaNguoiTao.HasValue || x.MaNguoiTao == currentUserId.Value);
+
+            // Giới tính
+            if (!string.IsNullOrWhiteSpace(filter.GioiTinh) &&
+                !filter.GioiTinh.Equals("TatCa", StringComparison.OrdinalIgnoreCase))
+                q = q.Where(x => x.GioiTinh == filter.GioiTinh.Trim());
+
+            // Trạng thái
+            if (!string.IsNullOrWhiteSpace(filter.TrangThai) &&
+                !filter.TrangThai.Equals("TatCa", StringComparison.OrdinalIgnoreCase))
+                q = q.Where(x => x.TrangThai == filter.TrangThai.Trim());
+
+            // Lọc độ tuổi
+            var today = DateTime.UtcNow.Date;
+            if (filter.TuTuoi.HasValue)
+            {
+                var maxBirth = today.AddYears(-filter.TuTuoi.Value);
+                q = q.Where(x => x.NgaySinh.HasValue && x.NgaySinh.Value <= maxBirth);
+            }
+            if (filter.DenTuoi.HasValue)
+            {
+                var minBirth = today.AddYears(-(filter.DenTuoi.Value + 1)).AddDays(1);
+                q = q.Where(x => x.NgaySinh.HasValue && x.NgaySinh.Value >= minBirth);
+            }
+
+            // Khoảng thời gian mất tích
+            if (filter.TuNgay.HasValue)
+                q = q.Where(x => x.ThoiGianMatTich.HasValue && x.ThoiGianMatTich.Value >= filter.TuNgay.Value);
+            if (filter.DenNgay.HasValue)
+                q = q.Where(x => x.ThoiGianMatTich.HasValue && x.ThoiGianMatTich.Value <= filter.DenNgay.Value);
+
+            // Nơi mất tích
+            if (!string.IsNullOrWhiteSpace(filter.NoiMatTich))
+                q = q.Where(x => x.NoiMatTich != null && x.NoiMatTich.Contains(filter.NoiMatTich.Trim()));
+
+            // Từ khóa tự do
+            if (!string.IsNullOrWhiteSpace(filter.Keyword))
+            {
+                var kw = filter.Keyword.Trim();
+                q = q.Where(x =>
+                    x.HoTen.Contains(kw) ||
+                    (x.NoiMatTich != null && x.NoiMatTich.Contains(kw)) ||
+                    (x.DacDiemNhanDang != null && x.DacDiemNhanDang.Contains(kw)));
+            }
+
             var total = q.Count();
-            return Task.FromResult((q.Skip((page - 1) * pageSize).Take(pageSize).ToList(), total));
+            var page = Math.Max(1, filter.Page);
+            var pageSize = Math.Clamp(filter.PageSize, 1, 100);
+            var items = q.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            return Task.FromResult((items, total));
         }
 
         public Task<MissingPerson> CreateAsync(MissingPerson entity, List<UpdateRelativeDto>? relatives, long? userId)

@@ -18,26 +18,51 @@ public class MissingPersonController : ControllerBase
     }
 
     /// <summary>
-    /// Lấy danh sách hồ sơ người mất tích có phân trang và lọc
+    /// Lấy danh sách hồ sơ người mất tích có phân trang và bộ lọc động nhiều tiêu chí (Task 8.8)
     /// GET /api/v1/missing-persons
     /// </summary>
     [HttpGet]
     [Authorize]
-    public async Task<ActionResult> GetPaged(
-        [FromQuery] string? keyword = null,
-        [FromQuery] string? status = null,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
+    public async Task<ActionResult> GetPaged([FromQuery] MissingPersonFilterRequest request)
     {
         try
         {
-            var (items, total) = await _service.GetPagedListAsync(keyword, status, page, pageSize);
+            var (items, total) = await _service.FilterAsync(request);
+            var pageSize = request.PageSize > 0 ? request.PageSize : 20;
             return Ok(new
             {
                 items,
                 totalCount = total,
-                pageIndex = page,
-                pageSize
+                pageIndex = request.Page > 0 ? request.Page : 1,
+                pageSize,
+                totalPages = (int)Math.Ceiling((double)total / pageSize)
+            });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Lọc hồ sơ người mất tích bằng JSON body (Task 8.8)
+    /// POST /api/v1/missing-persons/filter
+    /// </summary>
+    [HttpPost("filter")]
+    [Authorize]
+    public async Task<ActionResult> Filter([FromBody] MissingPersonFilterRequest request)
+    {
+        try
+        {
+            var (items, total) = await _service.FilterAsync(request);
+            var pageSize = request.PageSize > 0 ? request.PageSize : 20;
+            return Ok(new
+            {
+                items,
+                totalCount = total,
+                pageIndex = request.Page > 0 ? request.Page : 1,
+                pageSize,
+                totalPages = (int)Math.Ceiling((double)total / pageSize)
             });
         }
         catch (Exception ex)

@@ -7,6 +7,7 @@ import AiResultPage from '../pages/identification/AiResultPage';
 import UserManagement from '../pages/users/UserManagement';
 import RoleManagement from '../pages/roles/RoleManagement';
 import StorageManagement from '../pages/storage/StorageManagement';
+import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
 import { authService } from '../services/authService';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -25,6 +26,7 @@ export default function AppRoutes() {
         <Route path="/admin/roles" element={<RequireAuth><RoleManagement /></RequireAuth>} />
         <Route path="/storage" element={<RequireAuth><StorageManagement /></RequireAuth>} />
         <Route path="/storage/locations" element={<RequireAuth><StorageManagement /></RequireAuth>} />
+        <Route path="/missing-persons" element={<RequireAuth><MissingPersonManagement /></RequireAuth>} />
         <Route path="/bodies/:id" element={<RequireAuth><BodyProfile /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>;
