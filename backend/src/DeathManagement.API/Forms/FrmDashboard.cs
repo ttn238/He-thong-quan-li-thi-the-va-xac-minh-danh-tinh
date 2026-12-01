@@ -173,8 +173,14 @@ public class FrmDashboard : Form
         })
         { Visible = AccessControl.Can(ResourceBody, ActionCreate) };
         mnuNghiepVu.DropDownItems.Add(mnuLapHoSoThiThe);
-        mnuNghiepVu.DropDownItems.Add(new ToolStripMenuItem("Hồ sơ người mất tích...")
-        { Visible = AccessControl.Can(ResourceMissingPerson, ActionView) });
+        var mnuNguoiMatTich = new ToolStripMenuItem("Hồ sơ người mất tích...", null, (s, e) =>
+        {
+            if (!PermissionUi.Check(this, ResourceMissingPerson, ActionView)) return;
+            using var f = new FrmQuanLyNguoiMatTich();
+            f.ShowDialog(this);
+        })
+        { Visible = AccessControl.Can(ResourceMissingPerson, ActionView) };
+        mnuNghiepVu.DropDownItems.Add(mnuNguoiMatTich);
         mnuNghiepVu.DropDownItems.Add(new ToolStripMenuItem("Đối chiếu & Xác minh danh tính...")
         { Visible = AccessControl.Can(ResourceMatching, ActionView) });
         var mnuKetQuaAi = new ToolStripMenuItem("🤖 Phân tích AI & Hiển thị kết quả AI...", null, (s, e) =>

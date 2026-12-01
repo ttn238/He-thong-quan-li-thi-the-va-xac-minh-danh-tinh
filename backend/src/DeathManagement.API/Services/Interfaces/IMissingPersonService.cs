@@ -4,8 +4,11 @@ namespace DeathManagement.API.Services.Interfaces;
 
 public interface IMissingPersonService
 {
-    /// <summary>
-    /// Xem chi tiết đầy đủ hồ sơ người mất tích theo mã (Task 8.4 — Yêu cầu quyền MISSING_PERSON:VIEW).
-    /// </summary>
-    Task<MissingPersonDetailDto?> GetByIdAsync(long maHoSoMatTich);
+    Task<MissingPersonDto?> GetSummaryByIdAsync(long id);
+    Task<(List<MissingPersonDto> Items, int Total)> GetPagedListAsync(string? keyword = null, string? status = null, int page = 1, int pageSize = 20);
+    Task<(List<MissingPersonDto> Items, int Total)> FilterAsync(MissingPersonFilterRequest request);
+    Task<MissingPersonDto> CreateAsync(CreateMissingPersonRequest request);
+    Task<MissingPersonDto> UpdateAsync(long id, UpdateMissingPersonRequest request);
+    Task<MissingPersonDto> ChangeStatusAsync(long id, string newStatus, string? reason = null);
+    Task<MissingPersonDetailDto?> GetByIdAsync(long id);
 }

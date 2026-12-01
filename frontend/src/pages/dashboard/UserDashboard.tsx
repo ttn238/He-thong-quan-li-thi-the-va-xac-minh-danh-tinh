@@ -23,6 +23,15 @@ export default function UserDashboard() {
             <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">Phân hệ nghiệp vụ</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <Link
+                    to="/missing-persons"
+                    className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
+                >
+                    <div className="text-2xl mb-2">👤</div>
+                    <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Hồ sơ Người mất tích</div>
+                    <div className="text-xs text-slate-500 mt-1">Tìm kiếm, lọc đa tiêu chí và quản lý trạng thái hồ sơ</div>
+                </Link>
+
+                <Link
                     to="/storage"
                     className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
                 >

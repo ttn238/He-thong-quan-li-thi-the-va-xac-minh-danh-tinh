@@ -1,12 +1,60 @@
-import ApiClient from './api';
-import type { MissingPersonDetail } from '../types/MissingPerson';
+import { ApiClient } from './api';
+import type {
+  MissingPerson,
+  MissingPersonDetail,
+  MissingPersonFilterParams,
+  PagedMissingPersonResult,
+} from '../types/MissingPerson';
 
 export const missingPersonService = {
   /**
-   * Lấy chi tiết đầy đủ hồ sơ người mất tích (GET /api/v1/missing-persons/{id}).
+   * Lấy danh sách hồ sơ người mất tích kết hợp nhiều tiêu chí lọc (Task 8.8)
+   */
+  async getMissingPersons(params?: MissingPersonFilterParams): Promise<PagedMissingPersonResult> {
+    const query = new URLSearchParams();
+    if (params?.keyword) query.set('keyword', params.keyword);
+    if (params?.gioiTinh) query.set('gioiTinh', params.gioiTinh);
+    if (params?.trangThai) query.set('trangThai', params.trangThai);
+    if (params?.tuTuoi !== undefined && params.tuTuoi !== null) query.set('tuTuoi', params.tuTuoi.toString());
+    if (params?.denTuoi !== undefined && params.denTuoi !== null) query.set('denTuoi', params.denTuoi.toString());
+    if (params?.tuNgay) query.set('tuNgay', params.tuNgay);
+    if (params?.denNgay) query.set('denNgay', params.denNgay);
+    if (params?.noiMatTich) query.set('noiMatTich', params.noiMatTich);
+    if (params?.page) query.set('page', params.page.toString());
+    if (params?.pageSize) query.set('pageSize', params.pageSize.toString());
+    if (params?.sortBy) query.set('sortBy', params.sortBy);
+    if (params?.sortDescending !== undefined) query.set('sortDescending', params.sortDescending.toString());
+
+    const qs = query.toString();
+    const endpoint = `/missing-persons${qs ? `?${qs}` : ''}`;
+    return await ApiClient.request<PagedMissingPersonResult>(endpoint);
+  },
+
+  /**
+   * Xem chi tiết một hồ sơ người mất tích
    */
   async getById(id: number): Promise<MissingPersonDetail> {
-    return ApiClient.get<MissingPersonDetail>(`/missing-persons/${id}`);
+    return await ApiClient.request<MissingPersonDetail>(`/missing-persons/${id}`);
+  },
+
+  /**
+   * Cập nhật thông tin hồ sơ và người thân (Task 8.2)
+   */
+  async update(id: number, payload: Partial<MissingPerson>): Promise<MissingPerson> {
+    return await ApiClient.request<MissingPerson>(`/missing-persons/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Cập nhật trạng thái hồ sơ (Task 8.2)
+   */
+  async changeStatus(id: number, trangThaiMoi: string, lyDo?: string): Promise<MissingPerson> {
+    return await ApiClient.request<MissingPerson>(`/missing-persons/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ trangThaiMoi, lyDo }),
+    });
   },
 };
 

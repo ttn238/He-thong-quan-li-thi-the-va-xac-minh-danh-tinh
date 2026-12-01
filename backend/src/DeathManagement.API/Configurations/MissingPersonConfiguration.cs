@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DeathManagement.API.Configurations;
 
-/// <summary>
-/// EF Core fluent mapping cho bảng HoSoNguoiMatTich và NguoiThan.
-/// </summary>
 public class MissingPersonConfiguration : IEntityTypeConfiguration<MissingPerson>
 {
     public void Configure(EntityTypeBuilder<MissingPerson> b)
@@ -14,13 +11,19 @@ public class MissingPersonConfiguration : IEntityTypeConfiguration<MissingPerson
         b.ToTable("HoSoNguoiMatTich");
         b.HasKey(x => x.MaHoSoMatTich);
 
-        b.Property(x => x.MaHoSoMatTich).ValueGeneratedOnAdd();
         b.Property(x => x.HoTen).HasMaxLength(150).IsRequired();
         b.Property(x => x.NgaySinh).HasColumnType("date");
         b.Property(x => x.GioiTinh).HasMaxLength(10);
+        b.Property(x => x.ThoiGianMatTich);
         b.Property(x => x.NoiMatTich).HasMaxLength(255);
-        b.Property(x => x.TrangThai).HasMaxLength(30).IsRequired()
-            .HasDefaultValue(MissingPerson.StatusDangTimKiem);
+        b.Property(x => x.TrangThai).HasMaxLength(30).IsRequired().HasDefaultValue("DangTimKiem");
+        b.Property(x => x.DacDiemNhanDang).HasColumnType("nvarchar(max)");
+        b.Property(x => x.MaNguoiTao);
+
+        b.HasMany(x => x.NguoiThans)
+         .WithOne(x => x.HoSoMatTich)
+         .HasForeignKey(x => x.MaHoSoMatTich)
+         .OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -31,16 +34,9 @@ public class RelativeConfiguration : IEntityTypeConfiguration<Relative>
         b.ToTable("NguoiThan");
         b.HasKey(x => x.MaNguoiThan);
 
-        b.Property(x => x.MaNguoiThan).ValueGeneratedOnAdd();
         b.Property(x => x.HoTen).HasMaxLength(150).IsRequired();
         b.Property(x => x.QuanHe).HasMaxLength(50);
         b.Property(x => x.SoDienThoai).HasMaxLength(15);
         b.Property(x => x.DiaChi).HasMaxLength(255);
-        b.Property(x => x.MaHoSoMatTich).IsRequired();
-
-        b.HasOne(x => x.HoSoMatTich)
-            .WithMany(m => m.NguoiThans)
-            .HasForeignKey(x => x.MaHoSoMatTich)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }
