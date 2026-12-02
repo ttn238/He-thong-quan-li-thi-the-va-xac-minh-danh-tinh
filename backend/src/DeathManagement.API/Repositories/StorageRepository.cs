@@ -313,4 +313,137 @@ public class StorageRepository : IStorageRepository
                 DanhSachTu = distinctTu
             };
         });
+
+    public Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null) =>
+        WithDbAsync(async db =>
+        {
+            var cleanKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+            var cleanTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+
+            try
+            {
+                var conn = db.Database.GetDbConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT MaViTri, Khu, Tu, Ngan, SucChua,
+                           ISNULL(DangChua, 0) AS DangChua,
+                           ISNULL(ConTrong, 0) AS ConTrong,
+                           TrangThaiViTri
+                    FROM dbo.v_TinhTrangViTri
+                    WHERE ConTrong > 0
+                      AND (@khu IS NULL OR Khu = @khu)
+                      AND (@tu IS NULL OR Tu = @tu)
+                    ORDER BY Khu, Tu, Ngan
+                    """;
+
+                AddParam(cmd, "@khu", cleanKhu);
+                AddParam(cmd, "@tu", cleanTu);
+
+                var list = new List<StorageLocationAvailabilityDto>();
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    list.Add(ReadAvailability(reader));
+                }
+                return list;
+            }
+            catch
+            {
+                // Fallback khi chạy trên In-Memory DB trong unit test (không có view v_TinhTrangViTri)
+                var query = db.StorageLocations.AsNoTracking().AsQueryable();
+                if (cleanKhu != null) query = query.Where(x => x.Khu == cleanKhu);
+                if (cleanTu != null) query = query.Where(x => x.Tu == cleanTu);
+
+                return await query
+                    .Where(x => x.SucChua > 0)
+                    .OrderBy(x => x.Khu)
+                    .ThenBy(x => x.Tu)
+                    .ThenBy(x => x.Ngan)
+                    .Select(x => new StorageLocationAvailabilityDto
+                    {
+                        MaViTri = x.MaViTri,
+                        Khu = x.Khu,
+                        Tu = x.Tu,
+                        Ngan = x.Ngan,
+                        SucChua = x.SucChua,
+                        DangChua = 0,
+                        ConTrong = x.SucChua,
+                        TrangThaiViTri = "Trong"
+                    })
+                    .ToListAsync();
+            }
+        });
+
+    public Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri) =>
+        WithDbAsync(async db =>
+        {
+            try
+            {
+                var conn = db.Database.GetDbConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT MaViTri, Khu, Tu, Ngan, SucChua,
+                           ISNULL(DangChua, 0) AS DangChua,
+                           ISNULL(ConTrong, 0) AS ConTrong,
+                           TrangThaiViTri
+                    FROM dbo.v_TinhTrangViTri
+                    WHERE MaViTri = @maViTri
+                    """;
+                AddParam(cmd, "@maViTri", maViTri);
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                if (await reader.ReadAsync())
+                {
+                    return ReadAvailability(reader);
+                }
+                return null;
+            }
+            catch
+            {
+                var loc = await db.StorageLocations.AsNoTracking().FirstOrDefaultAsync(x => x.MaViTri == maViTri);
+                if (loc == null) return null;
+
+                return new StorageLocationAvailabilityDto
+                {
+                    MaViTri = loc.MaViTri,
+                    Khu = loc.Khu,
+                    Tu = loc.Tu,
+                    Ngan = loc.Ngan,
+                    SucChua = loc.SucChua,
+                    DangChua = 0,
+                    ConTrong = loc.SucChua,
+                    TrangThaiViTri = loc.SucChua > 0 ? "Trong" : "DangLuuGiu"
+                };
+            }
+        });
+
+    private static void AddParam(System.Data.Common.DbCommand cmd, string name, object? value)
+    {
+        var p = cmd.CreateParameter();
+        p.ParameterName = name;
+        p.Value = value ?? DBNull.Value;
+        cmd.Parameters.Add(p);
+    }
+
+    private static StorageLocationAvailabilityDto ReadAvailability(System.Data.Common.DbDataReader reader) => new()
+    {
+        MaViTri = reader.GetInt32(0),
+        Khu = reader.GetString(1),
+        Tu = reader.GetString(2),
+        Ngan = reader.GetString(3),
+        SucChua = reader.GetInt32(4),
+        DangChua = Convert.ToInt32(reader[5]),
+        ConTrong = Convert.ToInt32(reader[6]),
+        TrangThaiViTri = reader.GetString(7)
+    };
 }

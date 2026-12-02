@@ -28,4 +28,14 @@ public interface IStorageService
     /// Lấy chi tiết thống kê một Khu lưu trữ (Task 7.2)
     /// </summary>
     Task<StorageZoneDto?> GetZoneAsync(string khu);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn đang còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
+    /// </summary>
+    Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Kiểm tra sức chứa của một ngăn lưu trữ trước khi tiếp nhận / điều chuyển (Task 7.5)
+    /// </summary>
+    Task<StorageCapacityCheckDto> CheckCapacityAsync(int maViTri);
 }

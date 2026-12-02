@@ -65,6 +65,43 @@ public class StorageController : ControllerBase
     }
 
     /// <summary>
+    /// Lấy danh sách các ngăn còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
+    /// GET /api/v1/storage/available-locations?khu=...&tu=...
+    /// </summary>
+    [HttpGet("available-locations")]
+    [Authorize]
+    public async Task<ActionResult<List<StorageLocationAvailabilityDto>>> GetAvailableLocations(
+        [FromQuery] string? khu = null,
+        [FromQuery] string? tu = null)
+    {
+        var items = await _storageService.GetAvailableLocationsAsync(khu, tu);
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Kiểm tra sức chứa của một ngăn lưu trữ trước khi tiếp nhận / điều chuyển (Task 7.5)
+    /// GET /api/v1/storage/{id}/capacity
+    /// </summary>
+    [HttpGet("{id:int}/capacity")]
+    [Authorize]
+    public async Task<ActionResult<StorageCapacityCheckDto>> CheckCapacity(int id)
+    {
+        try
+        {
+            var result = await _storageService.CheckCapacityAsync(id);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Lấy danh sách vị trí lưu trữ có phân trang và lọc theo Khu, Tủ, từ khóa
     /// </summary>
     [HttpGet]

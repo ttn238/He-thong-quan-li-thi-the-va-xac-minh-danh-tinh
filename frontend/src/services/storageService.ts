@@ -5,6 +5,8 @@ import {
   UpdateStorageLocationPayload,
   StorageLocationFilterParams,
   PagedStorageLocationResult,
+  StorageLocationAvailability,
+  StorageCapacityCheck,
 } from '../types/StorageLocation';
 
 export const storageService = {
@@ -65,6 +67,26 @@ export const storageService = {
     return await ApiClient.request<{ message: string }>(`/storage-locations/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  /**
+   * Lấy danh sách ngăn còn chỗ trống (ConTrong > 0) theo Khu/Tủ (Task 7.5)
+   */
+  async getAvailableLocations(khu?: string, tu?: string): Promise<StorageLocationAvailability[]> {
+    const query = new URLSearchParams();
+    if (khu) query.set('khu', khu);
+    if (tu) query.set('tu', tu);
+    const qs = query.toString();
+    return await ApiClient.request<StorageLocationAvailability[]>(
+      `/storage/available-locations${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  /**
+   * Kiểm tra sức chứa của một ngăn trước khi submit form tiếp nhận / điều chuyển (Task 7.5)
+   */
+  async checkCapacity(maViTri: number): Promise<StorageCapacityCheck> {
+    return await ApiClient.request<StorageCapacityCheck>(`/storage/${maViTri}/capacity`);
   },
 };
 
