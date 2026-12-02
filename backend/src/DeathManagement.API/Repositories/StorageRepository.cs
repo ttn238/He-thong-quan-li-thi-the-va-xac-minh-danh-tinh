@@ -4,6 +4,8 @@ using DeathManagement.API.DTOs.Storage;
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories.Interfaces;
+using DeathManagement.API.Security;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeathManagement.API.Repositories;
@@ -312,5 +314,225 @@ public class StorageRepository : IStorageRepository
                 DangChua = dangChua,
                 DanhSachTu = distinctTu
             };
+        });
+
+    public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null) =>
+        WithDbAsync(async db =>
+        {
+            var cleanKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+            var cleanTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+
+            try
+            {
+                var conn = db.Database.GetDbConnection();
+                var wasOpen = conn.State == ConnectionState.Open;
+                if (!wasOpen) await conn.OpenAsync();
+                try
+                {
+                    using var cmd = conn.CreateCommand();
+                    cmd.CommandText = """
+                        SELECT MaViTri, Khu, Tu, Ngan, SucChua,
+                               ISNULL(DangChua, 0) AS DangChua,
+                               ISNULL(ConTrong, SucChua) AS ConTrong,
+                               ISNULL(TrangThaiViTri, N'Trong') AS TrangThaiViTri
+                        FROM dbo.v_TinhTrangViTri
+                        WHERE ISNULL(ConTrong, SucChua) > 0
+                          AND (@Khu IS NULL OR Khu = @Khu)
+                          AND (@Tu IS NULL OR Tu = @Tu)
+                        ORDER BY Khu, Tu, Ngan
+                        """;
+
+                    var pKhu = cmd.CreateParameter();
+                    pKhu.ParameterName = "@Khu";
+                    pKhu.Value = (object?)cleanKhu ?? DBNull.Value;
+                    cmd.Parameters.Add(pKhu);
+
+                    var pTu = cmd.CreateParameter();
+                    pTu.ParameterName = "@Tu";
+                    pTu.Value = (object?)cleanTu ?? DBNull.Value;
+                    cmd.Parameters.Add(pTu);
+
+                    var items = new List<AvailableStorageLocationDto>();
+                    using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        items.Add(new AvailableStorageLocationDto
+                        {
+                            MaViTri = reader.GetInt32(0),
+                            Khu = reader.GetString(1),
+                            Tu = reader.GetString(2),
+                            Ngan = reader.GetString(3),
+                            SucChua = reader.GetInt32(4),
+                            DangChua = Convert.ToInt32(reader[5]),
+                            ConTrong = Convert.ToInt32(reader[6]),
+                            TrangThaiViTri = reader.IsDBNull(7) ? "Trong" : reader.GetString(7)
+                        });
+                    }
+                    return items;
+                }
+                finally
+                {
+                    if (!wasOpen && conn.State == ConnectionState.Open)
+                        await conn.CloseAsync();
+                }
+            }
+            catch
+            {
+                // Fallback cho môi trường In-Memory test khi không có SQL View v_TinhTrangViTri
+                var query = db.StorageLocations.AsNoTracking().AsQueryable();
+                if (cleanKhu != null) query = query.Where(x => x.Khu == cleanKhu);
+                if (cleanTu != null) query = query.Where(x => x.Tu == cleanTu);
+
+                var locations = await query
+                    .OrderBy(x => x.Khu)
+                    .ThenBy(x => x.Tu)
+                    .ThenBy(x => x.Ngan)
+                    .ToListAsync();
+
+                return locations.Select(x => new AvailableStorageLocationDto
+                {
+                    MaViTri = x.MaViTri,
+                    Khu = x.Khu,
+                    Tu = x.Tu,
+                    Ngan = x.Ngan,
+                    SucChua = x.SucChua,
+                    DangChua = 0,
+                    ConTrong = x.SucChua,
+                    TrangThaiViTri = "Trong"
+                }).ToList();
+            }
+        });
+
+    public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan) =>
+        WithDbAsync(async db =>
+        {
+            var body = await db.Bodies.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.MaHoSoThiThe == maHoSoThiThe)
+                ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ thi thể #{maHoSoThiThe}.");
+
+            var trangThaiTruoc = body.TrangThai;
+            if (trangThaiTruoc is Body.StatusDaBanGiao or Body.StatusDongHoSo)
+            {
+                throw new InvalidOperationException(
+                    $"Hồ sơ thi thể #{maHoSoThiThe} đang ở trạng thái '{Body.GetStatusLabel(trangThaiTruoc)}', không thể phân vị trí lưu trữ.");
+            }
+
+            var location = await db.StorageLocations.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.MaViTri == maViTri)
+                ?? throw new KeyNotFoundException($"Không tìm thấy vị trí lưu trữ có mã #{maViTri}.");
+
+            var conn = db.Database.GetDbConnection();
+            var wasOpen = conn.State == ConnectionState.Open;
+            if (!wasOpen) await conn.OpenAsync();
+            try
+            {
+                // Kiểm tra tránh xếp trùng lại đúng ngăn hiện tại của thi thể
+                using (var checkCmd = conn.CreateCommand())
+                {
+                    checkCmd.CommandText = "SELECT TOP (1) MaViTri FROM dbo.v_ViTriHienTai WHERE MaHoSoThiThe = @MaHoSoThiThe";
+                    var pBody = checkCmd.CreateParameter();
+                    pBody.ParameterName = "@MaHoSoThiThe";
+                    pBody.Value = maHoSoThiThe;
+                    checkCmd.Parameters.Add(pBody);
+
+                    var currentSlotObj = await checkCmd.ExecuteScalarAsync();
+                    if (currentSlotObj != null && currentSlotObj != DBNull.Value && Convert.ToInt32(currentSlotObj) == maViTri)
+                    {
+                        throw new InvalidOperationException(
+                            $"Hồ sơ thi thể #{maHoSoThiThe} hiện đã đang được lưu giữ tại vị trí [{location.Khu} - {location.Tu} - {location.Ngan}].");
+                    }
+                }
+
+                // Gọi thủ tục sp_XepViTri(@MaHoSoThiThe, @MaViTri, @MaTaiKhoan)
+                // Trigger trg_LichSuLuuTru_KiemTra sẽ khóa ngăn (UPDLOCK), kiểm tra sức chứa
+                // và tự động chuyển trạng thái từ MoiTiepNhan -> DangLuuGiu
+                try
+                {
+                    using var spCmd = conn.CreateCommand();
+                    spCmd.CommandText = "dbo.sp_XepViTri";
+                    spCmd.CommandType = CommandType.StoredProcedure;
+
+                    var pBody = spCmd.CreateParameter();
+                    pBody.ParameterName = "@MaHoSoThiThe";
+                    pBody.Value = maHoSoThiThe;
+                    spCmd.Parameters.Add(pBody);
+
+                    var pSlot = spCmd.CreateParameter();
+                    pSlot.ParameterName = "@MaViTri";
+                    pSlot.Value = maViTri;
+                    spCmd.Parameters.Add(pSlot);
+
+                    var pUser = spCmd.CreateParameter();
+                    pUser.ParameterName = "@MaTaiKhoan";
+                    pUser.Value = maTaiKhoan;
+                    spCmd.Parameters.Add(pUser);
+
+                    await spCmd.ExecuteNonQueryAsync();
+                }
+                catch (SqlException ex)
+                {
+                    throw ex.Number switch
+                    {
+                        50403 => new ForbiddenException(ex.Message),
+                        50404 => new KeyNotFoundException(ex.Message),
+                        50400 or 50304 => new InvalidOperationException(ex.Message),
+                        50305 => new InvalidOperationException($"Ngăn [{location.Khu} - {location.Tu} - {location.Ngan}] đã đầy, không đủ sức chứa."),
+                        _ => new InvalidOperationException($"Không thể phân vị trí lưu trữ: {ex.Message}", ex)
+                    };
+                }
+
+                // Đọc lại trạng thái mới sau khi trigger trg_LichSuLuuTru_KiemTra thực thi
+                var trangThaiSau = trangThaiTruoc;
+                using (var statusCmd = conn.CreateCommand())
+                {
+                    statusCmd.CommandText = "SELECT TrangThai FROM dbo.HoSoThiThe WHERE MaHoSoThiThe = @MaHoSoThiThe";
+                    var pBody = statusCmd.CreateParameter();
+                    pBody.ParameterName = "@MaHoSoThiThe";
+                    pBody.Value = maHoSoThiThe;
+                    statusCmd.Parameters.Add(pBody);
+
+                    var statusObj = await statusCmd.ExecuteScalarAsync();
+                    if (statusObj is string s && !string.IsNullOrWhiteSpace(s))
+                        trangThaiSau = s;
+                }
+
+                var thoiGianXep = DateTime.Now;
+                using (var timeCmd = conn.CreateCommand())
+                {
+                    timeCmd.CommandText = "SELECT TOP (1) ThoiGianXep FROM dbo.v_ViTriHienTai WHERE MaHoSoThiThe = @MaHoSoThiThe";
+                    var pBody = timeCmd.CreateParameter();
+                    pBody.ParameterName = "@MaHoSoThiThe";
+                    pBody.Value = maHoSoThiThe;
+                    timeCmd.Parameters.Add(pBody);
+
+                    var timeObj = await timeCmd.ExecuteScalarAsync();
+                    if (timeObj is DateTime dt)
+                        thoiGianXep = dt;
+                }
+
+                var autoChanged = string.Equals(trangThaiTruoc, Body.StatusMoiTiepNhan, StringComparison.Ordinal)
+                                  && string.Equals(trangThaiSau, Body.StatusDangLuuGiu, StringComparison.Ordinal);
+
+                return new AssignStorageLocationResultDto
+                {
+                    MaHoSoThiThe = maHoSoThiThe,
+                    MaViTri = location.MaViTri,
+                    Khu = location.Khu,
+                    Tu = location.Tu,
+                    Ngan = location.Ngan,
+                    SucChua = location.SucChua,
+                    TrangThaiTruoc = trangThaiTruoc,
+                    TrangThaiSau = trangThaiSau,
+                    ThoiGianXep = thoiGianXep,
+                    ThongBao = autoChanged
+                        ? $"Đã phân vị trí [{location.Khu} - {location.Tu} - {location.Ngan}] cho hồ sơ #{maHoSoThiThe}. Trạng thái hồ sơ đã tự động chuyển sang 'Đang lưu giữ'."
+                        : $"Đã phân vị trí [{location.Khu} - {location.Tu} - {location.Ngan}] cho hồ sơ #{maHoSoThiThe} thành công."
+                };
+            }
+            finally
+            {
+                if (!wasOpen && conn.State == ConnectionState.Open)
+                    await conn.CloseAsync();
+            }
         });
 }

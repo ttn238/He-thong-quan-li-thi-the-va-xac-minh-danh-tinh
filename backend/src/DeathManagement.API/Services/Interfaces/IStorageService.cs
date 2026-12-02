@@ -28,4 +28,14 @@ public interface IStorageService
     /// Lấy chi tiết thống kê một Khu lưu trữ (Task 7.2)
     /// </summary>
     Task<StorageZoneDto?> GetZoneAsync(string khu);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn lưu trữ còn trống phục vụ hộp thoại chọn ngăn (Task 7.4)
+    /// </summary>
+    Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Phân vị trí ngăn lưu trữ cho hồ sơ thi thể qua sp_XepViTri (yêu cầu quyền STORAGE:UPDATE - Task 7.4)
+    /// </summary>
+    Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request);
 }

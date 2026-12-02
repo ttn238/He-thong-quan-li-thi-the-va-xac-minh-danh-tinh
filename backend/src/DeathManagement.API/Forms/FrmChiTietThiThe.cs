@@ -195,6 +195,19 @@ public sealed class FrmChiTietThiThe : Form
     // ─────────────── Tab 4: Lưu trữ & Lịch sử ───────────────
     private readonly Label lblViTriChiTiet = new() { AutoSize = true, Font = UITheme.FontBold(10f), ForeColor = UITheme.Navy };
     private readonly Label lblViTriPhu = new() { AutoSize = true, Font = UITheme.FontRegular(9f), ForeColor = UITheme.Muted };
+    private readonly Button btnPhanViTri = new()
+    {
+        Text = "📦 Phân vị trí ngăn lạnh",
+        AutoSize = true,
+        MinimumSize = new Size(180, 34),
+        Padding = new Padding(10, 4, 10, 4),
+        BackColor = UITheme.Navy,
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand,
+        Anchor = AnchorStyles.Top | AnchorStyles.Right
+    };
     private readonly DataGridView dgvLichSuLuuTru = CreateStyledGrid();
     private readonly DataGridView dgvLichSuTrangThai = CreateStyledGrid();
 
@@ -657,15 +670,18 @@ public sealed class FrmChiTietThiThe : Form
         {
             Text = "Vị trí ngăn lạnh hiện tại (v_ViTriHienTai && ViTriLuuTru)",
             Dock = DockStyle.Top,
-            Height = 86,
+            Height = 92,
             Padding = new Padding(14, 10, 14, 8),
             Font = UITheme.FontBold(9.5f),
             ForeColor = UITheme.Navy,
             BackColor = Color.White
         };
         lblViTriChiTiet.Location = new Point(16, 26);
-        lblViTriPhu.Location = new Point(16, 52);
-        grpCurrent.Controls.AddRange([lblViTriChiTiet, lblViTriPhu]);
+        lblViTriPhu.Location = new Point(16, 54);
+        btnPhanViTri.FlatAppearance.BorderSize = 0;
+        btnPhanViTri.Location = new Point(grpCurrent.Width - btnPhanViTri.MinimumSize.Width - 20, 30);
+        btnPhanViTri.Click += async (_, _) => await MoHopThoaiPhanViTriAsync();
+        grpCurrent.Controls.AddRange([lblViTriChiTiet, lblViTriPhu, btnPhanViTri]);
 
         // Dùng TableLayoutPanel theo % để 2 bảng lịch sử luôn cân đối, không bị bẹp trên màn hình DPI cao
         var tblHistory = new TableLayoutPanel
@@ -977,12 +993,18 @@ public sealed class FrmChiTietThiThe : Form
             var vt = dto.ViTriHienTai;
             lblViTriChiTiet.Text = $"Ngăn hiện tại: {vt.ViTriHienThi} (Mã vị trí #{vt.MaViTri})";
             lblViTriPhu.Text = $"Sức chứa ngăn: {vt.SucChua}  |  Thời điểm xếp gần nhất: {vt.ThoiGianXep:dd/MM/yyyy HH:mm:ss}  |  Số lần xếp/chuyển: {dto.LichSuLuuTru.Count}";
+            btnPhanViTri.Text = "📦 Đổi ngăn lưu trữ";
         }
         else
         {
             lblViTriChiTiet.Text = "Chưa được xếp vào vị trí ngăn lạnh.";
             lblViTriPhu.Text = $"Số lần xếp/chuyển trong lịch sử: {dto.LichSuLuuTru.Count}";
+            btnPhanViTri.Text = "📦 Phân vị trí ngăn lạnh";
         }
+        var canAssignStorage = AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate);
+        var blockedForStorage = dto.TrangThai is Body.StatusDaBanGiao or Body.StatusDongHoSo;
+        btnPhanViTri.Visible = canAssignStorage;
+        btnPhanViTri.Enabled = canAssignStorage && !blockedForStorage;
         dgvLichSuLuuTru.DataSource = dto.LichSuLuuTru;
         dgvLichSuTrangThai.DataSource = dto.LichSuTrangThai;
         tabLuuTru.Text = $"Lưu trữ & Lịch sử ({dto.LichSuLuuTru.Count})";
@@ -1214,6 +1236,40 @@ public sealed class FrmChiTietThiThe : Form
                           && _current.TrangThai != Body.StatusDongHoSo
                           && AccessControl.Can(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate);
             btnLuuThongTin.Enabled = btnLuuDacDiem.Enabled = canEdit;
+        }
+    }
+
+    private async Task MoHopThoaiPhanViTriAsync()
+    {
+        if (_current == null) return;
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        if (_current.TrangThai is Body.StatusDaBanGiao or Body.StatusDongHoSo)
+        {
+            MessageBox.Show(
+                this,
+                $"Hồ sơ #{_current.MaHoSoThiThe} đang ở trạng thái '{_current.NhanTrangThai}', không thể phân vị trí lưu trữ.",
+                "Không thể phân vị trí",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var dlg = new FrmPhanViTriThiThe(
+            _current.MaHoSoThiThe,
+            _current.TrangThai,
+            _current.ViTriHienTai?.ViTriHienThi);
+
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            _changed = true;
+            await TaiDuLieuAsync();
+            if (dlg.Result != null)
+            {
+                lblThongBao.Text = "✅ " + dlg.Result.ThongBao;
+                lblThongBao.ForeColor = UITheme.Green;
+            }
         }
     }
 

@@ -137,6 +137,51 @@ public class StorageZoneTests
 
             return Task.FromResult(zone);
         }
+
+        public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null)
+        {
+            var items = Locations
+                .Where(x => (string.IsNullOrWhiteSpace(khu) || x.Khu == khu)
+                         && (string.IsNullOrWhiteSpace(tu) || x.Tu == tu))
+                .Select(x =>
+                {
+                    var occ = Occupancy.TryGetValue(x.MaViTri, out var c) ? c : 0;
+                    var free = Math.Max(0, x.SucChua - occ);
+                    return new AvailableStorageLocationDto
+                    {
+                        MaViTri = x.MaViTri,
+                        Khu = x.Khu,
+                        Tu = x.Tu,
+                        Ngan = x.Ngan,
+                        SucChua = x.SucChua,
+                        DangChua = occ,
+                        ConTrong = free,
+                        TrangThaiViTri = free > 0 ? "Trong" : "DangLuuGiu"
+                    };
+                })
+                .Where(x => x.ConTrong > 0)
+                .ToList();
+            return Task.FromResult(items);
+        }
+
+        public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan)
+        {
+            var loc = Locations.FirstOrDefault(x => x.MaViTri == maViTri)
+                ?? throw new KeyNotFoundException($"Không tìm thấy vị trí #{maViTri}.");
+            return Task.FromResult(new AssignStorageLocationResultDto
+            {
+                MaHoSoThiThe = maHoSoThiThe,
+                MaViTri = loc.MaViTri,
+                Khu = loc.Khu,
+                Tu = loc.Tu,
+                Ngan = loc.Ngan,
+                SucChua = loc.SucChua,
+                TrangThaiTruoc = Body.StatusMoiTiepNhan,
+                TrangThaiSau = Body.StatusDangLuuGiu,
+                ThoiGianXep = DateTime.Now,
+                ThongBao = "OK"
+            });
+        }
     }
 
     private static void SetUser(string role, string perm)

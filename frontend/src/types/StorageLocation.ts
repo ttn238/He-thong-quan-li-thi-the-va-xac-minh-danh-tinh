@@ -38,3 +38,40 @@ export interface PagedStorageLocationResult {
   hasPreviousPage: boolean;
   hasNextPage: boolean;
 }
+
+export interface AvailableStorageLocation {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  viTriDayDu?: string;
+  sucChuaHienThi?: string;
+  nhanTrangThai?: string;
+  hienThiChon?: string;
+}
+
+export interface AssignStorageLocationPayload {
+  maHoSoThiThe: number;
+  maViTri: number;
+}
+
+export interface AssignStorageLocationResult {
+  maHoSoThiThe: number;
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  viTriDayDu: string;
+  trangThaiTruoc: string;
+  trangThaiSau: string;
+  nhanTrangThaiTruoc: string;
+  nhanTrangThaiSau: string;
+  tuDongChuyenTrangThai: boolean;
+  thoiGianXep: string;
+  thongBao: string;
+}
