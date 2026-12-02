@@ -7,6 +7,9 @@ import {
   PagedStorageLocationResult,
   StorageLocationAvailability,
   StorageCapacityCheck,
+  AvailableStorageLocation,
+  AssignStorageLocationPayload,
+  AssignStorageLocationResult,
 } from '../types/StorageLocation';
 
 export const storageService = {
@@ -87,6 +90,27 @@ export const storageService = {
    */
   async checkCapacity(maViTri: number): Promise<StorageCapacityCheck> {
     return await ApiClient.request<StorageCapacityCheck>(`/storage/${maViTri}/capacity`);
+  },
+
+  /**
+   * Lấy danh sách các ngăn lưu trữ còn chỗ trống phục vụ phân vị trí thi thể (Task 7.4)
+   */
+  async getAvailableLocationsForAssignment(khu?: string, tu?: string): Promise<AvailableStorageLocation[]> {
+    const query = new URLSearchParams();
+    if (khu) query.set('khu', khu);
+    if (tu) query.set('tu', tu);
+    const qs = query.toString();
+    return await ApiClient.request<AvailableStorageLocation[]>(`/storage/available${qs ? `?${qs}` : ''}`);
+  },
+
+  /**
+   * Phân vị trí ngăn lưu trữ cho hồ sơ thi thể (gọi sp_XepViTri - Task 7.4)
+   */
+  async assignStorageLocation(payload: AssignStorageLocationPayload): Promise<AssignStorageLocationResult> {
+    return await ApiClient.request<AssignStorageLocationResult>('/storage/assign', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 };
 

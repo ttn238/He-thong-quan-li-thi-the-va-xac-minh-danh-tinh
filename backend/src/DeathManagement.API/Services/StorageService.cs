@@ -217,6 +217,33 @@ public class StorageService : IStorageService
         };
     }
 
+    public async Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+
+        var cleanKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+        var cleanTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+        return await _storageRepository.GetAvailableLocationsForAssignmentAsync(cleanKhu, cleanTu);
+    }
+
+    public async Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request)
+    {
+        AccessControl.Require(ResourceStorage, ActionUpdate);
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.MaHoSoThiThe <= 0)
+            throw new ArgumentException("Mã hồ sơ thi thể phải lớn hơn 0.", nameof(request));
+
+        if (request.MaViTri <= 0)
+            throw new ArgumentException("Mã vị trí lưu trữ phải lớn hơn 0.", nameof(request));
+
+        var maTaiKhoan = AccessControl.UserId
+            ?? throw AccessControl.NotLoggedIn(ResourceStorage, ActionUpdate);
+
+        return await _storageRepository.AssignStorageLocationAsync(request.MaHoSoThiThe, request.MaViTri, maTaiKhoan);
+    }
+
     private static StorageLocationDto MapToDto(StorageLocation x) => new()
     {
         MaViTri = x.MaViTri,
