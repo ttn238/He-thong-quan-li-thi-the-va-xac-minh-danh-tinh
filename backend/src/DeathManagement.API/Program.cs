@@ -66,8 +66,16 @@ static class Program
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => XuLyLoiToanCuc(e.Exception);
 
+        bool showWelcome = true;
         while (true)
         {
+            if (showWelcome)
+            {
+                using var welcome = new FrmWelcome();
+                if (welcome.ShowDialog() != DialogResult.OK) break;
+                showWelcome = false;
+            }
+
             using var login = new FrmLogin();
             if (login.ShowDialog() != DialogResult.OK) break;     // đóng form đăng nhập = thoát
 
