@@ -54,3 +54,66 @@ export interface StorageMovementItem {
   lyDo: string;
   laViTriHienTai: boolean;
 }
+
+export interface StorageLocationAvailability {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  viTriDayDu?: string;
+  hienThiDropdown?: string;
+}
+
+export interface StorageCapacityCheck {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  conCho: boolean;
+  thongBao: string;
+}
+
+export interface AvailableStorageLocation {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  viTriDayDu?: string;
+  sucChuaHienThi?: string;
+  nhanTrangThai?: string;
+  hienThiChon?: string;
+}
+
+export interface AssignStorageLocationPayload {
+  maHoSoThiThe: number;
+  maViTri: number;
+}
+
+export interface AssignStorageLocationResult {
+  maHoSoThiThe: number;
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  viTriDayDu: string;
+  trangThaiTruoc: string;
+  trangThaiSau: string;
+  nhanTrangThaiTruoc: string;
+  nhanTrangThaiSau: string;
+  tuDongChuyenTrangThai: boolean;
+  thoiGianXep: string;
+  thongBao: string;
+}

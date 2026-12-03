@@ -1,5 +1,6 @@
 using DeathManagement.API.DTOs.Body;
 using DeathManagement.API.DTOs.Image;
+using DeathManagement.API.DTOs.Storage;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories;
 using DeathManagement.API.Security;
@@ -195,6 +196,36 @@ public sealed class FrmChiTietThiThe : Form
     // ─────────────── Tab 4: Lưu trữ & Lịch sử ───────────────
     private readonly Label lblViTriChiTiet = new() { AutoSize = true, Font = UITheme.FontBold(10f), ForeColor = UITheme.Navy };
     private readonly Label lblViTriPhu = new() { AutoSize = true, Font = UITheme.FontRegular(9f), ForeColor = UITheme.Muted };
+    private readonly ComboBox cboChonKhu = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 140, Font = UITheme.FontRegular(9f) };
+    private readonly ComboBox cboChonTu = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 140, Font = UITheme.FontRegular(9f) };
+    private readonly ComboBox cboChonNgan = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 270, Font = UITheme.FontRegular(9f) };
+    private readonly Button btnXepViTri = new()
+    {
+        Text = "📥 XẾP / ĐIỀU CHUYỂN NGĂN",
+        AutoSize = true,
+        MinimumSize = new Size(195, 32),
+        Padding = new Padding(10, 2, 10, 2),
+        BackColor = UITheme.Navy,
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand
+    };
+    private readonly Button btnPhanViTri = new()
+    {
+        Text = "📦 Phân vị trí ngăn lạnh",
+        AutoSize = true,
+        MinimumSize = new Size(180, 34),
+        Padding = new Padding(10, 4, 10, 4),
+        BackColor = UITheme.Navy,
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand,
+        Anchor = AnchorStyles.Top | AnchorStyles.Right
+    };
+    private readonly Label lblNganTrongInfo = new() { AutoSize = true, Font = UITheme.FontRegular(8.5f), ForeColor = UITheme.Muted };
+    private bool _loadingNganTrong;
     private readonly DataGridView dgvLichSuLuuTru = CreateStyledGrid();
     private readonly DataGridView dgvLichSuTrangThai = CreateStyledGrid();
 
@@ -657,15 +688,67 @@ public sealed class FrmChiTietThiThe : Form
         {
             Text = "Vị trí ngăn lạnh hiện tại",
             Dock = DockStyle.Top,
-            Height = 86,
+            Height = 92,
             Padding = new Padding(14, 10, 14, 8),
             Font = UITheme.FontBold(9.5f),
             ForeColor = UITheme.Navy,
             BackColor = Color.White
         };
         lblViTriChiTiet.Location = new Point(16, 26);
-        lblViTriPhu.Location = new Point(16, 52);
-        grpCurrent.Controls.AddRange([lblViTriChiTiet, lblViTriPhu]);
+        lblViTriPhu.Location = new Point(16, 54);
+        btnPhanViTri.FlatAppearance.BorderSize = 0;
+        btnPhanViTri.Location = new Point(grpCurrent.Width - btnPhanViTri.MinimumSize.Width - 20, 30);
+        btnPhanViTri.Click += async (_, _) => await MoHopThoaiPhanViTriAsync();
+        grpCurrent.Controls.AddRange([lblViTriChiTiet, lblViTriPhu, btnPhanViTri]);
+
+        // Khu vực Xếp / Điều chuyển ngăn lưu trữ (chỉ hiện các ngăn ConTrong > 0 từ v_TinhTrangViTri — Task 7.5)
+        var grpAssign = new GroupBox
+        {
+            Text = "Xếp / Điều chuyển ngăn lưu trữ (Chỉ hiển thị ngăn còn chỗ trống)",
+            Dock = DockStyle.Top,
+            Height = 96,
+            Padding = new Padding(12, 8, 12, 8),
+            Font = UITheme.FontBold(9.5f),
+            ForeColor = UITheme.Navy,
+            BackColor = Color.White
+        };
+
+        var flowAssign = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 38,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false
+        };
+        cboChonNgan.DisplayMember = nameof(StorageLocationAvailabilityDto.HienThiDropdown);
+        cboChonNgan.ValueMember = nameof(StorageLocationAvailabilityDto.MaViTri);
+
+        cboChonKhu.SelectedIndexChanged += async (_, _) =>
+        {
+            if (_loadingNganTrong) return;
+            await NapTuVaNganTrongAsync();
+        };
+        cboChonTu.SelectedIndexChanged += async (_, _) =>
+        {
+            if (_loadingNganTrong) return;
+            await NapDanhSachNganTrongAsync();
+        };
+        btnXepViTri.FlatAppearance.BorderSize = 0;
+        btnXepViTri.Click += async (_, _) => await XuLyXepViTriAsync();
+
+        flowAssign.Controls.AddRange(
+        [
+            new Label { Text = "Khu:", AutoSize = true, Margin = new Padding(0, 7, 4, 0), Font = UITheme.FontBold(9f) },
+            cboChonKhu,
+            new Label { Text = "Tủ:", AutoSize = true, Margin = new Padding(8, 7, 4, 0), Font = UITheme.FontBold(9f) },
+            cboChonTu,
+            new Label { Text = "Ngăn trống:", AutoSize = true, Margin = new Padding(8, 7, 4, 0), Font = UITheme.FontBold(9f) },
+            cboChonNgan,
+            btnXepViTri
+        ]);
+        lblNganTrongInfo.Dock = DockStyle.Bottom;
+        grpAssign.Controls.Add(flowAssign);
+        grpAssign.Controls.Add(lblNganTrongInfo);
 
         // Dùng TableLayoutPanel theo % để 2 bảng lịch sử luôn cân đối, không bị bẹp trên màn hình DPI cao
         var tblHistory = new TableLayoutPanel
@@ -740,6 +823,8 @@ public sealed class FrmChiTietThiThe : Form
         tblHistory.Controls.Add(grpAudit, 0, 1);
 
         tabLuuTru.Controls.Add(tblHistory);
+        tabLuuTru.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
+        tabLuuTru.Controls.Add(grpAssign);
         tabLuuTru.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 8 });
         tabLuuTru.Controls.Add(grpCurrent);
     }
@@ -977,15 +1062,36 @@ public sealed class FrmChiTietThiThe : Form
             var vt = dto.ViTriHienTai;
             lblViTriChiTiet.Text = $"Ngăn hiện tại: {vt.ViTriHienThi} (Mã vị trí #{vt.MaViTri})";
             lblViTriPhu.Text = $"Sức chứa ngăn: {vt.SucChua}  |  Thời điểm xếp gần nhất: {vt.ThoiGianXep:dd/MM/yyyy HH:mm:ss}  |  Số lần xếp/chuyển: {dto.LichSuLuuTru.Count}";
+            btnPhanViTri.Text = "📦 Đổi ngăn lưu trữ";
         }
         else
         {
             lblViTriChiTiet.Text = "Chưa được xếp vào vị trí ngăn lạnh.";
             lblViTriPhu.Text = $"Số lần xếp/chuyển trong lịch sử: {dto.LichSuLuuTru.Count}";
+            btnPhanViTri.Text = "📦 Phân vị trí ngăn lạnh";
         }
+        var hasStorageUpdatePerm = AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate);
+        var canAssignStorage = hasStorageUpdatePerm
+                               && dto.TrangThai is not (Body.StatusDaBanGiao or Body.StatusDongHoSo);
+        btnPhanViTri.Visible = hasStorageUpdatePerm;
+        btnPhanViTri.Enabled = canAssignStorage;
         dgvLichSuLuuTru.DataSource = dto.LichSuLuuTru;
         dgvLichSuTrangThai.DataSource = dto.LichSuTrangThai;
         tabLuuTru.Text = $"Lưu trữ & Lịch sử ({dto.LichSuLuuTru.Count})";
+
+        cboChonKhu.Enabled = cboChonTu.Enabled = cboChonNgan.Enabled = canAssignStorage;
+        btnXepViTri.Enabled = canAssignStorage;
+        if (canAssignStorage)
+        {
+            _ = NapBoLocNganTrongAsync();
+        }
+        else
+        {
+            cboChonNgan.DataSource = null;
+            lblNganTrongInfo.Text = dto.TrangThai is Body.StatusDaBanGiao or Body.StatusDongHoSo
+                ? "ℹ Hồ sơ đã bàn giao hoặc đã đóng, không thể xếp/điều chuyển vị trí lưu trữ."
+                : "ℹ Bạn không có quyền xếp/điều chuyển vị trí lưu trữ (STORAGE:UPDATE).";
+        }
 
         // 6. Tab 5: Kết quả Đối sánh (ẩn hoàn toàn khi không có quyền hoặc chế độ Nhà xác)
         var showMatchingTab = dto.CoQuyenXemDoiSanh && !dto.CheDoHanCheNhaXac;
@@ -1214,6 +1320,177 @@ public sealed class FrmChiTietThiThe : Form
                           && _current.TrangThai != Body.StatusDongHoSo
                           && AccessControl.Can(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate);
             btnLuuThongTin.Enabled = btnLuuDacDiem.Enabled = canEdit;
+        }
+    }
+
+    private async Task NapBoLocNganTrongAsync()
+    {
+        _loadingNganTrong = true;
+        try
+        {
+            using var db = Program.NewDb();
+            var storageService = new StorageService(new StorageRepository(db));
+            var khuList = await storageService.GetDistinctKhuListAsync();
+            if (IsDisposed) return;
+
+            cboChonKhu.Items.Clear();
+            cboChonKhu.Items.Add("-- Tất cả Khu --");
+            foreach (var k in khuList) cboChonKhu.Items.Add(k);
+            cboChonKhu.SelectedIndex = 0;
+
+            await NapTuVaNganTrongAsync();
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed)
+                lblNganTrongInfo.Text = "⚠ Không tải được danh sách khu lưu trữ: " + ex.Message;
+        }
+        finally
+        {
+            _loadingNganTrong = false;
+        }
+    }
+
+    private async Task NapTuVaNganTrongAsync()
+    {
+        var prevLoading = _loadingNganTrong;
+        _loadingNganTrong = true;
+        try
+        {
+            var selectedKhu = cboChonKhu.SelectedIndex > 0 ? cboChonKhu.SelectedItem?.ToString() : null;
+            using var db = Program.NewDb();
+            var storageService = new StorageService(new StorageRepository(db));
+            var tuList = await storageService.GetDistinctTuListAsync(selectedKhu);
+            if (IsDisposed) return;
+
+            cboChonTu.Items.Clear();
+            cboChonTu.Items.Add("-- Tất cả Tủ --");
+            foreach (var t in tuList) cboChonTu.Items.Add(t);
+            cboChonTu.SelectedIndex = 0;
+        }
+        finally
+        {
+            _loadingNganTrong = prevLoading;
+        }
+
+        await NapDanhSachNganTrongAsync();
+    }
+
+    private async Task NapDanhSachNganTrongAsync()
+    {
+        try
+        {
+            var selectedKhu = cboChonKhu.SelectedIndex > 0 ? cboChonKhu.SelectedItem?.ToString() : null;
+            var selectedTu = cboChonTu.SelectedIndex > 0 ? cboChonTu.SelectedItem?.ToString() : null;
+
+            using var db = Program.NewDb();
+            var storageService = new StorageService(new StorageRepository(db));
+            var available = await storageService.GetAvailableLocationsAsync(selectedKhu, selectedTu);
+            if (IsDisposed) return;
+
+            // Dropdown chỉ hiển thị các ngăn còn chỗ trống (ConTrong > 0)
+            cboChonNgan.DataSource = available;
+            var canAssign = AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate)
+                            && _current?.TrangThai is not (Body.StatusDaBanGiao or Body.StatusDongHoSo);
+            btnXepViTri.Enabled = canAssign && available.Count > 0;
+
+            lblNganTrongInfo.Text = available.Count == 0
+                ? "⛔ Không có ngăn nào còn chỗ trống trong khu vực/tủ đã chọn."
+                : $"✅ Tìm thấy {available.Count} ngăn đang còn chỗ trống (ConTrong > 0).";
+            lblNganTrongInfo.ForeColor = available.Count == 0 ? UITheme.Red : UITheme.Green;
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed)
+            {
+                lblNganTrongInfo.Text = "⚠ Lỗi tải ngăn trống: " + ex.Message;
+                lblNganTrongInfo.ForeColor = UITheme.Red;
+            }
+        }
+    }
+
+    private async Task XuLyXepViTriAsync()
+    {
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        if (cboChonNgan.SelectedItem is not StorageLocationAvailabilityDto selected)
+        {
+            MessageBox.Show(this, "Vui lòng chọn một ngăn lưu trữ còn chỗ trống.", "Thông báo",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        btnXepViTri.Enabled = false;
+        try
+        {
+            using var db = Program.NewDb();
+            var storageService = new StorageService(new StorageRepository(db));
+
+            // Kiểm tra sức chứa trước khi submit form (Task 7.5): chặn ngay trên UI nếu ngăn đã đầy
+            var check = await storageService.CheckCapacityAsync(selected.MaViTri);
+            if (!check.ConCho)
+            {
+                lblNganTrongInfo.Text = "⛔ " + check.ThongBao;
+                lblNganTrongInfo.ForeColor = UITheme.Red;
+                MessageBox.Show(this, check.ThongBao, "Ngăn lưu trữ đã đầy",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                await NapDanhSachNganTrongAsync();
+                return;
+            }
+
+            await new HoSoThiTheService(db).XepViTriAsync(_maHoSoThiThe, selected.MaViTri);
+            _changed = true;
+            await TaiDuLieuAsync();
+            lblThongBao.Text = $"✅ Đã xếp/điều chuyển thi thể vào ngăn [{selected.ViTriDayDu}] thành công.";
+            lblThongBao.ForeColor = UITheme.Green;
+        }
+        catch (Exception ex)
+        {
+            lblThongBao.Text = "⛔ " + ex.Message;
+            lblThongBao.ForeColor = UITheme.Red;
+            MessageBox.Show(this, ex.Message, "Không thể xếp vị trí", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            await NapDanhSachNganTrongAsync();
+        }
+        finally
+        {
+            if (!IsDisposed)
+                btnXepViTri.Enabled = cboChonNgan.Items.Count > 0 &&
+                                      AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate);
+        }
+    }
+
+    private async Task MoHopThoaiPhanViTriAsync()
+    {
+        if (_current == null) return;
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        if (_current.TrangThai is Body.StatusDaBanGiao or Body.StatusDongHoSo)
+        {
+            MessageBox.Show(
+                this,
+                $"Hồ sơ #{_current.MaHoSoThiThe} đang ở trạng thái '{_current.NhanTrangThai}', không thể phân vị trí lưu trữ.",
+                "Không thể phân vị trí",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var dlg = new FrmPhanViTriThiThe(
+            _current.MaHoSoThiThe,
+            _current.TrangThai,
+            _current.ViTriHienTai?.ViTriHienThi);
+
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            _changed = true;
+            await TaiDuLieuAsync();
+            if (dlg.Result != null)
+            {
+                lblThongBao.Text = "✅ " + dlg.Result.ThongBao;
+                lblThongBao.ForeColor = UITheme.Green;
+            }
         }
     }
 

@@ -38,6 +38,12 @@ public class HoSoThiTheService(ApplicationDbContext db)
     {
         AccessControl.Require(ResourceStorage, ActionUpdate);
         var uid = AccessControl.UserId!.Value;
+
+        var storageSvc = new StorageService(new Repositories.StorageRepository(db));
+        var capacity = await storageSvc.CheckCapacityAsync(maViTri);
+        if (!capacity.ConCho)
+            throw new InvalidOperationException(capacity.ThongBao);
+
         await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_XepViTri {maHoSoThiThe}, {maViTri}, {uid}");
     }
 

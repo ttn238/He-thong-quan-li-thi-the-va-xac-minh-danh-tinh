@@ -36,6 +36,8 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IImageService, ImageService>();
         builder.Services.AddScoped<IStorageRepository, StorageRepository>();
         builder.Services.AddScoped<IStorageService, StorageService>();
+        builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
+        builder.Services.AddScoped<IHandoverService, HandoverService>();
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
         var app = builder.Build();

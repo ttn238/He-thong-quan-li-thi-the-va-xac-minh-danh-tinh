@@ -37,4 +37,24 @@ public interface IStorageRepository
     /// </summary>
     Task<List<StorageMovementHistoryDto>> GetMovementHistoryAsync(long maHoSoThiThe)
         => Task.FromResult(new List<StorageMovementHistoryDto>());
+
+    /// <summary>
+    /// Truy vấn view v_TinhTrangViTri lấy danh sách ngăn còn chỗ trống (ConTrong > 0) theo Khu/Tủ (Task 7.5)
+    /// </summary>
+    Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Truy vấn tình trạng sức chứa hiện tại của một ngăn từ view v_TinhTrangViTri (Task 7.5)
+    /// </summary>
+    Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn lưu trữ còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri phục vụ phân vị trí (Task 7.4)
+    /// </summary>
+    Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Gán vị trí ngăn lưu trữ cho hồ sơ thi thể qua thủ tục sp_XepViTri (Task 7.4)
+    /// </summary>
+    Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan);
 }

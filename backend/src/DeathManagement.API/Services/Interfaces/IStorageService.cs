@@ -33,4 +33,24 @@ public interface IStorageService
     /// Lấy dòng thời gian lịch sử di chuyển vị trí lưu trữ của hồ sơ thi thể (Task 7.7)
     /// </summary>
     Task<List<StorageMovementHistoryDto>> GetMovementHistoryAsync(long maHoSoThiThe);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn đang còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
+    /// </summary>
+    Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Kiểm tra sức chứa của một ngăn lưu trữ trước khi tiếp nhận / điều chuyển (Task 7.5)
+    /// </summary>
+    Task<StorageCapacityCheckDto> CheckCapacityAsync(int maViTri);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn lưu trữ còn trống phục vụ hộp thoại chọn ngăn (Task 7.4)
+    /// </summary>
+    Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Phân vị trí ngăn lưu trữ cho hồ sơ thi thể qua sp_XepViTri (yêu cầu quyền STORAGE:UPDATE - Task 7.4)
+    /// </summary>
+    Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request);
 }

@@ -88,6 +88,43 @@ public class StorageController : ControllerBase
     }
 
     /// <summary>
+    /// Lấy danh sách các ngăn còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
+    /// GET /api/v1/storage/available-locations?khu=...&tu=...
+    /// </summary>
+    [HttpGet("available-locations")]
+    [Authorize]
+    public async Task<ActionResult<List<StorageLocationAvailabilityDto>>> GetAvailableLocations(
+        [FromQuery] string? khu = null,
+        [FromQuery] string? tu = null)
+    {
+        var items = await _storageService.GetAvailableLocationsAsync(khu, tu);
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Kiểm tra sức chứa của một ngăn lưu trữ trước khi tiếp nhận / điều chuyển (Task 7.5)
+    /// GET /api/v1/storage/{id}/capacity
+    /// </summary>
+    [HttpGet("{id:int}/capacity")]
+    [Authorize]
+    public async Task<ActionResult<StorageCapacityCheckDto>> CheckCapacity(int id)
+    {
+        try
+        {
+            var result = await _storageService.CheckCapacityAsync(id);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Lấy danh sách vị trí lưu trữ có phân trang và lọc theo Khu, Tủ, từ khóa
     /// </summary>
     [HttpGet]
@@ -184,6 +221,50 @@ public class StorageController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Lấy danh sách các ngăn lưu trữ còn chỗ trống phục vụ phân vị trí cho thi thể (Task 7.4)
+    /// GET /api/v1/storage/available?khu=...&amp;tu=...
+    /// </summary>
+    [HttpGet("available")]
+    [Authorize]
+    public async Task<ActionResult<List<AvailableStorageLocationDto>>> GetAvailable(
+        [FromQuery] string? khu = null,
+        [FromQuery] string? tu = null)
+    {
+        var items = await _storageService.GetAvailableLocationsForAssignmentAsync(khu, tu);
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Gán vị trí ngăn lưu trữ cho hồ sơ thi thể bằng thủ tục sp_XepViTri (Yêu cầu quyền STORAGE:UPDATE - Task 7.4)
+    /// POST /api/v1/storage/assign
+    /// </summary>
+    [HttpPost("assign")]
+    [Authorize]
+    public async Task<ActionResult<AssignStorageLocationResultDto>> Assign([FromBody] AssignStorageLocationRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var result = await _storageService.AssignStorageLocationAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
