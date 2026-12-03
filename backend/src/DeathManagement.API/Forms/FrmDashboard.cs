@@ -822,16 +822,38 @@ public class FrmDashboard : Form
         cardAi.Controls.AddRange(new Control[] { lblAiDesc, btnMoAi });
 
         var cardMatch = CreateSectionCard("🔍 Đối chiếu ghép cặp & Phê duyệt xác minh");
-        var lblPending = new Label
+        var lblMatchDesc = new Label
         {
-            Text = "Chức năng chưa được cập nhật",
-            Font = UITheme.FontHeading(13f),
-            ForeColor = UITheme.Muted,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Fill
+            Text = "Tra cứu đầy đủ lịch sử các lần thẩm tra, kết luận, trình duyệt, phê duyệt hoặc từ chối duyệt và nhật ký hệ thống (Task 9.10).",
+            Font = UITheme.FontRegular(9.5f),
+            ForeColor = UITheme.DarkText,
+            Location = new Point(20, 56),
+            Size = new Size(440, 52)
         };
-        cardMatch.Controls.Add(lblPending);
-        lblPending.BringToFront();
+        var canViewVerification = AccessControl.Can(ResourceVerification, ActionView)
+            || AccessControl.Can(ResourceVerification, ActionApprove);
+        var btnLichSuXacMinh = new Button
+        {
+            Text = "📜  MỞ LỊCH SỬ XÁC MINH & PHÊ DUYỆT",
+            AutoSize = true,
+            MinimumSize = new Size(280, 42),
+            Padding = new Padding(14, 0, 14, 0),
+            Location = new Point(20, 120),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = ColorTranslator.FromHtml("#0f766e"),
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            Cursor = Cursors.Hand,
+            Enabled = canViewVerification
+        };
+        btnLichSuXacMinh.FlatAppearance.BorderSize = 0;
+        btnLichSuXacMinh.Click += (_, _) =>
+        {
+            if (!canViewVerification) return;
+            using var f = new FrmLichSuXacMinh();
+            f.ShowDialog(this);
+        };
+        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnLichSuXacMinh });
 
         pnlSplit.Controls.Add(cardAi, 0, 0);
         pnlSplit.Controls.Add(cardMatch, 1, 0);

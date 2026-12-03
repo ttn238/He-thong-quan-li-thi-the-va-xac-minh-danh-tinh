@@ -1,5 +1,6 @@
 using DeathManagement.API.DTOs.MissingPerson;
 using DeathManagement.API.Repositories;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 
 namespace DeathManagement.API.Forms;
@@ -31,6 +32,17 @@ public sealed class FrmChiTietNguoiMatTich : Form
         FlatStyle = FlatStyle.Flat,
         BackColor = UITheme.Soft,
         ForeColor = UITheme.Navy,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand
+    };
+    private readonly Button btnLichSuXacMinh = new()
+    {
+        Text = "📜 Lịch sử xác minh",
+        AutoSize = true,
+        MinimumSize = new Size(145, 30),
+        FlatStyle = FlatStyle.Flat,
+        BackColor = ColorTranslator.FromHtml("#0f766e"),
+        ForeColor = Color.White,
         Font = UITheme.FontBold(8.5f),
         Cursor = Cursors.Hand
     };
@@ -166,7 +178,16 @@ public sealed class FrmChiTietNguoiMatTich : Form
             Padding = new Padding(0, 8, 0, 0)
         };
         btnLamMoi.Click += async (_, _) => await TaiDuLieuAsync();
+        btnLichSuXacMinh.FlatAppearance.BorderSize = 0;
+        btnLichSuXacMinh.Visible = AccessControl.Can(AuthorizationPolicies.ResourceVerification, AuthorizationPolicies.ActionView)
+            || AccessControl.Can(AuthorizationPolicies.ResourceVerification, AuthorizationPolicies.ActionApprove);
+        btnLichSuXacMinh.Click += (_, _) =>
+        {
+            using var frm = new FrmLichSuXacMinh(maHoSoMatTich: _maHoSoMatTich);
+            frm.ShowDialog(this);
+        };
         pnlRight.Controls.Add(btnLamMoi);
+        pnlRight.Controls.Add(btnLichSuXacMinh);
         pnlRight.Controls.Add(lblBadgeTrangThai);
 
         pnlTop.Controls.Add(lblTieuDe);

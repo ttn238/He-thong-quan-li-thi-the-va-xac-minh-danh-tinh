@@ -125,23 +125,22 @@ public class FrmQuanLyNguoiMatTich : Form
             Location = new Point(18, 36)
         });
 
-        // Filter Bar Panel (Hàng 1 & Hàng 2 trực quan)
+        // Filter Bar Panel (3 hàng gọn gàng, không bị che nút khi nhúng trong Dashboard)
         var pnlFilterContainer = new Panel
         {
             Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Height = 132,
             BackColor = Color.White,
-            Padding = new Padding(12, 10, 12, 10)
+            Padding = new Padding(12, 8, 12, 8)
         };
 
         var row1 = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0, 0, 0, 6)
+            Height = 36,
+            WrapContents = false,
+            AutoScroll = true,
+            Margin = new Padding(0)
         };
         row1.Controls.AddRange(
         [
@@ -158,10 +157,10 @@ public class FrmQuanLyNguoiMatTich : Form
         var row2 = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0, 4, 0, 0)
+            Height = 38,
+            WrapContents = false,
+            AutoScroll = true,
+            Margin = new Padding(0)
         };
         row2.Controls.AddRange(
         [
@@ -175,12 +174,23 @@ public class FrmQuanLyNguoiMatTich : Form
             numAgeMax,
             new Label { Text = "tuổi", AutoSize = true, Margin = new Padding(2, 6, 12, 0) },
             btnFilter,
-            btnReset,
+            btnReset
+        ]);
+
+        var row3 = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 38,
+            WrapContents = false,
+            Margin = new Padding(0)
+        };
+        row3.Controls.AddRange(
+        [
             btnViewDetail,
             btnCreate
         ]);
 
-        pnlFilterContainer.Controls.AddRange([row2, row1]);
+        pnlFilterContainer.Controls.AddRange([row3, row2, row1]);
 
         // Footer Pagination
         var footer = new FlowLayoutPanel
