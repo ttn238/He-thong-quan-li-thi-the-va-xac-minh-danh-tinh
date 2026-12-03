@@ -48,6 +48,8 @@ export interface MissingPersonDetail {
   nhanGioiTinh?: string;
   thoiGianMatTich?: string | null;
   noiMatTich?: string | null;
+  dacDiemNhanDang?: string | null;
+  maNguoiTao?: number | null;
   trangThai: MissingPersonStatus | string;
   nhanTrangThai?: string;
   mauTrangThai?: string;
@@ -61,12 +63,16 @@ export interface MissingPersonDetail {
 
 export const MISSING_STATUS_LABELS: Record<string, string> = {
   DangTimKiem: 'Đang tìm kiếm',
+  CoHoSoNghiVan: 'Có hồ sơ nghi vấn',
+  DaTimThay: 'Đã tìm thấy',
   DaXacDinh: 'Đã xác định',
   DaDong: 'Đã đóng',
 };
 
 export const MISSING_STATUS_BADGES: Record<string, string> = {
-  DangTimKiem: 'bg-amber-100 text-amber-800 border-amber-200',
+  DangTimKiem: 'bg-blue-100 text-blue-800 border-blue-200',
+  CoHoSoNghiVan: 'bg-amber-100 text-amber-800 border-amber-200',
+  DaTimThay: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   DaXacDinh: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   DaDong: 'bg-slate-200 text-slate-700 border-slate-300',
 };

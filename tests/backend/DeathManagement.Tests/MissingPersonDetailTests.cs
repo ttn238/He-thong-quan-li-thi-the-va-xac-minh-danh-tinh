@@ -25,6 +25,7 @@ public class MissingPersonDetailTests
         public Task ChangeStatusAsync(long id, string newStatus, string? reason, long? userId) => throw new NotSupportedException();
         public Task<bool> IsValidStatusTransitionAsync(string currentStatus, string newStatus) => throw new NotSupportedException();
         public bool ReturnNull { get; set; }
+        public long? OwnerUserId { get; set; } = 2;
 
         public Task<MissingPersonDetailDto?> GetDetailByIdAsync(
             long maHoSoMatTich,
@@ -43,6 +44,8 @@ public class MissingPersonDetailTests
                 GioiTinh = "Nam",
                 ThoiGianMatTich = new DateTime(2026, 9, 20, 18, 0, 0),
                 NoiMatTich = "Đường Xuân La, Hà Nội",
+                DacDiemNhanDang = "Cao 1m72, có vết sẹo nhỏ ở cẳng tay phải",
+                MaNguoiTao = OwnerUserId,
                 TrangThai = MissingPerson.StatusDangTimKiem,
                 NguoiThan =
                 [
@@ -123,6 +126,7 @@ public class MissingPersonDetailTests
         var dto = Assert.IsType<MissingPersonDetailDto>(ok.Value);
 
         Assert.Equal("Nguyễn Văn Bảo", dto.HoTen);
+        Assert.Equal("Cao 1m72, có vết sẹo nhỏ ở cẳng tay phải", dto.DacDiemNhanDang);
         Assert.Single(dto.NguoiThan);
         Assert.Single(dto.HinhAnh);
         Assert.Single(dto.KetQuaDoiSanh);
@@ -142,6 +146,22 @@ public class MissingPersonDetailTests
         Assert.Single(dto.HinhAnh);
         Assert.Empty(dto.KetQuaDoiSanh);
         Assert.False(dto.CoQuyenXemDoiSanh);
+    }
+
+    [Fact]
+    public async Task CitizenWithOwnScopeCannotViewOtherCitizensRecord()
+    {
+        // Principal hiện tại có sub = "2", nhưng hồ sơ thuộc tài khoản #99
+        using var _ = WithPrincipal("NGUOI_DAN", "MISSING_PERSON:VIEW:OWN", "FILE:VIEW:OWN");
+        var repo = new FakeMissingPersonRepo { OwnerUserId = 99 };
+        var service = new MissingPersonService(repo);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GetByIdAsync(1));
+
+        var controller = new MissingPersonController(service);
+        var res = await controller.GetById(1);
+        var forbidden = Assert.IsType<ObjectResult>(res.Result);
+        Assert.Equal(403, forbidden.StatusCode);
     }
 
     [Fact]

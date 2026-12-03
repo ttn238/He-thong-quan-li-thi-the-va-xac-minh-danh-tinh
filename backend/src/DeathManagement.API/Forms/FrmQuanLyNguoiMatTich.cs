@@ -30,6 +30,7 @@ public class FrmQuanLyNguoiMatTich : Form
     // Action Buttons
     private readonly Button btnFilter = new() { Text = "🔍 Tìm kiếm", AutoSize = true, BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button btnReset = new() { Text = "🔄 Đặt lại bộ lọc", AutoSize = true, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnViewDetail = new() { Text = "👁 Xem chi tiết", AutoSize = true, BackColor = ColorTranslator.FromHtml("#0f766e"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button btnCreate = new() { Text = "+ Lập hồ sơ", AutoSize = true, BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
 
     // Grid hiển thị
@@ -175,6 +176,7 @@ public class FrmQuanLyNguoiMatTich : Form
             new Label { Text = "tuổi", AutoSize = true, Margin = new Padding(2, 6, 12, 0) },
             btnFilter,
             btnReset,
+            btnViewDetail,
             btnCreate
         ]);
 
@@ -301,6 +303,28 @@ public class FrmQuanLyNguoiMatTich : Form
                 await LoadDataAsync();
             }
         };
+
+        btnViewDetail.Click += (_, _) => OpenSelectedDetail();
+        grid.CellDoubleClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0) OpenSelectedDetail();
+        };
+    }
+
+    private void OpenSelectedDetail()
+    {
+        if (grid.CurrentRow == null)
+        {
+            MessageBox.Show("Vui lòng chọn một hồ sơ người mất tích để xem chi tiết.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var cellValue = grid.CurrentRow.Cells["MaHoSoMatTich"]?.Value;
+        if (cellValue == null || !long.TryParse(cellValue.ToString(), out var maHoSoMatTich) || maHoSoMatTich <= 0)
+            return;
+
+        using var frm = new FrmChiTietNguoiMatTich(maHoSoMatTich);
+        frm.ShowDialog(this);
     }
 
     private void ResetFilters()

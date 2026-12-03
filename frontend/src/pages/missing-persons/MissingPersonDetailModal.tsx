@@ -188,6 +188,14 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
                   {detail.noiMatTich || 'Chưa cập nhật'}
                 </dd>
               </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs font-medium uppercase text-slate-500">
+                  Đặc điểm nhận dạng &amp; nhân trắc học
+                </dt>
+                <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900">
+                  {detail.dacDiemNhanDang || 'Chưa cập nhật đặc điểm nhận dạng.'}
+                </dd>
+              </div>
             </dl>
           )}
 

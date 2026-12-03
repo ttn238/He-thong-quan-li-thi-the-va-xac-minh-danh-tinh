@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { MissingPerson, MissingPersonFilterParams, STATUS_OPTIONS, PagedMissingPersonResult } from '../../types/MissingPerson';
 import { missingPersonService } from '../../services/missingPersonService';
 import MissingPersonFilterDrawer from './MissingPersonFilterDrawer';
+import MissingPersonDetailModal from './MissingPersonDetailModal';
 
 const PAGE_SIZE = 20;
 
@@ -57,6 +58,7 @@ const MissingPersonManagement: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<MissingPersonFilterParams>({ page: 1, pageSize: PAGE_SIZE });
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [detailModalId, setDetailModalId] = useState<number | null>(null);
 
   const fetchData = useCallback(async (f: MissingPersonFilterParams) => {
     setLoading(true);
@@ -151,12 +153,13 @@ const MissingPersonManagement: React.FC = () => {
                 <th className="px-4 py-3 text-left font-semibold">Nơi mất tích</th>
                 <th className="px-4 py-3 text-left font-semibold w-36">Trạng thái</th>
                 <th className="px-4 py-3 text-center font-semibold w-20">Thân nhân</th>
+                <th className="px-4 py-3 text-center font-semibold w-28">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
+                  <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
                     <div className="flex items-center justify-center gap-2">
                       <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                       Đang tải dữ liệu...
@@ -166,7 +169,7 @@ const MissingPersonManagement: React.FC = () => {
               )}
               {!loading && persons.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-14 text-center text-slate-400">
+                  <td colSpan={10} className="px-4 py-14 text-center text-slate-400">
                     <div className="text-4xl mb-2">🔍</div>
                     <div className="font-medium">Không tìm thấy hồ sơ nào phù hợp với bộ lọc</div>
                     <div className="text-xs mt-1">Thử thay đổi tiêu chí tìm kiếm hoặc đặt lại bộ lọc</div>
@@ -210,6 +213,18 @@ const MissingPersonManagement: React.FC = () => {
                         {person.nguoiThans.length} người
                       </span>
                     ) : '-'}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailModalId(person.maHoSoMatTich);
+                      }}
+                      className="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                    >
+                      Xem chi tiết
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -304,6 +319,12 @@ const MissingPersonManagement: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Modal Xem chi tiết hồ sơ người mất tích (Task 8.4) */}
+      <MissingPersonDetailModal
+        open={detailModalId !== null}
+        missingPersonId={detailModalId}
+        onClose={() => setDetailModalId(null)}
+      />
     </div>
   );
 };

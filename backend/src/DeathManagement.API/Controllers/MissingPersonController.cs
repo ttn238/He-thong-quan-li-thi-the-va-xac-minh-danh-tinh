@@ -92,6 +92,10 @@ public class MissingPersonController : ControllerBase
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (DeathManagement.API.Security.ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
     }
 
     /// <summary>
@@ -138,6 +142,10 @@ public class MissingPersonController : ControllerBase
         {
             return NotFound(new { message = ex.Message });
         }
+        catch (DeathManagement.API.Security.ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
         catch (ArgumentException ex)
         {
             return BadRequest(new { message = ex.Message });
@@ -170,6 +178,10 @@ public class MissingPersonController : ControllerBase
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { message = ex.Message });
+        }
+        catch (DeathManagement.API.Security.ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
         }
         catch (ArgumentException ex)
         {

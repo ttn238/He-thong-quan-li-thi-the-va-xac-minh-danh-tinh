@@ -394,9 +394,11 @@ public class MissingPersonRepository : IMissingPersonRepository
             HoTen            = person.HoTen,
             NgaySinh         = person.NgaySinh,
             GioiTinh         = person.GioiTinh,
-            ThoiGianMatTich  = person.ThoiGianMatTich,
-            NoiMatTich       = person.NoiMatTich,
-            TrangThai        = person.TrangThai,
+            ThoiGianMatTich   = person.ThoiGianMatTich,
+            NoiMatTich        = person.NoiMatTich,
+            DacDiemNhanDang   = person.DacDiemNhanDang,
+            MaNguoiTao        = person.MaNguoiTao,
+            TrangThai         = person.TrangThai,
             CoQuyenXemHinhAnh = coQuyenXemHinhAnh,
             CoQuyenXemDoiSanh = coQuyenXemDoiSanh
         };

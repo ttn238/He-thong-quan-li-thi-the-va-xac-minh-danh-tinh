@@ -51,6 +51,17 @@ public sealed class FrmChiTietNguoiMatTich : Form
     private readonly Label lblThoiGianMatTich = MakeValLabel();
     private readonly Label lblNoiMatTich = MakeValLabel();
     private readonly Label lblTrangThaiText = MakeValLabel();
+    private readonly TextBox txtDacDiemNhanDang = new()
+    {
+        Dock = DockStyle.Fill,
+        Multiline = true,
+        ReadOnly = true,
+        ScrollBars = ScrollBars.Vertical,
+        BackColor = Color.White,
+        BorderStyle = BorderStyle.FixedSingle,
+        Font = UITheme.FontRegular(9.5f),
+        ForeColor = UITheme.DarkText
+    };
 
     // Tab 2: Người thân
     private readonly Label lblDemNguoiThan = new() { AutoSize = true, Font = UITheme.FontBold(9f), ForeColor = UITheme.Navy };
@@ -206,6 +217,19 @@ public sealed class FrmChiTietNguoiMatTich : Form
         tbl.SetColumnSpan(lblNoiMatTich, 3);
 
         grpInfo.Controls.Add(tbl);
+
+        var grpDacDiem = new GroupBox
+        {
+            Text = "Đặc điểm nhận dạng & nhân trắc học",
+            Dock = DockStyle.Fill,
+            BackColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            ForeColor = UITheme.Navy,
+            Padding = new Padding(14)
+        };
+        grpDacDiem.Controls.Add(txtDacDiemNhanDang);
+
+        tabThongTin.Controls.Add(grpDacDiem);
         tabThongTin.Controls.Add(grpInfo);
 
         // Tab 2: Người thân
@@ -327,6 +351,9 @@ public sealed class FrmChiTietNguoiMatTich : Form
             : "Chưa rõ";
         lblNoiMatTich.Text = string.IsNullOrWhiteSpace(dto.NoiMatTich) ? "Chưa cập nhật" : dto.NoiMatTich;
         lblTrangThaiText.Text = dto.NhanTrangThai;
+        txtDacDiemNhanDang.Text = string.IsNullOrWhiteSpace(dto.DacDiemNhanDang)
+            ? "Chưa cập nhật đặc điểm nhận dạng."
+            : dto.DacDiemNhanDang;
 
         // Tab 2
         dgvNguoiThan.DataSource = dto.NguoiThan;

@@ -229,6 +229,15 @@ public class MissingPersonService : IMissingPersonService
         if (detail == null)
             return null;
 
+        // Nếu quyền có phạm vi OWN (Người dân), chỉ xem được hồ sơ do chính mình tạo
+        var scope = AccessControl.ScopeOf(ResourceMissingPerson, ActionView);
+        if (scope == ScopeOwn && detail.MaNguoiTao.HasValue && detail.MaNguoiTao != maTaiKhoan)
+        {
+            throw AccessControl.NoPermission(
+                AccessControl.Principal, ResourceMissingPerson, ActionView,
+                "Bạn chỉ có quyền xem chi tiết hồ sơ người mất tích do chính mình tạo.");
+        }
+
         detail.CoQuyenXemHinhAnh = coQuyenXemHinhAnh;
         detail.CoQuyenXemDoiSanh = coQuyenXemDoiSanh;
 
