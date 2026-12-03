@@ -20,10 +20,20 @@ public class MissingPersonConfiguration : IEntityTypeConfiguration<MissingPerson
         b.Property(x => x.DacDiemNhanDang).HasColumnType("nvarchar(max)");
         b.Property(x => x.MaNguoiTao);
 
+        b.HasOne(x => x.NguoiTao)
+         .WithMany()
+         .HasForeignKey(x => x.MaNguoiTao)
+         .OnDelete(DeleteBehavior.NoAction);
+
         b.HasMany(x => x.NguoiThans)
          .WithOne(x => x.HoSoMatTich)
          .HasForeignKey(x => x.MaHoSoMatTich)
          .OnDelete(DeleteBehavior.Cascade);
+
+        b.HasMany(x => x.HinhAnhs)
+         .WithOne()
+         .HasForeignKey(x => x.MaHoSoMatTich)
+         .OnDelete(DeleteBehavior.NoAction);
     }
 }
 

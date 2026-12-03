@@ -165,6 +165,23 @@ public class MissingPersonDetailTests
     }
 
     [Fact]
+    public void EfModelDoesNotCreateShadowForeignKeysForMissingPerson()
+    {
+        using var db = new ApplicationDbContext(
+            new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseSqlServer("Server=.;Database=Dummy;Trusted_Connection=True;")
+                .Options);
+
+        var imageEntity = db.Model.FindEntityType(typeof(DeathManagement.API.Entities.Image))!;
+        Assert.Null(imageEntity.FindProperty("MissingPersonMaHoSoMatTich"));
+        Assert.NotNull(imageEntity.FindProperty(nameof(DeathManagement.API.Entities.Image.MaHoSoMatTich)));
+
+        var missingEntity = db.Model.FindEntityType(typeof(MissingPerson))!;
+        Assert.Null(missingEntity.FindProperty("NguoiTaoMaTaiKhoan"));
+        Assert.NotNull(missingEntity.FindProperty(nameof(MissingPerson.MaNguoiTao)));
+    }
+
+    [Fact]
     public async Task InvalidIdNotFoundAndUnauthorizedAreHandled()
     {
         using (WithPrincipal("CONG_AN", "MISSING_PERSON:VIEW:ALL"))
