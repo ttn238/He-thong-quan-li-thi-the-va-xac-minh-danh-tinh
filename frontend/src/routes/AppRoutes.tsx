@@ -9,6 +9,7 @@ import RoleManagement from '../pages/roles/RoleManagement';
 import StorageManagement from '../pages/storage/StorageManagement';
 import { BodyDetailPage, BodyListPage } from '../pages/bodies';
 import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
+import ReportIncident from '../pages/incidents/ReportIncident';
 import { authService } from '../services/authService';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -31,6 +32,7 @@ export default function AppRoutes() {
         <Route path="/storage/locations" element={<RequireAuth><StorageManagement /></RequireAuth>} />
         <Route path="/bodies/:id/images" element={<RequireAuth><BodyProfile /></RequireAuth>} />
         <Route path="/missing-persons" element={<RequireAuth><MissingPersonManagement /></RequireAuth>} />
+        <Route path="/incidents/report" element={<RequireAuth><ReportIncident /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>;
 }

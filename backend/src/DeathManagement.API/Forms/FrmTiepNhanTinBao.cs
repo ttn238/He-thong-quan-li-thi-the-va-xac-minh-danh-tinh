@@ -56,9 +56,13 @@ public class FrmTiepNhanTinBao : Form
     private DeathManagement.API.DTOs.Ai.AiResultDto? _ketQuaAiHienTai;
 
     // ---- Nhóm sự việc ----
+    private readonly TextBox txtTieuDe = new() { MaxLength = 200, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Nhập tiêu đề ngắn gọn của tin báo (bắt buộc)" };
     private readonly DateTimePicker dtpThoiDiem = new() { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy HH:mm:ss", Font = UITheme.FontRegular(9.5f) };
     private readonly ComboBox cboLoai = new() { DropDownStyle = ComboBoxStyle.DropDownList, Font = UITheme.FontRegular(9.5f) };
-    private readonly TextBox txtDiaDiem = new() { Dock = DockStyle.Fill, MaxLength = 500, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Số XX Đường XXX, Phường XXX, Quận XXX, Thành phố XXX" };
+    private readonly TextBox txtTinhThanh = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Tỉnh / Thành phố..." };
+    private readonly TextBox txtQuanHuyen = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Quận / Huyện..." };
+    private readonly TextBox txtXaPhuong = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Xã / Phường..." };
+    private readonly TextBox txtDiaDiem = new() { Dock = DockStyle.Fill, MaxLength = 250, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Số nhà, tên đường, địa điểm cụ thể..." };
     private readonly Button btnBanDo = TaoNut("Bản đồ GIS", 105, Color.White, UITheme.Navy);
     private readonly TextBox txtMoTa = new() { Dock = DockStyle.Fill, Multiline = true, MaxLength = MaxMoTa, ScrollBars = ScrollBars.Vertical, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Nêu rõ mô tả chi tiết" };
     private readonly Label lblDem = new() { AutoSize = true, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8.5f), Anchor = AnchorStyles.Right };
@@ -166,30 +170,50 @@ public class FrmTiepNhanTinBao : Form
 
     private Control DungNhomSuViec()
     {
-        var t = TaoLuoi(2);
-        // Hàng 0-1: thời điểm | loại hình
-        t.Controls.Add(Nhan("Thời Điểm Tiếp Nhận / Xảy Ra:"), 0, 0);
-        t.Controls.Add(Nhan("Loại Hình Sự Việc / Phân Loại Ban Đầu:"), 1, 0);
-        t.Controls.Add(Truong(dtpThoiDiem), 0, 1);
-        t.Controls.Add(Truong(cboLoai), 1, 1);
-        // Hàng 2-3: địa điểm + nút bản đồ
-        var lblDd = Nhan("Địa Điểm Hiện Trường Cụ Thể (Số nhà, Tuyến đường, Tọa độ):");
-        t.Controls.Add(lblDd, 0, 2); t.SetColumnSpan(lblDd, 2);
+        var t = TaoLuoi(6);
+        // Hàng 0-1: Tiêu đề tin báo (*)
+        var lblTd = Nhan("Tiêu Đề Tin Báo (*):");
+        t.Controls.Add(lblTd, 0, 0); t.SetColumnSpan(lblTd, 6);
+        t.Controls.Add(Truong(txtTieuDe), 0, 1); t.SetColumnSpan(txtTieuDe, 6);
+
+        // Hàng 2-3: Thời điểm phát hiện | Loại hình sự việc
+        var lblTg = Nhan("Thời Gian Phát Hiện / Xảy Ra (*):");
+        var lblLoai = Nhan("Loại Tin Báo / Phân Loại Ban Đầu (*):");
+        t.Controls.Add(lblTg, 0, 2); t.SetColumnSpan(lblTg, 3);
+        t.Controls.Add(lblLoai, 3, 2); t.SetColumnSpan(lblLoai, 3);
+        t.Controls.Add(Truong(dtpThoiDiem), 0, 3); t.SetColumnSpan(dtpThoiDiem, 3);
+        t.Controls.Add(Truong(cboLoai), 3, 3); t.SetColumnSpan(cboLoai, 3);
+
+        // Hàng 4-5: Địa giới hành chính (Tỉnh/Thành, Quận/Huyện, Xã/Phường)
+        var lblTinh = Nhan("Tỉnh / Thành phố:");
+        var lblQuan = Nhan("Quận / Huyện:");
+        var lblXa = Nhan("Xã / Phường:");
+        t.Controls.Add(lblTinh, 0, 4); t.SetColumnSpan(lblTinh, 2);
+        t.Controls.Add(lblQuan, 2, 4); t.SetColumnSpan(lblQuan, 2);
+        t.Controls.Add(lblXa, 4, 4); t.SetColumnSpan(lblXa, 2);
+        t.Controls.Add(Truong(txtTinhThanh), 0, 5); t.SetColumnSpan(txtTinhThanh, 2);
+        t.Controls.Add(Truong(txtQuanHuyen), 2, 5); t.SetColumnSpan(txtQuanHuyen, 2);
+        t.Controls.Add(Truong(txtXaPhuong), 4, 5); t.SetColumnSpan(txtXaPhuong, 2);
+
+        // Hàng 6-7: Địa chỉ cụ thể + nút bản đồ
+        var lblDd = Nhan("Địa Chỉ Hiện Trường Cụ Thể (*) (Số nhà, Tuyến đường, Tọa độ):");
+        t.Controls.Add(lblDd, 0, 6); t.SetColumnSpan(lblDd, 6);
         var pnlDd = new Panel { Dock = DockStyle.Fill, Height = 30, Margin = new Padding(0, 0, 0, 6) };
         btnBanDo.Dock = DockStyle.Right;
         pnlDd.Controls.Add(txtDiaDiem);
         pnlDd.Controls.Add(btnBanDo);
-        t.Controls.Add(pnlDd, 0, 3); t.SetColumnSpan(pnlDd, 2);
-        // Hàng 4-6: mô tả
-        var lblMt = Nhan("Mô Tả Chi Tiết Tình Trạng Hiện Trường & Ghi Chú Tiếp Nhận:");
-        t.Controls.Add(lblMt, 0, 4); t.SetColumnSpan(lblMt, 2);
+        t.Controls.Add(pnlDd, 0, 7); t.SetColumnSpan(pnlDd, 6);
+
+        // Hàng 8-10: Nội dung mô tả
+        var lblMt = Nhan("Nội Dung Mô Tả Chi Tiết Hiện Trường (*):");
+        t.Controls.Add(lblMt, 0, 8); t.SetColumnSpan(lblMt, 6);
         txtMoTa.Margin = new Padding(0, 0, 0, 4);
-        t.Controls.Add(txtMoTa, 0, 5); t.SetColumnSpan(txtMoTa, 2);
-        t.Controls.Add(lblDem, 0, 6); t.SetColumnSpan(lblDem, 2);
+        t.Controls.Add(txtMoTa, 0, 9); t.SetColumnSpan(txtMoTa, 6);
+        t.Controls.Add(lblDem, 0, 10); t.SetColumnSpan(lblDem, 6);
 
         t.RowStyles.Clear();
-        for (int i = 0; i < 7; i++)
-            t.RowStyles.Add(i == 5 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < 11; i++)
+            t.RowStyles.Add(i == 9 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.AutoSize));
         return t;
     }
 
@@ -545,7 +569,7 @@ public class FrmTiepNhanTinBao : Form
 
     private void HuyBo()
     {
-        bool coDuLieu = txtMoTa.TextLength > 0 || txtDiaDiem.TextLength > 0 || _dsAnh.Count > 0;
+        bool coDuLieu = txtTieuDe.TextLength > 0 || txtMoTa.TextLength > 0 || txtDiaDiem.TextLength > 0 || _dsAnh.Count > 0;
         if (coDuLieu && MessageBox.Show("Hủy tin báo đang nhập? Dữ liệu chưa lưu sẽ mất.", "Xác nhận",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         DialogResult = DialogResult.Cancel;
@@ -564,19 +588,23 @@ public class FrmTiepNhanTinBao : Form
 
             if (_maTinBao is null)   // bấm gửi lại để thử lại ảnh lỗi thì không tạo tin báo lần nữa
             {
-                var diaDiem = txtDiaDiem.Text.Trim();
-                var tieuDe = $"{cboLoai.Text} - {diaDiem}";
-                _maTinBao = await new TinBaoService(db).GuiTinBaoAsync(new GuiTinBaoRequest
+                var req = new GuiTinBaoRequest
                 {
                     MaLoaiTinBao = (int)cboLoai.SelectedValue!,
-                    TieuDe = tieuDe.Length > 200 ? tieuDe[..200] : tieuDe,
+                    TieuDe = txtTieuDe.Text.Trim(),
                     NoiDung = txtMoTa.Text.Trim(),
                     ThoiGianXayRa = dtpThoiDiem.Value,
-                    DiaDiem = diaDiem,
+                    DiaDiem = txtDiaDiem.Text.Trim(),
+                    TinhThanh = txtTinhThanh.Text.Trim(),
+                    QuanHuyen = txtQuanHuyen.Text.Trim(),
+                    XaPhuong = txtXaPhuong.Text.Trim(),
                     HoTenNguoiBao = chkAnDanh.Checked || txtHoTen.Text.Trim().Length == 0 ? null : txtHoTen.Text.Trim(),
                     SoDienThoaiNguoiBao = chkAnDanh.Checked || txtSdt.Text.Trim().Length == 0 ? null : txtSdt.Text.Trim(),
-                    MucDoUuTien = MucDoDb[cboMucDo.SelectedIndex]
-                });
+                    MucDoUuTien = MucDoDb[cboMucDo.SelectedIndex],
+                    AnDanh = chkAnDanh.Checked
+                };
+                req.DiaDiem = req.BuildFullAddress();
+                _maTinBao = await new TinBaoService(db).GuiTinBaoAsync(req);
             }
 
             var imgSvc = new ImageService(db);
@@ -606,7 +634,12 @@ public class FrmTiepNhanTinBao : Form
 
             if (soLoi == 0)
             {
-                MessageBox.Show($"Đã gửi tin báo (mã nội bộ {_maTinBao}).", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var maTin = GuiTinBaoRequest.FormatMaTin(_maTinBao!.Value);
+                MessageBox.Show(
+                    $"Gửi tin báo thành công!\n\nMã tra cứu tin báo: {maTin}\nVui lòng lưu lại mã này để theo dõi tiến trình xử lý.",
+                    "Gửi tin báo thành công",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
                 DialogResult = DialogResult.OK;
                 Close();
             }
@@ -626,11 +659,18 @@ public class FrmTiepNhanTinBao : Form
         Control? dauTien = null;
         void Loi(Control c, string msg) { _err.SetError(c, msg); dauTien ??= c; }
 
+        if (txtTieuDe.Text.Trim().Length == 0) Loi(txtTieuDe, "Nhập tiêu đề tin báo.");
         if (dtpThoiDiem.Value > DateTime.Now.AddMinutes(5)) Loi(dtpThoiDiem, "Thời điểm không được ở tương lai.");
         if (cboLoai.SelectedIndex < 0) Loi(cboLoai, "Chọn loại hình sự việc.");
 
-        var diaDiem = txtDiaDiem.Text.Trim();
-        if (diaDiem.Length == 0) Loi(txtDiaDiem, "Nhập địa điểm hiện trường.");
+        var fullAddr = new GuiTinBaoRequest
+        {
+            DiaDiem = txtDiaDiem.Text,
+            XaPhuong = txtXaPhuong.Text,
+            QuanHuyen = txtQuanHuyen.Text,
+            TinhThanh = txtTinhThanh.Text
+        }.BuildFullAddress();
+        if (fullAddr.Length == 0) Loi(txtDiaDiem, "Nhập địa điểm hiện trường.");
 
         var moTa = txtMoTa.Text.Trim();
         if (moTa.Length == 0) Loi(txtMoTa, "Nhập mô tả sự việc.");
