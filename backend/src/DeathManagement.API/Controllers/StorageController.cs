@@ -34,6 +34,18 @@ public class StorageController : ControllerBase
     }
 
     /// <summary>
+    /// Sơ đồ lưới ngăn lạnh theo Khu -> Tủ -> Ngăn (màu theo v_TinhTrangViTri).
+    /// GET /api/v1/storage/map?khu=A&amp;tu=A01
+    /// </summary>
+    [HttpGet("map")]
+    [Authorize]
+    public async Task<ActionResult<StorageMapDto>> GetMap([FromQuery] string? khu = null, [FromQuery] string? tu = null)
+    {
+        var map = await _storageService.GetStorageMapAsync(khu, tu);
+        return Ok(map);
+    }
+
+    /// <summary>
     /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới qua thủ tục sp_XepViTri (Task 7.6).
     /// POST /api/v1/storage/move
     /// </summary>

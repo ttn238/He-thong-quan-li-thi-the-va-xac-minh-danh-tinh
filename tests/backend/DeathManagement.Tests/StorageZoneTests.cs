@@ -159,6 +159,17 @@ public class StorageZoneTests
             return Task.FromResult(statuses);
         }
 
+        public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() =>
+            Task.FromResult(Locations.Select(x =>
+            {
+                var occ = Occupancy.TryGetValue(x.MaViTri, out var o) ? o : 0;
+                return new StorageMapCompartmentDto
+                {
+                    MaViTri = x.MaViTri, Khu = x.Khu, Tu = x.Tu, Ngan = x.Ngan,
+                    SucChua = x.SucChua, DangChua = occ, ConTrong = x.SucChua - occ
+                };
+            }).ToList());
+
         public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
             Task.FromResult<StorageLocation?>(null);
 

@@ -82,6 +82,25 @@ public class MoveStorageTests
             }).ToList();
         }
 
+        public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync()
+        {
+            var currentByBody = History
+                .GroupBy(h => h.MaHoSoThiThe)
+                .Select(g => g.OrderByDescending(x => x.ThoiGian).First())
+                .ToList();
+            return Task.FromResult(Locations.Select(loc =>
+            {
+                var occ = currentByBody.Where(x => x.MaViTri == loc.MaViTri).ToList();
+                return new StorageMapCompartmentDto
+                {
+                    MaViTri = loc.MaViTri, Khu = loc.Khu, Tu = loc.Tu, Ngan = loc.Ngan,
+                    SucChua = loc.SucChua, DangChua = occ.Count, ConTrong = loc.SucChua - occ.Count,
+                    ThiTheDangLuuGiu = occ.Select(o => new StorageMapOccupantDto
+                        { MaHoSoThiThe = o.MaHoSoThiThe, ThoiGianTiepNhan = o.ThoiGian }).ToList()
+                };
+            }).ToList());
+        }
+
         public Task<PagedResult<StorageLocation>> GetPagedListAsync(StorageLocationFilterRequest filter) => throw new NotImplementedException();
         public Task<List<StorageLocation>> GetAllAsync() => throw new NotImplementedException();
         public Task<bool> ExistsAsync(string khu, string tu, string ngan, int? excludeId = null) => throw new NotImplementedException();
@@ -205,6 +224,52 @@ public class MoveStorageTests
                 MaViTriMoi = 999,
                 LyDoDiChuyen = "Chuyển khu chuyên biệt"
             }));
+        }
+        finally
+        {
+            AccessControl.PrincipalProvider = previous;
+        }
+    }
+
+    [Fact]
+    public async Task GetStorageMapAsync_ColorsAndSelectionReflectViewData_AndUpdateAfterMove()
+    {
+        var previous = AccessControl.PrincipalProvider;
+        AccessControl.PrincipalProvider = () => BuildPrincipalForRole(AuthorizationPolicies.RoleOfficer);
+        try
+        {
+            var repo = new FakeMoveStorageRepository();
+            repo.Locations.Add(new StorageLocation { MaViTri = 1, Khu = "A", Tu = "A01", Ngan = "N01", SucChua = 1 });
+            repo.Locations.Add(new StorageLocation { MaViTri = 2, Khu = "A", Tu = "A01", Ngan = "N02", SucChua = 2 });
+            repo.Locations.Add(new StorageLocation { MaViTri = 3, Khu = "A", Tu = "A02", Ngan = "N01", SucChua = 1 });
+            repo.Locations.Add(new StorageLocation { MaViTri = 4, Khu = "B", Tu = "B01", Ngan = "N01", SucChua = 1 });
+            repo.History.Add((100, 1, DateTime.Now.AddMinutes(-10), null));
+            repo.History.Add((101, 2, DateTime.Now.AddMinutes(-9), null));
+
+            var service = new StorageService(repo);
+
+            var none = await service.GetStorageMapAsync();
+            Assert.Equal(new[] { "A", "B" }, none.DanhSachKhu);
+            Assert.Empty(none.DanhSachNgan);
+
+            var map = await service.GetStorageMapAsync("A", "A01");
+            Assert.Equal(new[] { "A01", "A02" }, map.DanhSachTu);
+            Assert.Equal(2, map.DanhSachNgan.Count);
+            var n1 = map.DanhSachNgan.First(x => x.MaViTri == 1);
+            var n2 = map.DanhSachNgan.First(x => x.MaViTri == 2);
+            Assert.Equal("DaDay", n1.MucDo);
+            Assert.Equal("#c0392b", n1.MauSac);
+            Assert.Equal(100, n1.ThiTheDangLuuGiu.Single().MaHoSoThiThe);
+            Assert.Equal("MotPhan", n2.MucDo);
+
+            var allA = await service.GetStorageMapAsync("A");
+            Assert.Equal("Trong", allA.DanhSachNgan.First(x => x.MaViTri == 3).MucDo);
+
+            // Sau khi chuyển ngăn, sơ đồ phản ánh ngay
+            await service.MoveBodyAsync(new MoveStorageRequest { MaHoSoThiThe = 100, MaViTriMoi = 3, LyDoDiChuyen = "Bảo trì" });
+            var after = await service.GetStorageMapAsync("A");
+            Assert.Equal("Trong", after.DanhSachNgan.First(x => x.MaViTri == 1).MucDo);
+            Assert.Equal("DaDay", after.DanhSachNgan.First(x => x.MaViTri == 3).MucDo);
         }
         finally
         {

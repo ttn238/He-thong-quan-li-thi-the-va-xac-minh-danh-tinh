@@ -33,4 +33,9 @@ public interface IStorageService
     /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới (Task 7.6).
     /// </summary>
     Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request);
+
+    /// <summary>
+    /// Sơ đồ lưới ngăn lạnh phân tầng Khu -> Tủ -> Ngăn theo thời gian thực (Task 7.8).
+    /// </summary>
+    Task<StorageMapDto> GetStorageMapAsync(string? khu = null, string? tu = null);
 }

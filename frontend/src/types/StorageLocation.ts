@@ -87,3 +87,31 @@ export interface MoveStorageResult {
   thoiGianDiChuyen: string;
   message: string;
 }
+
+export interface StorageMapOccupant {
+  maHoSoThiThe: number;
+  thoiGianTiepNhan: string;
+}
+
+export interface StorageMapCompartment {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  mucDo: 'Trong' | 'MotPhan' | 'DaDay';
+  mauSac: string;
+  thiTheDangLuuGiu: StorageMapOccupant[];
+}
+
+export interface StorageMap {
+  danhSachKhu: string[];
+  danhSachTu: string[];
+  khuDangChon?: string | null;
+  tuDangChon?: string | null;
+  danhSachNgan: StorageMapCompartment[];
+  thoiGianCapNhat: string;
+}

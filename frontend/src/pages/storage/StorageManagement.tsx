@@ -3,6 +3,7 @@ import { MortuarySummary, StorageLocation, StorageLocationFilterParams } from '.
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
+import StorageGridMap from '../../components/storage/StorageGridMap';
 import StorageModal from './StorageModal';
 
 export const StorageManagement: React.FC = () => {
@@ -157,6 +158,11 @@ export const StorageManagement: React.FC = () => {
             Phiên làm việc: <span className="font-semibold text-slate-600">{currentUser.hoTen}</span> ({currentUser.tenVaiTro})
           </p>
         )}
+      </div>
+
+      {/* Sơ đồ lưới ngăn lạnh (Grid Map) - tự làm mới khi KPI đổi */}
+      <div className="mb-6">
+        <StorageGridMap key={overview?.thoiGianCapNhat ?? 'init'} />
       </div>
 
       {/* Toolbar lọc và tìm kiếm */}

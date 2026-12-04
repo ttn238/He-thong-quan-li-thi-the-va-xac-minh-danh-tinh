@@ -232,6 +232,34 @@ public class StorageService : IStorageService
         };
     }
 
+    public async Task<StorageMapDto> GetStorageMapAsync(string? khu = null, string? tu = null)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+
+        var all = await _storageRepository.GetCompartmentMapAsync();
+        var khuList = all.Select(x => x.Khu).Distinct().OrderBy(x => x).ToList();
+
+        var selectedKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+        var inKhu = selectedKhu == null ? new List<StorageMapCompartmentDto>() : all.Where(x => x.Khu == selectedKhu).ToList();
+        var tuList = inKhu.Select(x => x.Tu).Distinct().OrderBy(x => x).ToList();
+
+        var selectedTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+        var cells = selectedKhu == null
+            ? new List<StorageMapCompartmentDto>()
+            : inKhu.Where(x => selectedTu == null || x.Tu == selectedTu)
+                   .OrderBy(x => x.Tu).ThenBy(x => x.Ngan).ToList();
+
+        return new StorageMapDto
+        {
+            DanhSachKhu = khuList,
+            DanhSachTu = tuList,
+            KhuDangChon = selectedKhu,
+            TuDangChon = selectedTu,
+            DanhSachNgan = cells,
+            ThoiGianCapNhat = DateTime.Now
+        };
+    }
+
     private static StorageLocationDto MapToDto(StorageLocation x) => new()
     {
         MaViTri = x.MaViTri,

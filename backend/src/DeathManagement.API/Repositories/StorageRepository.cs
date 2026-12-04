@@ -371,6 +371,68 @@ public class StorageRepository : IStorageRepository
             }).ToList();
         });
 
+    public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() =>
+        WithDbAsync(async db =>
+        {
+            var map = new Dictionary<int, StorageMapCompartmentDto>();
+            if (!db.Database.IsRelational())
+            {
+                var locs = await db.StorageLocations.AsNoTracking().ToListAsync();
+                return locs.Select(x => new StorageMapCompartmentDto
+                {
+                    MaViTri = x.MaViTri, Khu = x.Khu, Tu = x.Tu, Ngan = x.Ngan,
+                    SucChua = x.SucChua, DangChua = 0, ConTrong = x.SucChua
+                }).ToList();
+            }
+
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT s.MaViTri, s.Khu, s.Tu, s.Ngan, s.SucChua,
+                       ISNULL(s.DangChua, 0), ISNULL(s.ConTrong, s.SucChua),
+                       ISNULL(s.TrangThaiViTri, N'Trong'),
+                       vt.MaHoSoThiThe, vt.ThoiGianXep
+                FROM dbo.v_TinhTrangViTri s
+                LEFT JOIN (SELECT v.MaViTri, v.MaHoSoThiThe, v.ThoiGianXep
+                           FROM dbo.v_ViTriHienTai v
+                           JOIN dbo.HoSoThiThe h ON h.MaHoSoThiThe = v.MaHoSoThiThe
+                           WHERE h.TrangThai NOT IN (N'DaBanGiao', N'DongHoSo')) vt
+                       ON vt.MaViTri = s.MaViTri
+                ORDER BY s.Khu, s.Tu, s.Ngan
+                """;
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var id = reader.GetInt32(0);
+                if (!map.TryGetValue(id, out var item))
+                {
+                    item = new StorageMapCompartmentDto
+                    {
+                        MaViTri = id,
+                        Khu = reader.GetString(1),
+                        Tu = reader.GetString(2),
+                        Ngan = reader.GetString(3),
+                        SucChua = Convert.ToInt32(reader[4]),
+                        DangChua = Convert.ToInt32(reader[5]),
+                        ConTrong = Convert.ToInt32(reader[6]),
+                        TrangThaiViTri = reader.GetString(7)
+                    };
+                    map[id] = item;
+                }
+                if (!reader.IsDBNull(8))
+                {
+                    item.ThiTheDangLuuGiu.Add(new StorageMapOccupantDto
+                    {
+                        MaHoSoThiThe = Convert.ToInt64(reader[8]),
+                        ThoiGianTiepNhan = reader.GetDateTime(9)
+                    });
+                }
+            }
+            return map.Values.ToList();
+        });
+
     public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
         WithDbAsync(async db =>
         {

@@ -38,6 +38,11 @@ public interface IStorageRepository
     Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync();
 
     /// <summary>
+    /// Lấy toàn bộ ngăn kèm thi thể đang lưu giữ (v_TinhTrangViTri + v_ViTriHienTai) phục vụ sơ đồ lưới.
+    /// </summary>
+    Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync();
+
+    /// <summary>
     /// Lấy vị trí lưu trữ hiện tại của một hồ sơ thi thể từ view v_ViTriHienTai.
     /// </summary>
     Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe);
