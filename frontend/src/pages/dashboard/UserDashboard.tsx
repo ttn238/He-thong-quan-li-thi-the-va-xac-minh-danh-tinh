@@ -1,6 +1,7 @@
 import { useAuth } from '../../hooks/useAuth';
 import LogoutButton from '../../components/common/LogoutButton';
 import { Link } from 'react-router-dom';
+import DashboardChartsPanel from './DashboardChartsPanel';
 
 export default function UserDashboard() {
     const { user, donVi } = useAuth();
@@ -58,6 +59,9 @@ export default function UserDashboard() {
                     <div className="text-xs text-slate-500 mt-1">5 vai trò hệ thống và ma trận đặc quyền bảo mật</div>
                 </Link>
             </div>
+
+            {/* Biểu đồ Dashboard thống kê lãnh đạo (Task 10.14) */}
+            {user.tenVaiTro !== 'Người dân / người thân' && <DashboardChartsPanel />}
         </div>
     );
 }

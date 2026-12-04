@@ -21,6 +21,7 @@
 		<Compile Include="Controllers\HandoverController.cs" />
 		<Compile Include="Controllers\IncidentController.cs" />
 		<Compile Include="Controllers\MissingPersonController.cs" />
+		<Compile Include="Controllers\ReportController.cs" />
 		<Compile Include="Controllers\RoleController.cs" />
 		<Compile Include="Controllers\StorageController.cs" />
 		<Compile Include="Controllers\UserController.cs" />

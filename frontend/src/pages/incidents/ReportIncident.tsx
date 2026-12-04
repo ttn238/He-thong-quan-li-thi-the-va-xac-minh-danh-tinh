@@ -292,7 +292,7 @@ const ReportIncident: React.FC = () => {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">📢 Gửi Tin Báo Sự Việc / Hiện Trường</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Khai báo thông tin sự việc phát hiện tại hiện trường kèm hình ảnh đính kèm (Task 10.3).
+          Khai báo thông tin sự việc phát hiện tại hiện trường kèm hình ảnh đính kèm.
           Các trường có dấu <span className="font-semibold text-red-600">*</span> là bắt buộc.
         </p>
       </div>

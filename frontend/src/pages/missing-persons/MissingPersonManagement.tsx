@@ -96,7 +96,7 @@ const MissingPersonManagement: React.FC = () => {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900 mb-1">👤 Quản lý Hồ sơ Người mất tích</h1>
         <p className="text-sm text-slate-500">
-          Lọc đa tiêu chí: giới tính, trạng thái, khoảng độ tuổi, thời gian và địa bàn mất tích (Task 8.8)
+          Lọc đa tiêu chí: giới tính, trạng thái, khoảng độ tuổi, thời gian và địa bàn mất tích
         </p>
       </div>
 

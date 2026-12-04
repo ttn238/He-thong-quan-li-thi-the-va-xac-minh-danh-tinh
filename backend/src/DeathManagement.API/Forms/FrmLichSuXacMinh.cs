@@ -109,7 +109,7 @@ public sealed class FrmLichSuXacMinh : Form
             return $"Lịch sử xác minh — Hồ sơ thi thể #{_fixedBodyId.Value}";
         if (_fixedMissingPersonId.HasValue)
             return $"Lịch sử xác minh — Hồ sơ người mất tích #{_fixedMissingPersonId.Value}";
-        return "Lịch sử xác minh & Phê duyệt danh tính (Task 9.10)";
+        return "Lịch sử xác minh & Phê duyệt danh tính";
     }
 
     private static Label MakeStatLabel() => new()
@@ -166,7 +166,7 @@ public sealed class FrmLichSuXacMinh : Form
         var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = UITheme.Navy };
         pnlHeader.Controls.Add(new Label
         {
-            Text = "LỊCH SỬ XÁC MINH & PHÊ DUYỆT DANH TÍNH (TASK 9.10)",
+            Text = "LỊCH SỬ XÁC MINH & PHÊ DUYỆT DANH TÍNH",
             UseMnemonic = false,
             Font = UITheme.FontBold(11.5f),
             ForeColor = Color.White,

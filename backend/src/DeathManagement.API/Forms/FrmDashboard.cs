@@ -102,8 +102,8 @@ public class FrmDashboard : Form
         AddNavButton(pnlNavList, "🖼️  Kho hình ảnh",
             !isCitizen && AccessControl.Can(ResourceFile, ActionView), ShowKhoHinhAnh);
         AddNavButton(pnlNavList, "📊  Báo cáo - Thống kê",
-            !isCitizen && !isMorgue && AccessControl.Can(ResourceReport, ActionView),
-            () => ShowChuaCapNhat("Báo cáo - Thống kê", "Phân hệ thống kê biểu đồ, tổng hợp số liệu và xuất PDF/Excel."));
+            !isCitizen && !isMorgue && (AccessControl.Can(ResourceReport, ActionView) || AccessControl.Can(ResourceVerification, ActionApprove)),
+            ShowBaoCaoThongKe);
         AddNavButton(pnlNavList, "⚙️  Quản trị hệ thống", AccessControl.Can(ResourceAccount, ActionView), ShowQuanTriHeThong);
 
         pnlSidebar.Controls.Add(pnlNavList);
@@ -772,6 +772,16 @@ public class FrmDashboard : Form
         EmbedForm("Quản trị tài khoản & Phân quyền", new FrmQuanTriHeThongWrapper());
     }
 
+    private void ShowBaoCaoThongKe()
+    {
+        if (!AccessControl.Can(ResourceReport, ActionView) && !AccessControl.Can(ResourceVerification, ActionApprove))
+        {
+            PermissionUi.Check(this, ResourceReport, ActionView);
+            return;
+        }
+        EmbedForm("Báo cáo & Biểu đồ Dashboard", new FrmBieuDoDashboard());
+    }
+
     // ─────────────────────── 4. ĐỐI CHIẾU - XÁC MINH (AI) ───────────────────────
 
     private void ShowDoiChieuXacMinh()
@@ -824,7 +834,7 @@ public class FrmDashboard : Form
         var cardMatch = CreateSectionCard("🔍 Đối chiếu ghép cặp & Phê duyệt xác minh");
         var lblMatchDesc = new Label
         {
-            Text = "Tra cứu đầy đủ lịch sử các lần thẩm tra, kết luận, trình duyệt, phê duyệt hoặc từ chối duyệt và nhật ký hệ thống (Task 9.10).",
+            Text = "Tra cứu đầy đủ lịch sử các lần thẩm tra, kết luận, trình duyệt, phê duyệt hoặc từ chối duyệt và nhật ký hệ thống.",
             Font = UITheme.FontRegular(9.5f),
             ForeColor = UITheme.DarkText,
             Location = new Point(20, 56),

@@ -108,7 +108,7 @@ public class FrmQuanLyNguoiMatTich : Form
         var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = UITheme.Navy };
         pnlHeader.Controls.Add(new Label
         {
-            Text = "QUẢN LÝ HỒ SƠ NGƯỜI MẤT TÍCH & BỘ LỌC ĐA TIÊU CHÍ (TASK 8.8)",
+            Text = "QUẢN LÝ HỒ SƠ NGƯỜI MẤT TÍCH & BỘ LỌC ĐA TIÊU CHÍ",
             UseMnemonic = false,
             Font = UITheme.FontBold(11),
             ForeColor = Color.White,
