@@ -70,3 +70,20 @@ export interface MortuarySummary {
   thoiGianCapNhat: string;
   chiTietTheoKhu: StorageZone[];
 }
+
+export interface MoveStorageRequest {
+  maHoSoThiThe: number;
+  maViTriMoi: number;
+  lyDoDiChuyen: string;
+}
+
+export interface MoveStorageResult {
+  maHoSoThiThe: number;
+  maViTriCu?: number | null;
+  viTriCuHienThi: string;
+  maViTriMoi: number;
+  viTriMoiHienThi: string;
+  lyDoDiChuyen: string;
+  thoiGianDiChuyen: string;
+  message: string;
+}

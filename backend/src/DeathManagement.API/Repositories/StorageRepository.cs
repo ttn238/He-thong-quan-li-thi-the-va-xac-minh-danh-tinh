@@ -4,6 +4,8 @@ using DeathManagement.API.DTOs.Storage;
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories.Interfaces;
+using DeathManagement.API.Security;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeathManagement.API.Repositories;
@@ -368,4 +370,70 @@ public class StorageRepository : IStorageRepository
                 TrangThaiViTri = "Trong"
             }).ToList();
         });
+
+    public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
+        WithDbAsync(async db =>
+        {
+            if (!db.Database.IsRelational())
+                return null;
+
+            return await db.StorageLocations
+                .FromSqlInterpolated($"""
+                    SELECT v.MaViTri, v.Khu, v.Tu, v.Ngan, v.SucChua
+                    FROM dbo.v_ViTriHienTai vt
+                    JOIN dbo.ViTriLuuTru v ON v.MaViTri = vt.MaViTri
+                    WHERE vt.MaHoSoThiThe = {maHoSoThiThe}
+                    """)
+                .AsNoTracking()
+                .FirstOrDefaultAsync();
+        });
+
+    public Task MoveBodyToLocationAsync(
+        long maHoSoThiThe,
+        int maViTriMoi,
+        long maTaiKhoan,
+        string lyDoDiChuyen,
+        StorageLocation? viTriCu,
+        StorageLocation viTriMoi) =>
+        WithDbAsync(async db =>
+        {
+            if (!db.Database.IsRelational())
+                return;
+
+            await using var tx = await db.Database.BeginTransactionAsync();
+            try
+            {
+                // sp_XepViTri ghi thêm 1 dòng vào LichSuLuuTru;
+                // view v_ViTriHienTai & v_TinhTrangViTri tự động chuyển sang ngăn mới và trả chỗ cho ngăn cũ.
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_XepViTri @MaHoSoThiThe = {maHoSoThiThe}, @MaViTri = {maViTriMoi}, @MaTaiKhoan = {maTaiKhoan}");
+
+                var tuLabel = viTriCu == null
+                    ? "Chưa xếp vị trí"
+                    : $"{viTriCu.Khu}-{viTriCu.Tu}-{viTriCu.Ngan} (#{viTriCu.MaViTri})";
+                var denLabel = $"{viTriMoi.Khu}-{viTriMoi.Tu}-{viTriMoi.Ngan} (#{viTriMoi.MaViTri})";
+                var doiTuong = $"HoSoThiThe#{maHoSoThiThe}: {tuLabel} -> {denLabel} | LyDo: {lyDoDiChuyen}";
+                if (doiTuong.Length > 255)
+                    doiTuong = doiTuong[..255];
+
+                const string hanhDong = "DieuChuyenViTri";
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_GhiNhatKy @HanhDong = {hanhDong}, @DoiTuongTacDong = {doiTuong}, @MaTaiKhoan = {maTaiKhoan}");
+
+                await tx.CommitAsync();
+            }
+            catch (SqlException ex)
+            {
+                await tx.RollbackAsync();
+                throw TranslateSqlException(ex);
+            }
+        });
+
+    private static Exception TranslateSqlException(SqlException ex) => ex.Number switch
+    {
+        50403 => new ForbiddenException(ex.Message, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate),
+        50404 => new KeyNotFoundException(ex.Message),
+        50304 or 50305 or 50400 => new InvalidOperationException(ex.Message),
+        _ => new InvalidOperationException(ex.Message, ex)
+    };
 }

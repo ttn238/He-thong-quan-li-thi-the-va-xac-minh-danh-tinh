@@ -181,6 +181,57 @@ public class StorageService : IStorageService
         return await _storageRepository.GetZoneSummaryAsync(khu.Trim());
     }
 
+    public async Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request)
+    {
+        AccessControl.Require(ResourceStorage, ActionUpdate);
+        var maTaiKhoan = AccessControl.UserId ?? throw AccessControl.NotLoggedIn(ResourceStorage, ActionUpdate);
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.MaHoSoThiThe <= 0)
+            throw new InvalidOperationException("Mã hồ sơ thi thể không hợp lệ.");
+
+        if (request.MaViTriMoi <= 0)
+            throw new InvalidOperationException("Vui lòng chọn ngăn lưu trữ mới hợp lệ.");
+
+        var lyDo = request.LyDoDiChuyen?.Trim();
+        if (string.IsNullOrWhiteSpace(lyDo))
+            throw new InvalidOperationException("Vui lòng nhập lý do điều chuyển thi thể.");
+
+        var viTriMoi = await _storageRepository.GetByIdAsync(request.MaViTriMoi)
+            ?? throw new KeyNotFoundException($"Không tìm thấy vị trí lưu trữ mới có mã #{request.MaViTriMoi}.");
+
+        var viTriCu = await _storageRepository.GetCurrentLocationByBodyIdAsync(request.MaHoSoThiThe);
+        if (viTriCu != null && viTriCu.MaViTri == request.MaViTriMoi)
+        {
+            throw new InvalidOperationException(
+                $"Thi thể #{request.MaHoSoThiThe} hiện đang được lưu giữ tại [{viTriCu.Khu} - {viTriCu.Tu} - {viTriCu.Ngan}]. Vui lòng chọn ngăn lưu trữ khác.");
+        }
+
+        await _storageRepository.MoveBodyToLocationAsync(
+            request.MaHoSoThiThe,
+            request.MaViTriMoi,
+            maTaiKhoan,
+            lyDo,
+            viTriCu,
+            viTriMoi);
+
+        var viTriCuHienThi = viTriCu == null ? "Chưa xếp vị trí" : $"{viTriCu.Khu} - {viTriCu.Tu} - {viTriCu.Ngan}";
+        var viTriMoiHienThi = $"{viTriMoi.Khu} - {viTriMoi.Tu} - {viTriMoi.Ngan}";
+
+        return new MoveStorageResultDto
+        {
+            MaHoSoThiThe = request.MaHoSoThiThe,
+            MaViTriCu = viTriCu?.MaViTri,
+            ViTriCuHienThi = viTriCuHienThi,
+            MaViTriMoi = viTriMoi.MaViTri,
+            ViTriMoiHienThi = viTriMoiHienThi,
+            LyDoDiChuyen = lyDo,
+            ThoiGianDiChuyen = DateTime.Now,
+            Message = $"Đã điều chuyển thi thể #{request.MaHoSoThiThe} từ [{viTriCuHienThi}] sang [{viTriMoiHienThi}]."
+        };
+    }
+
     private static StorageLocationDto MapToDto(StorageLocation x) => new()
     {
         MaViTri = x.MaViTri,

@@ -36,6 +36,8 @@ public class MortuaryOverviewTests
         public Task<List<StorageZoneDto>> GetZonesSummaryAsync() => throw new NotImplementedException();
         public Task<List<StorageCabinetDto>> GetCabinetsByZoneAsync(string khu) => throw new NotImplementedException();
         public Task<StorageZoneDto?> GetZoneSummaryAsync(string khu) => throw new NotImplementedException();
+        public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) => throw new NotImplementedException();
+        public Task MoveBodyToLocationAsync(long maHoSoThiThe, int maViTriMoi, long maTaiKhoan, string lyDoDiChuyen, StorageLocation? viTriCu, StorageLocation viTriMoi) => throw new NotImplementedException();
     }
 
     private static ClaimsPrincipal BuildPrincipalForRole(string roleCode)

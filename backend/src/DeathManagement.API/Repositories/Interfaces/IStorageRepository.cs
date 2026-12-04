@@ -36,4 +36,20 @@ public interface IStorageRepository
     /// Lấy danh sách tình trạng toàn bộ vị trí lưu trữ theo thời gian thực từ view v_TinhTrangViTri.
     /// </summary>
     Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync();
+
+    /// <summary>
+    /// Lấy vị trí lưu trữ hiện tại của một hồ sơ thi thể từ view v_ViTriHienTai.
+    /// </summary>
+    Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe);
+
+    /// <summary>
+    /// Điều chuyển thi thể sang ngăn lưu trữ mới bằng thủ tục sp_XepViTri và ghi nhật ký lý do điều chuyển.
+    /// </summary>
+    Task MoveBodyToLocationAsync(
+        long maHoSoThiThe,
+        int maViTriMoi,
+        long maTaiKhoan,
+        string lyDoDiChuyen,
+        StorageLocation? viTriCu,
+        StorageLocation viTriMoi);
 }

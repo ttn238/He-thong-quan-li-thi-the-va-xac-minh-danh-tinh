@@ -34,6 +34,32 @@ public class StorageController : ControllerBase
     }
 
     /// <summary>
+    /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới qua thủ tục sp_XepViTri (Task 7.6).
+    /// POST /api/v1/storage/move
+    /// </summary>
+    [HttpPost("move")]
+    [Authorize]
+    public async Task<ActionResult<MoveStorageResultDto>> MoveBody([FromBody] MoveStorageRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var result = await _storageService.MoveBodyAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Thống kê nhanh danh sách các Khu lưu trữ (Khu A, Khu B...), sức chứa, tỉ lệ lấp đầy và cảnh báo khi đầy 100%
     /// GET /api/v1/storage/zones
     /// </summary>

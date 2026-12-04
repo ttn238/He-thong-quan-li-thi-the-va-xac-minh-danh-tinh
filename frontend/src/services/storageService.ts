@@ -7,6 +7,8 @@ import {
   PagedStorageLocationResult,
   MortuarySummary,
   StorageZone,
+  MoveStorageRequest,
+  MoveStorageResult,
 } from '../types/StorageLocation';
 
 export const storageService = {
@@ -69,6 +71,16 @@ export const storageService = {
   async updateLocation(id: number, payload: UpdateStorageLocationPayload): Promise<StorageLocation> {
     return await ApiClient.request<StorageLocation>(`/storage-locations/${id}`, {
       method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Điều chuyển thi thể sang ngăn lưu trữ mới (POST /api/v1/storage/move)
+   */
+  async moveBody(payload: MoveStorageRequest): Promise<MoveStorageResult> {
+    return await ApiClient.request<MoveStorageResult>('/storage/move', {
+      method: 'POST',
       body: JSON.stringify(payload),
     });
   },

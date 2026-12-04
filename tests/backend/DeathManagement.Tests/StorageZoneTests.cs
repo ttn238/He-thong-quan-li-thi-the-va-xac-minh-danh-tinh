@@ -158,6 +158,18 @@ public class StorageZoneTests
 
             return Task.FromResult(statuses);
         }
+
+        public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
+            Task.FromResult<StorageLocation?>(null);
+
+        public Task MoveBodyToLocationAsync(
+            long maHoSoThiThe,
+            int maViTriMoi,
+            long maTaiKhoan,
+            string lyDoDiChuyen,
+            StorageLocation? viTriCu,
+            StorageLocation viTriMoi) =>
+            Task.CompletedTask;
     }
 
     private static void SetUser(string role, string perm)

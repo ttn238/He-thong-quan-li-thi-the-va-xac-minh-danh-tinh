@@ -28,4 +28,9 @@ public interface IStorageService
     /// Lấy chi tiết thống kê một Khu lưu trữ (Task 7.2)
     /// </summary>
     Task<StorageZoneDto?> GetZoneAsync(string khu);
+
+    /// <summary>
+    /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới (Task 7.6).
+    /// </summary>
+    Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request);
 }
