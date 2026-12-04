@@ -5,9 +5,24 @@ import {
   UpdateStorageLocationPayload,
   StorageLocationFilterParams,
   PagedStorageLocationResult,
+  MortuarySummary,
+  StorageZone,
 } from '../types/StorageLocation';
 
 export const storageService = {
+  /**
+   * Lấy báo cáo tổng quan công suất kho lưu trữ nhà tang lễ / nhà xác (GET /api/v1/storage/overview)
+   */
+  async getOverview(): Promise<MortuarySummary> {
+    return await ApiClient.request<MortuarySummary>('/storage/overview');
+  },
+
+  /**
+   * Lấy danh sách thống kê sức chứa theo từng Khu lưu trữ
+   */
+  async getZones(): Promise<StorageZone[]> {
+    return await ApiClient.request<StorageZone[]>('/storage/zones');
+  },
   /**
    * Lấy danh sách vị trí lưu trữ có phân trang và lọc theo Khu, Tủ, từ khóa
    */

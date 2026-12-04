@@ -60,6 +60,10 @@ export const authHelper = {
            user.tenVaiTro === 'NguoiDan';
   },
 
+  canViewStorage(): boolean {
+    return this.isAdmin() || this.isOfficer() || this.isApprover() || this.isMorgue();
+  },
+
   hasRole(roles: (string | number)[]): boolean {
     const user = this.getCurrentUser();
     if (!user) return false;

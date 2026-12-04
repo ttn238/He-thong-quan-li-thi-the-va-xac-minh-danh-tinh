@@ -313,4 +313,59 @@ public class StorageRepository : IStorageRepository
                 DanhSachTu = distinctTu
             };
         });
+
+    public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync() =>
+        WithDbAsync(async db =>
+        {
+            if (db.Database.IsRelational())
+            {
+                var list = new List<StorageLocationStatusDto>();
+                var conn = db.Database.GetDbConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT MaViTri, Khu, Tu, Ngan, SucChua,
+                           ISNULL(DangChua, 0) AS DangChua,
+                           ISNULL(ConTrong, SucChua) AS ConTrong,
+                           ISNULL(TrangThaiViTri, N'Trong') AS TrangThaiViTri
+                    FROM dbo.v_TinhTrangViTri
+                    """;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    list.Add(new StorageLocationStatusDto
+                    {
+                        MaViTri = reader.GetInt32(0),
+                        Khu = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                        Tu = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                        Ngan = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                        SucChua = Convert.ToInt32(reader[4]),
+                        DangChua = Convert.ToInt32(reader[5]),
+                        ConTrong = Convert.ToInt32(reader[6]),
+                        TrangThaiViTri = reader.IsDBNull(7) ? "Trong" : reader.GetString(7)
+                    });
+                }
+
+                return list;
+            }
+
+            // Fallback cho môi trường In-Memory test
+            var locations = await db.StorageLocations.AsNoTracking().ToListAsync();
+            return locations.Select(x => new StorageLocationStatusDto
+            {
+                MaViTri = x.MaViTri,
+                Khu = x.Khu,
+                Tu = x.Tu,
+                Ngan = x.Ngan,
+                SucChua = x.SucChua,
+                DangChua = 0,
+                ConTrong = x.SucChua,
+                TrangThaiViTri = "Trong"
+            }).ToList();
+        });
 }

@@ -2,6 +2,8 @@ using System.Drawing.Drawing2D;
 using DeathManagement.API.Common;
 using DeathManagement.API.Data;
 using DeathManagement.API.Security;
+using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using static DeathManagement.API.Security.AuthorizationPolicies;
 
@@ -9,6 +11,8 @@ namespace DeathManagement.API.Forms;
 
 public class FrmDashboard : Form
 {
+    private readonly IMortuaryService _mortuaryService = new MortuaryService();
+    private readonly MortuaryKpiStrip _storageKpiStrip = new() { Dock = DockStyle.Fill };
     private readonly Label lblTongUser = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Navy };
     private readonly Label lblUserHoatDong = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Green };
     private readonly Label lblUserKhoa = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Red };
@@ -17,13 +21,14 @@ public class FrmDashboard : Form
     public FrmDashboard()
     {
         Text = "Hệ thống Quản lý Thi thể & Xác minh Danh tính - Bàn làm việc";
-        ClientSize = new Size(1180, 720);
+        ClientSize = new Size(1180, 760);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
 
         BuildUI();
         LoadThongKe();
+        _ = LoadStorageOverviewAsync();
     }
 
     private void BuildUI()
@@ -206,6 +211,7 @@ public class FrmDashboard : Form
             if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
             using var f = new FrmQuanLyViTriLuuTru();
             f.ShowDialog(this);
+            _ = LoadStorageOverviewAsync();
         })
         { Visible = AccessControl.Can(ResourceStorage, ActionView) };
         mnuNghiepVu.DropDownItems.Add(mnuViTriLuuTru);
@@ -233,6 +239,31 @@ public class FrmDashboard : Form
         pnlCards.Controls.Add(CreateStatCard("ĐANG BỊ KHÓA", lblUserKhoa, "Khóa tạm / vô hiệu hóa", UITheme.Red, 2 * (cardWidth + gap)));
         pnlCards.Controls.Add(CreateStatCard("DANH MỤC VAI TRÒ", lblTongRole, "Cấu hình phân quyền", UITheme.Blue, 3 * (cardWidth + gap)));
         pnlCards.Visible = laAdmin;   // thống kê tài khoản chỉ dành cho người có quyền ACCOUNT:VIEW
+        }
+
+        // Thống kê công suất kho lưu trữ - HIỂN THỊ CHO NHA_XAC, CONG_AN, CONG_AN_DUYET, ADMIN (STORAGE:VIEW)
+        Panel? pnlStorageKpi = null;
+        if (AccessControl.Can(ResourceStorage, ActionView))
+        {
+            pnlStorageKpi = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 128,
+                Padding = new Padding(0, 0, 0, 12),
+                BackColor = Color.Transparent
+            };
+
+            var lblStorageSection = new Label
+            {
+                Text = "TỔNG QUAN CÔNG SUẤT KHO LƯU TRỮ NHÀ XÁC (THỜI GIAN THỰC)",
+                Dock = DockStyle.Top,
+                Height = 22,
+                Font = UITheme.FontBold(8.5f),
+                ForeColor = UITheme.Navy
+            };
+
+            pnlStorageKpi.Controls.Add(_storageKpiStrip);
+            pnlStorageKpi.Controls.Add(lblStorageSection);
         }
 
         // Action Center Panel
@@ -304,6 +335,7 @@ public class FrmDashboard : Form
                 if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
                 using var f = new FrmQuanLyViTriLuuTru();
                 f.ShowDialog(this);
+                _ = LoadStorageOverviewAsync();
             }));
         }
 
@@ -320,6 +352,7 @@ public class FrmDashboard : Form
                 if (!PermissionUi.Check(this, ResourceBody, ActionCreate)) return;
                 using var f = new FrmLapHoSoThiThe();
                 f.ShowDialog(this);
+                _ = LoadStorageOverviewAsync();
             }));
         }
 
@@ -330,6 +363,7 @@ public class FrmDashboard : Form
                 if (!PermissionUi.Check(this, ResourceBody, ActionView)) return;
                 using var f = new FrmQuanLyThiThe();
                 f.ShowDialog(this);
+                _ = LoadStorageOverviewAsync();
             }));
         }
 
@@ -356,6 +390,10 @@ public class FrmDashboard : Form
         pnlActionCenter.Controls.Add(pnlButtons);
 
         pnlMainBody.Controls.Add(pnlActionCenter);
+        if (pnlStorageKpi != null)
+        {
+            pnlMainBody.Controls.Add(pnlStorageKpi);
+        }
         if (pnlCards != null)
         {
             pnlMainBody.Controls.Add(pnlCards);
@@ -464,6 +502,22 @@ public class FrmDashboard : Form
         {
             lblTongUser.Text = "!";
             Console.WriteLine(ex.Message);
+        }
+    }
+
+    private async Task LoadStorageOverviewAsync()
+    {
+        if (!AccessControl.Can(ResourceStorage, ActionView))
+            return;
+
+        try
+        {
+            var summary = await _mortuaryService.GetOverviewAsync();
+            _storageKpiStrip.Bind(summary);
+        }
+        catch
+        {
+            _storageKpiStrip.SetError();
         }
     }
 

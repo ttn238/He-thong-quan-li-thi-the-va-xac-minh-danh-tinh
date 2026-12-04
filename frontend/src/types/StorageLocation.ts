@@ -38,3 +38,35 @@ export interface PagedStorageLocationResult {
   hasPreviousPage: boolean;
   hasNextPage: boolean;
 }
+
+export interface StorageZone {
+  khu: string;
+  tongSoTu: number;
+  tongSoNgan: number;
+  tongSucChua: number;
+  dangChua: number;
+  conTrong: number;
+  tiLeLapDay: number;
+  daDay: boolean;
+  mucDoCanhBao: 'BinhThuong' | 'CanhBao' | 'DaDay';
+  canhBao: string;
+  mauCanhBao: string;
+  danhSachTu: string[];
+}
+
+export interface MortuarySummary {
+  tongSoKhuVuc: number;
+  tongSoTu: number;
+  tongSoNgan: number;
+  tongSucChua: number;
+  soLuongThiTheDangLuuGiu: number;
+  soNganDangDung: number;
+  soNganConTrong: number;
+  soChoConTrong: number;
+  tiLeLapDay: number;
+  daDay: boolean;
+  mucDoCanhBao: 'BinhThuong' | 'CanhBao' | 'DaDay';
+  mauCanhBao: string;
+  thoiGianCapNhat: string;
+  chiTietTheoKhu: StorageZone[];
+}

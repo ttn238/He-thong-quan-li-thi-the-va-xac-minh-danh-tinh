@@ -13,9 +13,11 @@ namespace DeathManagement.API.Forms;
 public class FrmQuanLyViTriLuuTru : Form
 {
     private readonly IStorageService _storageService;
+    private readonly IMortuaryService _mortuaryService;
     private bool _isLoading = false;
     private bool _hasPendingSearch = false;
     private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 300 };
+    private readonly MortuaryKpiStrip _kpiStrip = new() { Dock = DockStyle.Fill };
 
     private readonly DataGridView dgvLocations = new()
     {
@@ -142,14 +144,27 @@ public class FrmQuanLyViTriLuuTru : Form
         Margin = new Padding(0, 0, 0, 0)
     };
 
-    public FrmQuanLyViTriLuuTru(IStorageService? storageService = null)
+    private readonly Button btnLamMoi = new()
+    {
+        Text = "LÀM MỚI",
+        Size = new Size(92, 34),
+        FlatStyle = FlatStyle.Flat,
+        BackColor = UITheme.Soft,
+        ForeColor = UITheme.Navy,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand,
+        Margin = new Padding(8, 0, 0, 0)
+    };
+
+    public FrmQuanLyViTriLuuTru(IStorageService? storageService = null, IMortuaryService? mortuaryService = null)
     {
         AccessControl.Require(ResourceStorage, ActionView);
         _storageService = storageService ?? new StorageService();
+        _mortuaryService = mortuaryService ?? new MortuaryService();
 
         Text = "Quản lý Vị trí Lưu trữ Thi thể (Khu - Tủ - Ngăn)";
-        ClientSize = new Size(1020, 620);
-        MinimumSize = new Size(880, 520);
+        ClientSize = new Size(1100, 680);
+        MinimumSize = new Size(900, 580);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
@@ -283,9 +298,18 @@ public class FrmQuanLyViTriLuuTru : Form
             WrapContents = false
         };
 
+        btnLamMoi.FlatAppearance.BorderColor = UITheme.Line;
+        btnLamMoi.Click += async (s, e) =>
+        {
+            await LoadMortuaryOverviewAsync();
+            await LoadZoneSummariesAsync();
+            await LoadDataAsync();
+        };
+
         btnThem.FlatAppearance.BorderSize = 0;
         btnThem.Click += (s, e) => ShowAddEditDialog(null);
         btnThem.Visible = AccessControl.Can(ResourceStorage, ActionCreate);
+        flpFilterRight.Controls.Add(btnLamMoi);
         flpFilterRight.Controls.Add(btnThem);
 
         pnlFilter.Controls.AddRange(new Control[] { flpFilterLeft, flpFilterRight });
@@ -390,20 +414,45 @@ public class FrmQuanLyViTriLuuTru : Form
 
         pnlBottom.Controls.AddRange(new Control[] { lblTongSo, flpActions });
 
+        // 1b. KPI Overview Strip (Dock = Top, below Header)
+        var pnlKpiOverview = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 108,
+            Padding = new Padding(20, 10, 20, 6),
+            BackColor = UITheme.Bg
+        };
+        pnlKpiOverview.Controls.Add(_kpiStrip);
+
         // Add controls in standard reverse dock order
         Controls.Add(pnlGridContainer);
         Controls.Add(pnlBottom);
         Controls.Add(pnlZoneAlerts);
         Controls.Add(pnlFilter);
+        Controls.Add(pnlKpiOverview);
         Controls.Add(pnlHeader);
     }
 
     private async void InitializeDataAsync()
     {
+        await LoadMortuaryOverviewAsync();
         await LoadKhuListAsync();
         await LoadTuListAsync();
         await LoadZoneSummariesAsync();
         await LoadDataAsync();
+    }
+
+    private async Task LoadMortuaryOverviewAsync()
+    {
+        try
+        {
+            var summary = await _mortuaryService.GetOverviewAsync();
+            _kpiStrip.Bind(summary);
+        }
+        catch
+        {
+            _kpiStrip.SetError();
+        }
     }
 
     private async Task LoadTuListAsync()
@@ -697,6 +746,7 @@ public class FrmQuanLyViTriLuuTru : Form
                 }
 
                 dlg.Close();
+                await LoadMortuaryOverviewAsync();
                 await LoadKhuListAsync();
                 await LoadTuListAsync();
                 await LoadZoneSummariesAsync();
@@ -726,6 +776,7 @@ public class FrmQuanLyViTriLuuTru : Form
         {
             await _storageService.DeleteAsync(location.MaViTri);
             MessageBox.Show("Đã xóa vị trí lưu trữ thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            await LoadMortuaryOverviewAsync();
             await LoadKhuListAsync();
             await LoadTuListAsync();
             await LoadZoneSummariesAsync();

@@ -4,6 +4,7 @@ using DeathManagement.API.Repositories.Interfaces;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,10 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IImageService, ImageService>();
         builder.Services.AddScoped<IStorageRepository, StorageRepository>();
         builder.Services.AddScoped<IStorageService, StorageService>();
+        builder.Services.AddScoped<IMortuaryService, MortuaryService>();
+        builder.Services.AddAuthentication("Bearer")
+            .AddScheme<AuthenticationSchemeOptions, BodyJwtHandler>("Bearer", _ => { });
+        builder.Services.AddAuthorization();
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
         var app = builder.Build();
@@ -35,9 +40,6 @@ internal static class BodyApiHost
             ? accessor.HttpContext.User : null;
         app.Use(async (context, next) =>
         {
-            var header = context.Request.Headers.Authorization.ToString();
-            context.User = JwtTokenService.Validate(header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                ? header[7..] : null) ?? new System.Security.Claims.ClaimsPrincipal();
             try { await next(context); }
             catch (Exception ex) when (ex is UnauthenticatedException or ForbiddenException or KeyNotFoundException or ArgumentException or InvalidOperationException)
             {
@@ -51,6 +53,8 @@ internal static class BodyApiHost
                 await context.Response.WriteAsJsonAsync(new { message = ex.Message });
             }
         });
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
         app.Run();
     }

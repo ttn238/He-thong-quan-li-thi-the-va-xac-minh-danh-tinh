@@ -137,6 +137,27 @@ public class StorageZoneTests
 
             return Task.FromResult(zone);
         }
+
+        public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync()
+        {
+            var statuses = Locations.Select(x =>
+            {
+                var dangChua = Occupancy.TryGetValue(x.MaViTri, out var occ) ? occ : 0;
+                return new StorageLocationStatusDto
+                {
+                    MaViTri = x.MaViTri,
+                    Khu = x.Khu,
+                    Tu = x.Tu,
+                    Ngan = x.Ngan,
+                    SucChua = x.SucChua,
+                    DangChua = dangChua,
+                    ConTrong = x.SucChua - dangChua,
+                    TrangThaiViTri = dangChua >= x.SucChua ? "DangLuuGiu" : "Trong"
+                };
+            }).ToList();
+
+            return Task.FromResult(statuses);
+        }
     }
 
     private static void SetUser(string role, string perm)

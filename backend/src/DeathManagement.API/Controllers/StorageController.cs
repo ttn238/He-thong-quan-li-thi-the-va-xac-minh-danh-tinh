@@ -13,10 +13,24 @@ namespace DeathManagement.API.Controllers;
 public class StorageController : ControllerBase
 {
     private readonly IStorageService _storageService;
+    private readonly IMortuaryService _mortuaryService;
 
-    public StorageController(IStorageService? storageService = null)
+    public StorageController(IStorageService? storageService = null, IMortuaryService? mortuaryService = null)
     {
         _storageService = storageService ?? new StorageService();
+        _mortuaryService = mortuaryService ?? new MortuaryService();
+    }
+
+    /// <summary>
+    /// Báo cáo tổng quan công suất kho lưu trữ nhà tang lễ / nhà xác theo thời gian thực từ view v_TinhTrangViTri.
+    /// GET /api/v1/storage/overview
+    /// </summary>
+    [HttpGet("overview")]
+    [Authorize]
+    public async Task<ActionResult<MortuarySummaryDto>> GetOverview()
+    {
+        var overview = await _mortuaryService.GetOverviewAsync();
+        return Ok(overview);
     }
 
     /// <summary>
