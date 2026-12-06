@@ -212,6 +212,23 @@ CREATE TABLE HoSoThiThe
                              N'DaXacDinh', N'DaBanGiao', N'DongHoSo'))
 );
 GO
+
+CREATE TABLE DacDiemNhanDang
+(
+    MaDacDiem BIGINT IDENTITY(1,1) PRIMARY KEY,
+    MaHoSoThiThe BIGINT NOT NULL,
+    LoaiDacDiem NVARCHAR(50) NOT NULL,    -- Seo | HinhXam | VetBot | Rang | DiTat | TocDa | TrangPhuc | Khac
+    ViTriCoThe NVARCHAR(150) NULL,
+    MoTa NVARCHAR(500) NOT NULL,
+    NgayGhiNhan DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+
+    CONSTRAINT FK_DacDiemNhanDang_HoSoThiThe
+        FOREIGN KEY (MaHoSoThiThe) REFERENCES HoSoThiThe(MaHoSoThiThe) ON DELETE CASCADE,
+
+    CONSTRAINT CK_DacDiemNhanDang_Loai
+        CHECK (LoaiDacDiem IN (N'Seo', N'HinhXam', N'VetBot', N'Rang', N'DiTat', N'TocDa', N'TrangPhuc', N'Khac'))
+);
+GO
  
 CREATE TABLE HoSoNguoiMatTich
 (
@@ -222,9 +239,14 @@ CREATE TABLE HoSoNguoiMatTich
     ThoiGianMatTich DATETIME2,
     NoiMatTich NVARCHAR(255),
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'DangTimKiem',
+    DacDiemNhanDang NVARCHAR(MAX) NULL,
+    MaNguoiTao BIGINT NULL,
 
     CONSTRAINT CK_HoSoMatTich_GioiTinh
-        CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nu', N'Khac'))
+        CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nu', N'Khac')),
+
+    CONSTRAINT FK_HoSoMatTich_NguoiTao
+        FOREIGN KEY (MaNguoiTao) REFERENCES TaiKhoanNguoiDung(MaTaiKhoan)
 );
 GO
 

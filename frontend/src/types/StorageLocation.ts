@@ -39,6 +39,22 @@ export interface PagedStorageLocationResult {
   hasNextPage: boolean;
 }
 
+export interface StorageMovementItem {
+  maLichSu: number;
+  maHoSoThiThe: number;
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  viTriDayDu?: string;
+  thoiGianVao: string;
+  thoiGianRa?: string | null;
+  maTaiKhoan?: number | null;
+  nguoiThaoTac: string;
+  lyDo: string;
+  laViTriHienTai: boolean;
+}
+
 export interface StorageLocationAvailability {
   maViTri: number;
   khu: string;

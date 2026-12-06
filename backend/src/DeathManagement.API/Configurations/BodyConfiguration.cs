@@ -11,7 +11,11 @@ public class BodyConfiguration : IEntityTypeConfiguration<Body>
 {
     public void Configure(EntityTypeBuilder<Body> b)
     {
-        b.ToTable("HoSoThiThe", t => t.HasTrigger("trg_HoSoThiThe_KiemTra"));
+        b.ToTable("HoSoThiThe", t =>
+        {
+            t.HasTrigger("trg_HoSoThiThe_KiemTra");
+            t.HasTrigger("trg_HoSoThiThe_SauDong");
+        });
         b.HasKey(x => x.MaHoSoThiThe);
 
         b.Property(x => x.ThoiGianPhatHien).IsRequired();
@@ -22,6 +26,27 @@ public class BodyConfiguration : IEntityTypeConfiguration<Body>
         b.Property(x => x.ChieuCao).HasPrecision(5, 2);
         b.Property(x => x.DacDiemCoThe).HasColumnType("nvarchar(max)");
         b.Property(x => x.KhuonMat).HasColumnType("varbinary(max)");
+    }
+}
+
+public class BodyCharacteristicConfiguration : IEntityTypeConfiguration<BodyCharacteristic>
+{
+    public void Configure(EntityTypeBuilder<BodyCharacteristic> b)
+    {
+        b.ToTable("DacDiemNhanDang");
+        b.HasKey(x => x.MaDacDiem);
+
+        b.Property(x => x.MaDacDiem).ValueGeneratedOnAdd();
+        b.Property(x => x.MaHoSoThiThe).IsRequired();
+        b.Property(x => x.LoaiDacDiem).HasMaxLength(50).IsRequired();
+        b.Property(x => x.ViTriCoThe).HasMaxLength(150);
+        b.Property(x => x.MoTa).HasMaxLength(500).IsRequired();
+        b.Property(x => x.NgayGhiNhan).IsRequired();
+
+        b.HasOne(x => x.HoSoThiThe)
+            .WithMany(h => h.DacDiemNhanDangs)
+            .HasForeignKey(x => x.MaHoSoThiThe)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

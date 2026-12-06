@@ -8,6 +8,9 @@ import AiResultPage from '../pages/identification/AiResultPage';
 import RoleManagement from '../pages/roles/RoleManagement';
 import StorageManagement from '../pages/storage/StorageManagement';
 import UserManagement from '../pages/users/UserManagement';
+import { BodyDetailPage, BodyListPage } from '../pages/bodies';
+import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
+import ReportIncident from '../pages/incidents/ReportIncident';
 import { authService } from '../services/authService';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -26,6 +29,8 @@ export default function AppRoutes() {
             {/* Khu vực chung cho mọi vai trò đã đăng nhập */}
             <Route element={<RequireAuth><MainLayout /></RequireAuth>}>
                 <Route path="/dashboard" element={<UserDashboard />} />
+                <Route path="/missing-persons" element={<MissingPersonManagement />} />
+                <Route path="/incidents/report" element={<ReportIncident />} />
                 <Route
                     path="*"
                     element={
@@ -42,7 +47,9 @@ export default function AppRoutes() {
             <Route element={<RequireAuth><OfficerLayout /></RequireAuth>}>
                 <Route path="/storage" element={<StorageManagement />} />
                 <Route path="/storage/locations" element={<StorageManagement />} />
-                <Route path="/bodies/:id" element={<BodyProfile />} />
+                <Route path="/bodies" element={<BodyListPage />} />
+                <Route path="/bodies/:id" element={<BodyDetailPage />} />
+                <Route path="/bodies/:id/images" element={<BodyProfile />} />
                 <Route path="/identification/ai-result" element={<AiResultPage />} />
                 <Route path="/identification/ai-result/:requestId" element={<AiResultPage />} />
             </Route>

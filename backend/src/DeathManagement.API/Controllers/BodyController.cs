@@ -15,7 +15,7 @@ namespace DeathManagement.API.Controllers;
 [ApiController]
 [Route("api/bodies")]
 [Route("api/v1/bodies")]
-public class BodyController(IBodyService service, IImageService images) : ControllerBase
+public class BodyController(IBodyService service, IImageService? images = null) : ControllerBase
 {
     /// <summary>
     /// Lấy danh sách hồ sơ thi thể có phân trang, tìm kiếm và lọc trạng thái (Yêu cầu quyền BODY:VIEW).
@@ -75,14 +75,21 @@ public class BodyController(IBodyService service, IImageService images) : Contro
     }
 
     /// <summary>
-    /// Cập nhật thông tin hồ sơ thi thể và/hoặc trạng thái hồ sơ (Yêu cầu quyền BODY:UPDATE).
+    /// Cập nhật thông tin hồ sơ thi thể và/hoặc trạng thái hồ sơ (Task 6.4 — Yêu cầu quyền BODY:UPDATE).
     /// </summary>
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(long id, [FromBody] UpdateBodyRequest request)
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateBodyRequest? request)
     {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu cập nhật không hợp lệ." });
+
         await service.CapNhatAsync(id, request);
         var updated = await service.LayChiTietAsync(id);
-        return Ok(updated);
+        return Ok(new
+        {
+            message = "Cập nhật hồ sơ thi thể thành công.",
+            data = updated
+        });
     }
 
     /// <summary>
@@ -139,7 +146,52 @@ public class BodyController(IBodyService service, IImageService images) : Contro
     }
 
     /// <summary>
-    /// Tải ảnh lên cho một hồ sơ thi thể (Task 6.4 — Yêu cầu FILE:CREATE và BODY:VIEW).
+    /// Lấy danh sách đặc điểm nhận dạng của hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:VIEW đầy đủ).
+    /// </summary>
+    [HttpGet("{id:long}/characteristics")]
+    public async Task<IActionResult> GetCharacteristics(long id)
+    {
+        var items = await service.LayDacDiemNhanDangAsync(id);
+        return Ok(items);
+    }
+
+    /// <summary>
+    /// Thêm mới một đặc điểm nhận dạng cho hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:UPDATE đầy đủ).
+    /// </summary>
+    [HttpPost("{id:long}/characteristics")]
+    public async Task<IActionResult> CreateCharacteristic(long id, [FromBody] SaveBodyCharacteristicRequest? request)
+    {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu đặc điểm nhận dạng không hợp lệ." });
+
+        var created = await service.ThemDacDiemNhanDangAsync(id, request);
+        return Created($"/api/bodies/{id}/characteristics/{created.MaDacDiem}", new
+        {
+            message = "Thêm đặc điểm nhận dạng thành công.",
+            data = created
+        });
+    }
+
+    /// <summary>
+    /// Cập nhật một đặc điểm nhận dạng đã có của hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:UPDATE đầy đủ).
+    /// </summary>
+    [HttpPut("{id:long}/characteristics/{characteristicId:long}")]
+    public async Task<IActionResult> UpdateCharacteristic(
+        long id, long characteristicId, [FromBody] SaveBodyCharacteristicRequest? request)
+    {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu đặc điểm nhận dạng không hợp lệ." });
+
+        var updated = await service.CapNhatDacDiemNhanDangAsync(id, characteristicId, request);
+        return Ok(new
+        {
+            message = "Cập nhật đặc điểm nhận dạng thành công.",
+            data = updated
+        });
+    }
+
+    /// <summary>
+    /// Tải ảnh lên cho một hồ sơ thi thể (Yêu cầu FILE:CREATE và BODY:VIEW).
     /// Ảnh gắn hồ sơ thi thể luôn bị coi là ảnh nhạy cảm nên bắt buộc chuyển vào vùng lưu trữ riêng.
     /// </summary>
     [HttpPost("{id:long}/images")]
@@ -149,6 +201,9 @@ public class BodyController(IBodyService service, IImageService images) : Contro
     public async Task<IActionResult> UploadImage(
         long id, [FromForm] IFormFile? file, [FromForm] string? loaiHinhAnh, [FromForm] string? moTa)
     {
+        if (images is null)
+            throw new InvalidOperationException("Dịch vụ hình ảnh chưa được cấu hình.");
+
         if (file is null || file.Length == 0)
             return BadRequest(new { message = "Vui lòng chọn tệp ảnh." });
 
@@ -185,6 +240,9 @@ public class BodyController(IBodyService service, IImageService images) : Contro
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> GetImage(long id, long imageId)
     {
+        if (images is null)
+            throw new InvalidOperationException("Dịch vụ hình ảnh chưa được cấu hình.");
+
         var ketQua = await images.DocAnhCuaHoSoThiTheAsync(id, imageId);
         if (ketQua is null)
             return NotFound(new { message = "Không tìm thấy ảnh hoặc bạn không có quyền xem ảnh này." });

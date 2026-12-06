@@ -30,6 +30,11 @@ public interface IStorageService
     Task<StorageZoneDto?> GetZoneAsync(string khu);
 
     /// <summary>
+    /// Lấy dòng thời gian lịch sử di chuyển vị trí lưu trữ của hồ sơ thi thể (Task 7.7)
+    /// </summary>
+    Task<List<StorageMovementHistoryDto>> GetMovementHistoryAsync(long maHoSoThiThe);
+
+    /// <summary>
     /// Lấy danh sách các ngăn đang còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
     /// </summary>
     Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null);

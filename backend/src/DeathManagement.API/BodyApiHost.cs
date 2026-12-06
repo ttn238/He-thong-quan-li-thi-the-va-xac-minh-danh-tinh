@@ -7,6 +7,10 @@ using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Text.Encodings.Web;
 
 namespace DeathManagement.API;
 
@@ -16,6 +20,9 @@ internal static class BodyApiHost
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddAuthentication("DesktopJwt")
+            .AddScheme<AuthenticationSchemeOptions, DesktopAuthenticationHandler>("DesktopJwt", _ => { });
+        builder.Services.AddAuthorization();
         builder.Services.AddScoped<ApplicationDbContext>(_ => Program.NewDb());
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -24,11 +31,16 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IRoleService, RoleService>();
         builder.Services.AddScoped<IBodyRepository, BodyRepository>();
         builder.Services.AddScoped<IBodyService, BodyService>();
+        builder.Services.AddScoped<IMissingPersonRepository, MissingPersonRepository>();
+        builder.Services.AddScoped<IMissingPersonService, MissingPersonService>();
         builder.Services.AddScoped<IImageService, ImageService>();
         builder.Services.AddScoped<IStorageRepository, StorageRepository>();
         builder.Services.AddScoped<IStorageService, StorageService>();
         builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
         builder.Services.AddScoped<IHandoverService, HandoverService>();
+        builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
+        builder.Services.AddScoped<IVerificationService, VerificationService>();
+        builder.Services.AddScoped<IReportService, ReportService>();
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
         var app = builder.Build();
@@ -53,7 +65,24 @@ internal static class BodyApiHost
                 await context.Response.WriteAsJsonAsync(new { message = ex.Message });
             }
         });
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapControllers();
         app.Run();
+    }
+}
+
+internal sealed class DesktopAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    {
+        var header = Request.Headers.Authorization.ToString();
+        if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            return Task.FromResult(AuthenticateResult.NoResult());
+        var principal = JwtTokenService.Validate(header[7..]);
+        return Task.FromResult(principal == null ? AuthenticateResult.Fail("Invalid token")
+            : AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));
     }
 }

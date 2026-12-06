@@ -91,9 +91,7 @@ public class FrmDashboard : Form
         AddNavButton(pnlNavList, isCitizen ? "📢  Tin báo của tôi" : "📢  Quản lý tin báo",
             AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate), ShowQuanLyTinBao);
         AddNavButton(pnlNavList, isCitizen ? "👤  Tìm người thân" : "👤  Người mất tích",
-            AccessControl.Can(ResourceMissingPerson, ActionView),
-            () => ShowChuaCapNhat(isCitizen ? "Tìm người thân" : "Quản lý người mất tích",
-                "Phân hệ quản lý hồ sơ người mất tích và thông tin thân nhân."));
+            AccessControl.Can(ResourceMissingPerson, ActionView), ShowQuanLyNguoiMatTich);
         AddNavButton(pnlNavList, "🗂️  Thi thể", AccessControl.Can(ResourceBody, ActionView), ShowQuanLyThiThe);
         AddNavButton(pnlNavList, "🔍  Đối chiếu - Xác minh",
             !isCitizen && (AccessControl.Can(ResourceAiResult, ActionView) || AccessControl.Can(ResourceMatching, ActionView)), ShowDoiChieuXacMinh);
@@ -104,8 +102,8 @@ public class FrmDashboard : Form
         AddNavButton(pnlNavList, "🖼️  Kho hình ảnh",
             !isCitizen && AccessControl.Can(ResourceFile, ActionView), ShowKhoHinhAnh);
         AddNavButton(pnlNavList, "📊  Báo cáo - Thống kê",
-            !isCitizen && !isMorgue && AccessControl.Can(ResourceReport, ActionView),
-            () => ShowChuaCapNhat("Báo cáo - Thống kê", "Phân hệ thống kê biểu đồ, tổng hợp số liệu và xuất PDF/Excel."));
+            !isCitizen && !isMorgue && (AccessControl.Can(ResourceReport, ActionView) || AccessControl.Can(ResourceVerification, ActionApprove)),
+            ShowBaoCaoThongKe);
         AddNavButton(pnlNavList, "⚙️  Quản trị hệ thống", AccessControl.Can(ResourceAccount, ActionView), ShowQuanTriHeThong);
 
         pnlSidebar.Controls.Add(pnlNavList);
@@ -744,6 +742,12 @@ public class FrmDashboard : Form
 
     // ─────────────────────── 3. CÁC MODULE ĐÃ HOÀN THIỆN ───────────────────────
 
+    private void ShowQuanLyNguoiMatTich()
+    {
+        if (!PermissionUi.Check(this, ResourceMissingPerson, ActionView)) return;
+        EmbedForm("Quản lý hồ sơ người mất tích", new FrmQuanLyNguoiMatTich());
+    }
+
     private void ShowQuanLyThiThe()
     {
         if (!PermissionUi.Check(this, ResourceBody, ActionView)) return;
@@ -766,6 +770,16 @@ public class FrmDashboard : Form
     {
         if (!PermissionUi.Check(this, ResourceAccount, ActionView)) return;
         EmbedForm("Quản trị tài khoản & Phân quyền", new FrmQuanTriHeThongWrapper());
+    }
+
+    private void ShowBaoCaoThongKe()
+    {
+        if (!AccessControl.Can(ResourceReport, ActionView) && !AccessControl.Can(ResourceVerification, ActionApprove))
+        {
+            PermissionUi.Check(this, ResourceReport, ActionView);
+            return;
+        }
+        EmbedForm("Báo cáo & Biểu đồ Dashboard", new FrmBieuDoDashboard());
     }
 
     // ─────────────────────── 4. ĐỐI CHIẾU - XÁC MINH (AI) ───────────────────────
@@ -818,16 +832,38 @@ public class FrmDashboard : Form
         cardAi.Controls.AddRange(new Control[] { lblAiDesc, btnMoAi });
 
         var cardMatch = CreateSectionCard("🔍 Đối chiếu ghép cặp & Phê duyệt xác minh");
-        var lblPending = new Label
+        var lblMatchDesc = new Label
         {
-            Text = "Chức năng chưa được cập nhật",
-            Font = UITheme.FontHeading(13f),
-            ForeColor = UITheme.Muted,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Fill
+            Text = "Tra cứu đầy đủ lịch sử các lần thẩm tra, kết luận, trình duyệt, phê duyệt hoặc từ chối duyệt và nhật ký hệ thống.",
+            Font = UITheme.FontRegular(9.5f),
+            ForeColor = UITheme.DarkText,
+            Location = new Point(20, 56),
+            Size = new Size(440, 52)
         };
-        cardMatch.Controls.Add(lblPending);
-        lblPending.BringToFront();
+        var canViewVerification = AccessControl.Can(ResourceVerification, ActionView)
+            || AccessControl.Can(ResourceVerification, ActionApprove);
+        var btnLichSuXacMinh = new Button
+        {
+            Text = "📜  MỞ LỊCH SỬ XÁC MINH & PHÊ DUYỆT",
+            AutoSize = true,
+            MinimumSize = new Size(280, 42),
+            Padding = new Padding(14, 0, 14, 0),
+            Location = new Point(20, 120),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = ColorTranslator.FromHtml("#0f766e"),
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            Cursor = Cursors.Hand,
+            Enabled = canViewVerification
+        };
+        btnLichSuXacMinh.FlatAppearance.BorderSize = 0;
+        btnLichSuXacMinh.Click += (_, _) =>
+        {
+            if (!canViewVerification) return;
+            using var f = new FrmLichSuXacMinh();
+            f.ShowDialog(this);
+        };
+        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnLichSuXacMinh });
 
         pnlSplit.Controls.Add(cardAi, 0, 0);
         pnlSplit.Controls.Add(cardMatch, 1, 0);
