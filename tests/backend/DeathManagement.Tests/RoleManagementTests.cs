@@ -170,6 +170,7 @@ public class RoleManagementTests
 
     public RoleManagementTests()
     {
+        TestAdminPrincipal.Apply();
         _repo = new MockRoleRepository();
         _service = new RoleService(_repo);
     }

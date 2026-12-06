@@ -486,7 +486,8 @@ public class StorageRepository : IStorageRepository
             }
             catch (SqlException ex)
             {
-                await tx.RollbackAsync();
+                // Trigger SQL có thể đã ROLLBACK giao dịch (zombie transaction) -> không để lỗi rollback che lỗi nghiệp vụ.
+                try { await tx.RollbackAsync(); } catch (InvalidOperationException) { }
                 throw TranslateSqlException(ex);
             }
         });

@@ -1,4 +1,4 @@
-using DeathManagement.API.DTOs.Storage;
+﻿using DeathManagement.API.DTOs.Storage;
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories;
@@ -240,13 +240,13 @@ public class StorageService : IStorageService
         var khuList = all.Select(x => x.Khu).Distinct().OrderBy(x => x).ToList();
 
         var selectedKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
-        var inKhu = selectedKhu == null ? new List<StorageMapCompartmentDto>() : all.Where(x => x.Khu == selectedKhu).ToList();
+        var inKhu = selectedKhu == null ? new List<StorageMapCompartmentDto>() : all.Where(x => string.Equals(x.Khu?.Trim(), selectedKhu, StringComparison.OrdinalIgnoreCase)).ToList();
         var tuList = inKhu.Select(x => x.Tu).Distinct().OrderBy(x => x).ToList();
 
         var selectedTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
         var cells = selectedKhu == null
             ? new List<StorageMapCompartmentDto>()
-            : inKhu.Where(x => selectedTu == null || x.Tu == selectedTu)
+            : inKhu.Where(x => selectedTu == null || string.Equals(x.Tu?.Trim(), selectedTu, StringComparison.OrdinalIgnoreCase))
                    .OrderBy(x => x.Tu).ThenBy(x => x.Ngan).ToList();
 
         return new StorageMapDto

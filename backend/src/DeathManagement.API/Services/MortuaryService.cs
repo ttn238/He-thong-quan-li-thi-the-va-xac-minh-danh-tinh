@@ -27,11 +27,11 @@ public class MortuaryService : IMortuaryService
         var statuses = await _storageRepository.GetLocationStatusesAsync();
 
         var zones = statuses
-            .GroupBy(x => x.Khu)
+            .GroupBy(x => (x.Khu ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase)
             .OrderBy(g => g.Key)
             .Select(g =>
             {
-                var distinctTu = g.Select(x => x.Tu)
+                var distinctTu = g.Select(x => x.Tu?.Trim())
                     .Where(t => !string.IsNullOrWhiteSpace(t))
                     .Distinct()
                     .OrderBy(t => t)

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 import storageService from '../../services/storageService';
 import type { MortuarySummary } from '../../types/StorageLocation';
 
@@ -47,7 +47,7 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
   onSelectZone,
   compact = false,
 }) => {
-  const isControlled = externalSummary !== undefined || onRefresh !== undefined;
+  const isControlled = externalSummary !== undefined;
 
   const [internalSummary, setInternalSummary] = useState<MortuarySummary | null>(null);
   const [internalLoading, setInternalLoading] = useState<boolean>(!isControlled);
@@ -273,3 +273,4 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
 };
 
 export default MortuaryKpiPanel;
+

@@ -126,6 +126,7 @@ public class UserManagementTests
 
     public UserManagementTests()
     {
+        TestAdminPrincipal.Apply();
         _userService = new UserService(new MockUserRepository());
     }
 

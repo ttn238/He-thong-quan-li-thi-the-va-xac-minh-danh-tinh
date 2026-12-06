@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import type { StorageMap, StorageMapCompartment } from '../../types/StorageLocation';
@@ -11,10 +11,15 @@ const LEVEL_STYLE: Record<StorageMapCompartment['mucDo'], { bg: string; border: 
 
 type ActionMode = 'assign' | 'move' | null;
 
-export const StorageGridMap: React.FC = () => {
+interface StorageGridMapProps {
+  onChanged?: () => void;
+}
+
+export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged }) => {
   const [khu, setKhu] = useState('');
   const [tu, setTu] = useState('');
   const [map, setMap] = useState<StorageMap | null>(null);
+  const [allCells, setAllCells] = useState<StorageMapCompartment[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,8 +38,14 @@ export const StorageGridMap: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await storageService.getMap(k || undefined, t || undefined);
+      const [data, all] = await Promise.all([
+        storageService.getMap(k || undefined, t || undefined),
+        Promise.resolve(null),
+      ]);
       setMap(data);
+      // Ngăn đích có thể ở bất kỳ khu/tủ nào -> tải toàn bộ các khu (API chỉ trả ngăn khi đã chọn khu).
+      const maps = await Promise.all((data.danhSachKhu ?? []).map((kh) => storageService.getMap(kh)));
+      setAllCells(all ?? maps.flatMap((m) => m.danhSachNgan ?? []));
     } catch (e: any) {
       setError(e?.message || 'Không thể tải sơ đồ ngăn lạnh.');
     } finally {
@@ -49,8 +60,8 @@ export const StorageGridMap: React.FC = () => {
   const cells = map?.danhSachNgan ?? [];
   const selected = useMemo(() => cells.find((c) => c.maViTri === selectedId) ?? null, [cells, selectedId]);
   const freeTargets = useMemo(
-    () => cells.filter((c) => c.conTrong > 0 && c.maViTri !== selectedId),
-    [cells, selectedId],
+    () => allCells.filter((c) => c.conTrong > 0 && c.maViTri !== selectedId),
+    [allCells, selectedId],
   );
 
   const grouped = useMemo(() => {
@@ -101,6 +112,7 @@ export const StorageGridMap: React.FC = () => {
       setNotice(res.message);
       closePopup();
       await load(khu, tu); // cập nhật ngay, không tải lại trang
+      onChanged?.();
     } catch (e: any) {
       setActionError(e?.message || 'Thao tác không thành công.');
     } finally {
@@ -301,3 +313,4 @@ export const StorageGridMap: React.FC = () => {
 };
 
 export default StorageGridMap;
+

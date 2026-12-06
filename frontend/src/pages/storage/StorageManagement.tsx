@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { MortuarySummary, StorageLocation, StorageLocationFilterParams } from '../../types/StorageLocation';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
@@ -162,7 +162,7 @@ export const StorageManagement: React.FC = () => {
 
       {/* Sơ đồ lưới ngăn lạnh (Grid Map) - tự làm mới khi KPI đổi */}
       <div className="mb-6">
-        <StorageGridMap key={overview?.thoiGianCapNhat ?? 'init'} />
+        <StorageGridMap onChanged={() => { fetchOverview(); fetchLocations(); }} />
       </div>
 
       {/* Toolbar lọc và tìm kiếm */}
@@ -362,3 +362,4 @@ export const StorageManagement: React.FC = () => {
 };
 
 export default StorageManagement;
+
