@@ -239,9 +239,18 @@ CREATE TABLE HoSoNguoiMatTich
     ThoiGianMatTich DATETIME2,
     NoiMatTich NVARCHAR(255),
     TrangThai NVARCHAR(30) NOT NULL DEFAULT N'DangTimKiem',
+    ChieuCao DECIMAL(5,2) NULL,           -- don vi: cm
+    DacDiemNhanDang NVARCHAR(MAX) NULL,
+    MaNguoiTao BIGINT NULL,
 
     CONSTRAINT CK_HoSoMatTich_GioiTinh
-        CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nu', N'Khac'))
+        CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nu', N'Khac')),
+
+    CONSTRAINT CK_HoSoMatTich_ChieuCao
+        CHECK (ChieuCao IS NULL OR (ChieuCao > 0 AND ChieuCao <= 300)),
+
+    CONSTRAINT FK_HoSoMatTich_NguoiTao
+        FOREIGN KEY (MaNguoiTao) REFERENCES TaiKhoanNguoiDung(MaTaiKhoan)
 );
 GO
 

@@ -46,6 +46,17 @@ public sealed class FrmChiTietNguoiMatTich : Form
         Font = UITheme.FontBold(8.5f),
         Cursor = Cursors.Hand
     };
+    private readonly Button btnSuaDacDiem = new()
+    {
+        Text = "🧬 Sửa đặc điểm",
+        AutoSize = true,
+        MinimumSize = new Size(135, 30),
+        FlatStyle = FlatStyle.Flat,
+        BackColor = ColorTranslator.FromHtml("#b45309"),
+        ForeColor = Color.White,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand
+    };
     private readonly Label lblThongBao = new() { AutoSize = true, Font = UITheme.FontRegular(9f), ForeColor = UITheme.Muted };
 
     // Tabs
@@ -62,6 +73,7 @@ public sealed class FrmChiTietNguoiMatTich : Form
     private readonly Label lblGioiTinh = MakeValLabel();
     private readonly Label lblThoiGianMatTich = MakeValLabel();
     private readonly Label lblNoiMatTich = MakeValLabel();
+    private readonly Label lblChieuCao = MakeValLabel();
     private readonly Label lblTrangThaiText = MakeValLabel();
     private readonly TextBox txtDacDiemNhanDang = new()
     {
@@ -91,8 +103,9 @@ public sealed class FrmChiTietNguoiMatTich : Form
     {
         _maHoSoMatTich = maHoSoMatTich;
         Text = $"Chi tiết hồ sơ người mất tích #{maHoSoMatTich}";
-        Size = new Size(1040, 700);
-        MinimumSize = new Size(880, 580);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Size = new Size(1200, 760);
+        MinimumSize = new Size(1040, 640);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
@@ -165,9 +178,14 @@ public sealed class FrmChiTietNguoiMatTich : Form
     private void BuildUI()
     {
         // Header
-        var pnlTop = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
-        lblTieuDe.Location = new Point(18, 10);
-        lblPhuDe.Location = new Point(18, 38);
+        var pnlTop = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = Color.White, Padding = new Padding(18, 10, 18, 10) };
+        var pnlLeft = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+        lblTieuDe.Location = new Point(0, 2);
+        lblTieuDe.AutoEllipsis = true;
+        lblPhuDe.Location = new Point(0, 32);
+        lblPhuDe.AutoEllipsis = true;
+        pnlLeft.Controls.Add(lblTieuDe);
+        pnlLeft.Controls.Add(lblPhuDe);
 
         var pnlRight = new FlowLayoutPanel
         {
@@ -175,7 +193,7 @@ public sealed class FrmChiTietNguoiMatTich : Form
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             AutoSize = true,
-            Padding = new Padding(0, 8, 0, 0)
+            Padding = new Padding(12, 8, 0, 0)
         };
         btnLamMoi.Click += async (_, _) => await TaiDuLieuAsync();
         btnLichSuXacMinh.FlatAppearance.BorderSize = 0;
@@ -186,18 +204,21 @@ public sealed class FrmChiTietNguoiMatTich : Form
             using var frm = new FrmLichSuXacMinh(maHoSoMatTich: _maHoSoMatTich);
             frm.ShowDialog(this);
         };
+        btnSuaDacDiem.FlatAppearance.BorderSize = 0;
+        btnSuaDacDiem.Visible = AccessControl.Can(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate);
+        btnSuaDacDiem.Click += async (_, _) => await OpenEditCharacteristicsDialogAsync();
         pnlRight.Controls.Add(btnLamMoi);
+        pnlRight.Controls.Add(btnSuaDacDiem);
         pnlRight.Controls.Add(btnLichSuXacMinh);
         pnlRight.Controls.Add(lblBadgeTrangThai);
 
-        pnlTop.Controls.Add(lblTieuDe);
-        pnlTop.Controls.Add(lblPhuDe);
+        pnlTop.Controls.Add(pnlLeft);
         pnlTop.Controls.Add(pnlRight);
 
         // Tab 1: Thông tin cá nhân
         var grpInfo = new GroupBox
         {
-            Text = "Thông tin hành chính & nhân trắc học",
+            Text = "Thông tin hành chính và nhân trắc học",
             Dock = DockStyle.Top,
             Height = 290,
             BackColor = Color.White,
@@ -235,13 +256,14 @@ public sealed class FrmChiTietNguoiMatTich : Form
 
         tbl.Controls.Add(MakeKeyLabel("Nơi mất tích:"), 0, 3);
         tbl.Controls.Add(lblNoiMatTich, 1, 3);
-        tbl.SetColumnSpan(lblNoiMatTich, 3);
+        tbl.Controls.Add(MakeKeyLabel("Chiều cao ước tính:"), 2, 3);
+        tbl.Controls.Add(lblChieuCao, 3, 3);
 
         grpInfo.Controls.Add(tbl);
 
         var grpDacDiem = new GroupBox
         {
-            Text = "Đặc điểm nhận dạng & nhân trắc học",
+            Text = "Đặc điểm nhận dạng và nhân trắc học",
             Dock = DockStyle.Fill,
             BackColor = Color.White,
             Font = UITheme.FontBold(9.5f),
@@ -371,7 +393,9 @@ public sealed class FrmChiTietNguoiMatTich : Form
             ? dto.ThoiGianMatTich.Value.ToString("dd/MM/yyyy HH:mm")
             : "Chưa rõ";
         lblNoiMatTich.Text = string.IsNullOrWhiteSpace(dto.NoiMatTich) ? "Chưa cập nhật" : dto.NoiMatTich;
+        lblChieuCao.Text = dto.ChieuCao.HasValue ? $"{dto.ChieuCao.Value:0.##} cm" : "Chưa rõ";
         lblTrangThaiText.Text = dto.NhanTrangThai;
+        btnSuaDacDiem.Enabled = !string.Equals(dto.TrangThai, Entities.MissingPerson.StatusDaDong, StringComparison.OrdinalIgnoreCase);
         txtDacDiemNhanDang.Text = string.IsNullOrWhiteSpace(dto.DacDiemNhanDang)
             ? "Chưa cập nhật đặc điểm nhận dạng."
             : dto.DacDiemNhanDang;
@@ -400,5 +424,92 @@ public sealed class FrmChiTietNguoiMatTich : Form
                 ? "Chưa phát sinh ca đối sánh nghi vấn nào."
                 : $"Tổng số ca đối sánh nghi vấn: {dto.KetQuaDoiSanh.Count}";
         tabDoiSanh.Text = $"Lịch sử đối sánh ({dto.KetQuaDoiSanh.Count})";
+    }
+
+    private async Task OpenEditCharacteristicsDialogAsync()
+    {
+        if (_current == null) return;
+
+        using var dlg = new Form
+        {
+            Text = $"Cập nhật đặc điểm nhận dạng — Hồ sơ #{_current.MaHoSoMatTich}",
+            AutoScaleMode = AutoScaleMode.Dpi,
+            Size = new Size(1040, 560),
+            MinimumSize = new Size(940, 500),
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = UITheme.Bg,
+            Padding = new Padding(12)
+        };
+
+        var ctrl = new MissingPersonCharacteristicsControl { Dock = DockStyle.Fill };
+        ctrl.LoadCharacteristics(_current.ChieuCao, _current.DacDiemNhanDang, _current.DacDiemChiTiet);
+
+        var pnlBottom = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 52,
+            FlowDirection = FlowDirection.RightToLeft,
+            Padding = new Padding(0, 8, 0, 0)
+        };
+        var btnLuu = new Button
+        {
+            Text = "💾 Lưu đặc điểm",
+            AutoSize = true,
+            MinimumSize = new Size(165, 36),
+            Padding = new Padding(10, 0, 10, 0),
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Font = UITheme.FontBold(9f),
+            Cursor = Cursors.Hand
+        };
+        btnLuu.FlatAppearance.BorderSize = 0;
+        var btnHuy = new Button
+        {
+            Text = "Hủy",
+            Width = 90,
+            Height = 34,
+            BackColor = UITheme.Soft,
+            ForeColor = UITheme.Navy,
+            FlatStyle = FlatStyle.Flat
+        };
+        btnHuy.FlatAppearance.BorderSize = 0;
+        btnHuy.Click += (_, _) => dlg.Close();
+
+        btnLuu.Click += async (_, _) =>
+        {
+            btnLuu.Enabled = false;
+            try
+            {
+                var dto = ctrl.GetCharacteristics();
+                var service = new MissingPersonService();
+                await service.UpdateCharacteristicsAsync(_current.MaHoSoMatTich, new UpdateMissingPersonCharacteristicsRequest
+                {
+                    ChieuCao = dto.ChieuCao,
+                    DacDiemNhanDang = MissingPersonCharacteristicsHelper.FormatText(dto),
+                    DacDiemChiTiet = dto
+                });
+                dlg.DialogResult = DialogResult.OK;
+                dlg.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không thể cập nhật đặc điểm: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (!dlg.IsDisposed) btnLuu.Enabled = true;
+            }
+        };
+
+        pnlBottom.Controls.Add(btnLuu);
+        pnlBottom.Controls.Add(btnHuy);
+        dlg.Controls.Add(ctrl);
+        dlg.Controls.Add(pnlBottom);
+
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            await TaiDuLieuAsync();
+        }
     }
 }

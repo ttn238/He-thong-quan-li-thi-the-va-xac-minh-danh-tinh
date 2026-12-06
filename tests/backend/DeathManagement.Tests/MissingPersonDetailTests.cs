@@ -22,6 +22,7 @@ public class MissingPersonDetailTests
         public Task<(List<MissingPerson> Items, int Total)> FilterAsync(MissingPersonFilterRequest filter, long? currentUserId = null, bool isOwnScope = false) => throw new NotSupportedException();
         public Task<MissingPerson> CreateAsync(MissingPerson entity, List<UpdateRelativeDto>? relatives, long? userId) => throw new NotSupportedException();
         public Task UpdateAsync(MissingPerson entity, List<UpdateRelativeDto> relatives, long? userId) => throw new NotSupportedException();
+        public Task UpdateCharacteristicsAsync(long id, decimal? chieuCao, string? dacDiemNhanDang, long? userId) => throw new NotSupportedException();
         public Task ChangeStatusAsync(long id, string newStatus, string? reason, long? userId) => throw new NotSupportedException();
         public Task<bool> IsValidStatusTransitionAsync(string currentStatus, string newStatus) => throw new NotSupportedException();
         public bool ReturnNull { get; set; }

@@ -39,6 +39,85 @@ export interface MissingPersonMatch {
   nguoiYeuCau?: string | null;
 }
 
+export interface MissingPersonCharacteristics {
+  chieuCao?: number | null;
+  mauDa?: string | null;
+  mauToc?: string | null;
+  dauVetDacBiet: string[];
+  moTaDauVet?: string | null;
+  trangPhucVatDung?: string | null;
+  ghiChuThem?: string | null;
+}
+
+export interface RelativeInputPayload {
+  maNguoiThan?: number | null;
+  hoTen: string;
+  quanHe?: string | null;
+  soDienThoai?: string | null;
+  diaChi?: string | null;
+}
+
+export interface SaveMissingPersonPayload {
+  hoTen: string;
+  ngaySinh?: string | null;
+  gioiTinh?: string | null;
+  thoiGianMatTich?: string | null;
+  noiMatTich?: string | null;
+  chieuCao?: number | null;
+  dacDiemNhanDang?: string | null;
+  dacDiemChiTiet?: MissingPersonCharacteristics | null;
+  nguoiThans: RelativeInputPayload[];
+}
+
+export interface UpdateCharacteristicsPayload {
+  chieuCao?: number | null;
+  dacDiemNhanDang?: string | null;
+  dacDiemChiTiet?: MissingPersonCharacteristics | null;
+}
+
+export const SKIN_TONE_OPTIONS = [
+  'Sáng',
+  'Trung bình / Vàng',
+  'Ngăm đen',
+  'Tái nhợt',
+  'Khác',
+] as const;
+
+export const HAIR_COLOR_OPTIONS = [
+  'Đen',
+  'Đen bạc / Hoa râm',
+  'Bạc trắng',
+  'Nâu',
+  'Vàng / Nhuộm',
+  'Hói / Ít tóc',
+  'Khác',
+] as const;
+
+export const SPECIAL_MARK_TAGS = [
+  'Vết sẹo',
+  'Nốt ruồi',
+  'Vết xăm',
+  'Vết bớt',
+  'Dị tật',
+  'Răng giả',
+  'Khác',
+] as const;
+
+export function formatMissingCharacteristicsText(c?: MissingPersonCharacteristics | null): string {
+  if (!c) return '';
+  const parts: string[] = [];
+  if (c.chieuCao != null && !Number.isNaN(c.chieuCao) && c.chieuCao > 0) {
+    parts.push(`Chiều cao: ${c.chieuCao} cm`);
+  }
+  if (c.mauDa?.trim()) parts.push(`Màu da: ${c.mauDa.trim()}`);
+  if (c.mauToc?.trim()) parts.push(`Màu tóc: ${c.mauToc.trim()}`);
+  if (c.dauVetDacBiet?.length) parts.push(`Dấu vết đặc biệt: ${c.dauVetDacBiet.join(', ')}`);
+  if (c.moTaDauVet?.trim()) parts.push(`Mô tả dấu vết: ${c.moTaDauVet.trim()}`);
+  if (c.trangPhucVatDung?.trim()) parts.push(`Trang phục/Vật dụng: ${c.trangPhucVatDung.trim()}`);
+  if (c.ghiChuThem?.trim()) parts.push(`Ghi chú: ${c.ghiChuThem.trim()}`);
+  return parts.join(' | ');
+}
+
 export interface MissingPersonDetail {
   maHoSoMatTich: number;
   hoTen: string;
@@ -48,7 +127,9 @@ export interface MissingPersonDetail {
   nhanGioiTinh?: string;
   thoiGianMatTich?: string | null;
   noiMatTich?: string | null;
+  chieuCao?: number | null;
   dacDiemNhanDang?: string | null;
+  dacDiemChiTiet?: MissingPersonCharacteristics | null;
   maNguoiTao?: number | null;
   trangThai: MissingPersonStatus | string;
   nhanTrangThai?: string;
@@ -93,7 +174,9 @@ export interface MissingPerson {
   thoiGianMatTich?: string;
   noiMatTich?: string;
   trangThai: string;
+  chieuCao?: number | null;
   dacDiemNhanDang?: string;
+  dacDiemChiTiet?: MissingPersonCharacteristics | null;
   maNguoiTao?: number;
   nhanTrangThai: string;
   mauTrangThai: string;

@@ -18,7 +18,12 @@ public class CreateMissingPersonRequest
     [MaxLength(255, ErrorMessage = "Nơi mất tích không được vượt quá 255 ký tự.")]
     public string? NoiMatTich { get; set; }
 
+    [Range(0.01, 300, ErrorMessage = "Chiều cao ước tính phải lớn hơn 0 và không vượt quá 300 cm.")]
+    public decimal? ChieuCao { get; set; }
+
     public string? DacDiemNhanDang { get; set; }
+
+    public MissingPersonCharacteristicsDto? DacDiemChiTiet { get; set; }
 
     public List<UpdateRelativeDto> NguoiThans { get; set; } = new();
 }

@@ -15,7 +15,9 @@ public class MissingPersonDetailDto
     public string? GioiTinh { get; set; }
     public DateTime? ThoiGianMatTich { get; set; }
     public string? NoiMatTich { get; set; }
+    public decimal? ChieuCao { get; set; }
     public string? DacDiemNhanDang { get; set; }
+    public MissingPersonCharacteristicsDto DacDiemChiTiet { get; set; } = new();
     public long? MaNguoiTao { get; set; }
     public string TrangThai { get; set; } = MissingEntity.StatusDangTimKiem;
 

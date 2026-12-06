@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { MissingPerson, MissingPersonFilterParams, STATUS_OPTIONS, PagedMissingPersonResult } from '../../types/MissingPerson';
 import { missingPersonService } from '../../services/missingPersonService';
+import authHelper from '../../features/auth/authHelper';
 import MissingPersonFilterDrawer from './MissingPersonFilterDrawer';
 import MissingPersonDetailModal from './MissingPersonDetailModal';
+import MissingPersonFormModal from './MissingPersonFormModal';
 
 const PAGE_SIZE = 20;
 
@@ -59,6 +61,16 @@ const MissingPersonManagement: React.FC = () => {
   const [filters, setFilters] = useState<MissingPersonFilterParams>({ page: 1, pageSize: PAGE_SIZE });
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailModalId, setDetailModalId] = useState<number | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingPerson, setEditingPerson] = useState<MissingPerson | null>(null);
+
+  const currentUser = authHelper.getCurrentUser();
+  const canCreate = authHelper.isOfficer() || authHelper.isApprover() || authHelper.isCitizen();
+  const canEditRow = (p: MissingPerson) =>
+    p.trangThai !== 'DaDong' &&
+    (authHelper.isOfficer() ||
+      authHelper.isApprover() ||
+      (authHelper.isCitizen() && (!p.maNguoiTao || p.maNguoiTao === currentUser?.maTaiKhoan)));
 
   const fetchData = useCallback(async (f: MissingPersonFilterParams) => {
     setLoading(true);
@@ -93,11 +105,25 @@ const MissingPersonManagement: React.FC = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 mb-1">👤 Quản lý Hồ sơ Người mất tích</h1>
-        <p className="text-sm text-slate-500">
-          Lọc đa tiêu chí: giới tính, trạng thái, khoảng độ tuổi, thời gian và địa bàn mất tích
-        </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 mb-1">👤 Quản lý Hồ sơ Người mất tích</h1>
+          <p className="text-sm text-slate-500">
+            Lọc đa tiêu chí: giới tính, trạng thái, khoảng độ tuổi, thời gian và địa bàn mất tích
+          </p>
+        </div>
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingPerson(null);
+              setFormOpen(true);
+            }}
+            className="rounded-lg bg-[#0f2b4d] px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 shadow-xs transition"
+          >
+            + Lập hồ sơ mất tích
+          </button>
+        )}
       </div>
 
       {/* Filter Drawer */}
@@ -215,16 +241,31 @@ const MissingPersonManagement: React.FC = () => {
                     ) : '-'}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDetailModalId(person.maHoSoMatTich);
-                      }}
-                      className="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
-                    >
-                      Xem chi tiết
-                    </button>
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailModalId(person.maHoSoMatTich);
+                        }}
+                        className="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
+                      >
+                        Chi tiết
+                      </button>
+                      {canEditRow(person) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingPerson(person);
+                            setFormOpen(true);
+                          }}
+                          className="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 transition"
+                        >
+                          Sửa
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -324,6 +365,15 @@ const MissingPersonManagement: React.FC = () => {
         open={detailModalId !== null}
         missingPersonId={detailModalId}
         onClose={() => setDetailModalId(null)}
+        onUpdated={() => fetchData(filters)}
+      />
+
+      {/* Modal Tạo / Sửa hồ sơ & đặc điểm nhận dạng (Task 8.6) */}
+      <MissingPersonFormModal
+        open={formOpen}
+        initialData={editingPerson}
+        onClose={() => setFormOpen(false)}
+        onSaved={() => fetchData(filters)}
       />
     </div>
   );

@@ -157,6 +157,50 @@ public class MissingPersonController : ControllerBase
     }
 
     /// <summary>
+    /// Danh mục giá trị chuẩn hóa cho đặc điểm nhận dạng người mất tích (Task 8.6)
+    /// GET /api/v1/missing-persons/characteristics/catalog
+    /// </summary>
+    [HttpGet("characteristics/catalog")]
+    [AllowAnonymous]
+    public ActionResult<MissingPersonCharacteristicsCatalogDto> GetCharacteristicsCatalog()
+    {
+        return Ok(new MissingPersonCharacteristicsCatalogDto());
+    }
+
+    /// <summary>
+    /// Cập nhật chuẩn hóa đặc điểm nhận dạng &amp; chiều cao của hồ sơ người mất tích (Task 8.6)
+    /// PUT /api/v1/missing-persons/{id}/characteristics
+    /// </summary>
+    [HttpPut("{id:long}/characteristics")]
+    public async Task<ActionResult<MissingPersonDto>> UpdateCharacteristics(long id, [FromBody] UpdateMissingPersonCharacteristicsRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var updated = await _service.UpdateCharacteristicsAsync(id, request);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (DeathManagement.API.Security.ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Chuyển đổi trạng thái hồ sơ người mất tích (Task 8.2)
     /// PATCH /api/v1/missing-persons/{id}/status
     /// </summary>

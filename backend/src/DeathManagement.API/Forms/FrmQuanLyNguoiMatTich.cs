@@ -32,6 +32,7 @@ public class FrmQuanLyNguoiMatTich : Form
     private readonly Button btnReset = new() { Text = "🔄 Đặt lại bộ lọc", AutoSize = true, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button btnViewDetail = new() { Text = "👁 Xem chi tiết", AutoSize = true, BackColor = ColorTranslator.FromHtml("#0f766e"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button btnCreate = new() { Text = "+ Lập hồ sơ", AutoSize = true, BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnEdit = new() { Text = "✏️ Sửa / Đặc điểm", AutoSize = true, BackColor = ColorTranslator.FromHtml("#b45309"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
 
     // Grid hiển thị
     private readonly DataGridView grid = new()
@@ -187,7 +188,8 @@ public class FrmQuanLyNguoiMatTich : Form
         row3.Controls.AddRange(
         [
             btnViewDetail,
-            btnCreate
+            btnCreate,
+            btnEdit
         ]);
 
         pnlFilterContainer.Controls.AddRange([row3, row2, row1]);
@@ -257,6 +259,7 @@ public class FrmQuanLyNguoiMatTich : Form
         Controls.Add(pnlHeader);
 
         btnCreate.Visible = AccessControl.Can(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionCreate);
+        btnEdit.Visible = AccessControl.Can(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate);
     }
 
     private void AddGridColumn(string propertyName, string headerText, int minWidth)
@@ -315,10 +318,36 @@ public class FrmQuanLyNguoiMatTich : Form
         };
 
         btnViewDetail.Click += (_, _) => OpenSelectedDetail();
+        btnCreate.Click += async (_, _) => await OpenCreateOrEditAsync(null);
+        btnEdit.Click += async (_, _) => await OpenSelectedEditAsync();
         grid.CellDoubleClick += (_, e) =>
         {
             if (e.RowIndex >= 0) OpenSelectedDetail();
         };
+    }
+
+    private async Task OpenSelectedEditAsync()
+    {
+        if (grid.CurrentRow == null)
+        {
+            MessageBox.Show("Vui lòng chọn một hồ sơ người mất tích để chỉnh sửa.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var cellValue = grid.CurrentRow.Cells["MaHoSoMatTich"]?.Value;
+        if (cellValue == null || !long.TryParse(cellValue.ToString(), out var maHoSoMatTich) || maHoSoMatTich <= 0)
+            return;
+
+        await OpenCreateOrEditAsync(maHoSoMatTich);
+    }
+
+    private async Task OpenCreateOrEditAsync(long? maHoSoMatTich)
+    {
+        using var frm = new FrmThemSuaNguoiMatTich(maHoSoMatTich, _service);
+        if (frm.ShowDialog(this) == DialogResult.OK)
+        {
+            await LoadDataAsync();
+        }
     }
 
     private void OpenSelectedDetail()

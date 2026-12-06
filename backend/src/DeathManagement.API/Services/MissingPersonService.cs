@@ -66,6 +66,10 @@ public class MissingPersonService : IMissingPersonService
         AccessControl.Require(ResourceMissingPerson, ActionCreate);
 
         ValidateBusinessRules(request.HoTen, request.NgaySinh, request.GioiTinh, request.ThoiGianMatTich);
+        var (chieuCao, dacDiemNhanDang) = MissingPersonCharacteristicsHelper.Resolve(
+            request.ChieuCao,
+            request.DacDiemNhanDang,
+            request.DacDiemChiTiet);
 
         var entity = new MissingPerson
         {
@@ -74,7 +78,8 @@ public class MissingPersonService : IMissingPersonService
             GioiTinh = NormalizeGender(request.GioiTinh),
             ThoiGianMatTich = request.ThoiGianMatTich,
             NoiMatTich = request.NoiMatTich?.Trim(),
-            DacDiemNhanDang = request.DacDiemNhanDang?.Trim(),
+            ChieuCao = chieuCao,
+            DacDiemNhanDang = dacDiemNhanDang,
             TrangThai = MissingPerson.StatusDangTimKiem
         };
 
@@ -107,6 +112,10 @@ public class MissingPersonService : IMissingPersonService
 
         // 5. Kiểm tra ràng buộc hợp lệ dữ liệu
         ValidateBusinessRules(request.HoTen, request.NgaySinh, request.GioiTinh, request.ThoiGianMatTich);
+        var (chieuCao, dacDiemNhanDang) = MissingPersonCharacteristicsHelper.Resolve(
+            request.ChieuCao,
+            request.DacDiemNhanDang,
+            request.DacDiemChiTiet);
 
         // 6. Gán các trường cập nhật
         existing.HoTen = request.HoTen.Trim();
@@ -114,11 +123,44 @@ public class MissingPersonService : IMissingPersonService
         existing.GioiTinh = NormalizeGender(request.GioiTinh);
         existing.ThoiGianMatTich = request.ThoiGianMatTich;
         existing.NoiMatTich = request.NoiMatTich?.Trim();
-        existing.DacDiemNhanDang = request.DacDiemNhanDang?.Trim();
+        existing.ChieuCao = chieuCao;
+        existing.DacDiemNhanDang = dacDiemNhanDang;
 
         // 7. Cập nhật thông tin hồ sơ và thông tin thân nhân trong transaction
         await _repository.UpdateAsync(existing, request.NguoiThans, AccessControl.UserId);
 
+        var updated = await _repository.GetByIdAsync(id, includeRelatives: true);
+        return MapToDto(updated ?? existing);
+    }
+
+    /// <summary>
+    /// Cập nhật chuẩn hóa bộ đặc điểm nhận dạng &amp; chiều cao ước tính của hồ sơ người mất tích (Task 8.6).
+    /// </summary>
+    public async Task<MissingPersonDto> UpdateCharacteristicsAsync(long id, UpdateMissingPersonCharacteristicsRequest request)
+    {
+        AccessControl.Require(ResourceMissingPerson, ActionUpdate);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var existing = await _repository.GetByIdAsync(id, includeRelatives: true)
+            ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ người mất tích #{id}.");
+
+        AccessControl.RequireOwnerOrAll(ResourceMissingPerson, ActionUpdate, existing.MaNguoiTao);
+
+        if (string.Equals(existing.TrangThai, MissingPerson.StatusDaDong, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Hồ sơ đã ở trạng thái Đóng (DaDong), không thể chỉnh sửa đặc điểm nhận dạng.");
+        }
+
+        var (chieuCao, dacDiemNhanDang) = MissingPersonCharacteristicsHelper.Resolve(
+            request.ChieuCao,
+            request.DacDiemNhanDang,
+            request.DacDiemChiTiet);
+
+        await _repository.UpdateCharacteristicsAsync(id, chieuCao, dacDiemNhanDang, AccessControl.UserId);
+
+        existing.ChieuCao = chieuCao;
+        existing.DacDiemNhanDang = dacDiemNhanDang;
         var updated = await _repository.GetByIdAsync(id, includeRelatives: true);
         return MapToDto(updated ?? existing);
     }
@@ -195,7 +237,9 @@ public class MissingPersonService : IMissingPersonService
         ThoiGianMatTich = x.ThoiGianMatTich,
         NoiMatTich = x.NoiMatTich,
         TrangThai = x.TrangThai,
+        ChieuCao = x.ChieuCao,
         DacDiemNhanDang = x.DacDiemNhanDang,
+        DacDiemChiTiet = MissingPersonCharacteristicsHelper.Parse(x.ChieuCao, x.DacDiemNhanDang),
         MaNguoiTao = x.MaNguoiTao,
         NguoiThans = x.NguoiThans.Select(r => new RelativeDto
         {
@@ -240,6 +284,7 @@ public class MissingPersonService : IMissingPersonService
 
         detail.CoQuyenXemHinhAnh = coQuyenXemHinhAnh;
         detail.CoQuyenXemDoiSanh = coQuyenXemDoiSanh;
+        detail.DacDiemChiTiet ??= MissingPersonCharacteristicsHelper.Parse(detail.ChieuCao, detail.DacDiemNhanDang);
 
         if (!coQuyenXemHinhAnh)
             detail.HinhAnh.Clear();

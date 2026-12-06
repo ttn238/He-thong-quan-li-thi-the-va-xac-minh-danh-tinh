@@ -4,6 +4,8 @@ import type {
   MissingPersonDetail,
   MissingPersonFilterParams,
   PagedMissingPersonResult,
+  SaveMissingPersonPayload,
+  UpdateCharacteristicsPayload,
 } from '../types/MissingPerson';
 
 export const missingPersonService = {
@@ -38,10 +40,30 @@ export const missingPersonService = {
   },
 
   /**
-   * Cập nhật thông tin hồ sơ và người thân (Task 8.2)
+   * Tạo mới hồ sơ người mất tích (Task 8.1 + 8.6)
    */
-  async update(id: number, payload: Partial<MissingPerson>): Promise<MissingPerson> {
+  async create(payload: SaveMissingPersonPayload): Promise<MissingPerson> {
+    return await ApiClient.request<MissingPerson>('/missing-persons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Cập nhật thông tin hồ sơ và người thân (Task 8.2 + 8.6)
+   */
+  async update(id: number, payload: SaveMissingPersonPayload | Partial<MissingPerson>): Promise<MissingPerson> {
     return await ApiClient.request<MissingPerson>(`/missing-persons/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Cập nhật chuẩn hóa đặc điểm nhận dạng & chiều cao (Task 8.6)
+   */
+  async updateCharacteristics(id: number, payload: UpdateCharacteristicsPayload): Promise<MissingPerson> {
+    return await ApiClient.request<MissingPerson>(`/missing-persons/${id}/characteristics`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });

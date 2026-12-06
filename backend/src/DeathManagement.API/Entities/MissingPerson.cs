@@ -17,6 +17,7 @@ public class MissingPerson
     public DateTime? ThoiGianMatTich { get; set; }
     public string? NoiMatTich { get; set; }
     public string TrangThai { get; set; } = StatusDangTimKiem;
+    public decimal? ChieuCao { get; set; } // Đơn vị: cm (Task 8.6)
     public string? DacDiemNhanDang { get; set; }
     public long? MaNguoiTao { get; set; }
 
@@ -66,10 +67,12 @@ public class MissingPerson
     public static readonly IReadOnlyList<string> ValidStatuses = [StatusDangTimKiem, StatusCoHoSoNghiVan, StatusDaTimThay, StatusDaXacDinh, StatusDaDong];
     public static string GetStatusTextColorHex(string? status) => status switch
     {
-        StatusDangTimKiem => "#7D6608",
-        StatusDaXacDinh   => "#145A32",
-        StatusDaDong      => "#424949",
-        _                 => "#1E293B"
+        StatusDangTimKiem   => "#FFFFFF",
+        StatusCoHoSoNghiVan => "#1E293B",
+        StatusDaTimThay     => "#FFFFFF",
+        StatusDaXacDinh     => "#FFFFFF",
+        StatusDaDong        => "#FFFFFF",
+        _                   => "#FFFFFF"
     };
 
     public static string GetGenderLabel(string? gender) => gender switch

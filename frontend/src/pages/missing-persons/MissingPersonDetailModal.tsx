@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import missingPersonService from '../../services/missingPersonService';
+import authHelper from '../../features/auth/authHelper';
 import {
   MISSING_STATUS_BADGES,
   MISSING_STATUS_LABELS,
+  formatMissingCharacteristicsText,
+  type MissingPersonCharacteristics,
   type MissingPersonDetail,
 } from '../../types/MissingPerson';
 import { formatDateTimeDisplay } from '../../features/body';
+import MissingPersonCharacteristicsPicker, { EMPTY_CHARACTERISTICS } from './MissingPersonCharacteristicsPicker';
 
 type DetailTab = 'info' | 'relatives' | 'images' | 'matches';
 
@@ -13,6 +17,7 @@ interface MissingPersonDetailModalProps {
   open: boolean;
   missingPersonId: number | null;
   onClose: () => void;
+  onUpdated?: () => void;
 }
 
 function formatDateOnly(iso?: string | null): string {
@@ -26,11 +31,25 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
   open,
   missingPersonId,
   onClose,
+  onUpdated,
 }) => {
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
   const [detail, setDetail] = useState<MissingPersonDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingChars, setEditingChars] = useState(false);
+  const [charsDraft, setCharsDraft] = useState<MissingPersonCharacteristics>(EMPTY_CHARACTERISTICS);
+  const [savingChars, setSavingChars] = useState(false);
+  const [charsError, setCharsError] = useState<string | null>(null);
+
+  const currentUser = authHelper.getCurrentUser();
+  const canEditDetail = Boolean(
+    detail &&
+      detail.trangThai !== 'DaDong' &&
+      (authHelper.isOfficer() ||
+        authHelper.isApprover() ||
+        (authHelper.isCitizen() && (!detail.maNguoiTao || detail.maNguoiTao === currentUser?.maTaiKhoan))),
+  );
 
   const loadDetail = useCallback(async () => {
     if (!missingPersonId || missingPersonId <= 0) return;
@@ -50,9 +69,58 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
   useEffect(() => {
     if (open && missingPersonId) {
       setActiveTab('info');
+      setEditingChars(false);
+      setCharsError(null);
       loadDetail();
     }
   }, [open, missingPersonId, loadDetail]);
+
+  const startEditCharacteristics = () => {
+    if (!detail) return;
+    setCharsError(null);
+    setCharsDraft(
+      detail.dacDiemChiTiet
+        ? {
+            chieuCao: detail.dacDiemChiTiet.chieuCao ?? detail.chieuCao ?? null,
+            mauDa: detail.dacDiemChiTiet.mauDa ?? '',
+            mauToc: detail.dacDiemChiTiet.mauToc ?? '',
+            dauVetDacBiet: detail.dacDiemChiTiet.dauVetDacBiet ?? [],
+            moTaDauVet: detail.dacDiemChiTiet.moTaDauVet ?? '',
+            trangPhucVatDung: detail.dacDiemChiTiet.trangPhucVatDung ?? '',
+            ghiChuThem: detail.dacDiemChiTiet.ghiChuThem ?? '',
+          }
+        : {
+            ...EMPTY_CHARACTERISTICS,
+            chieuCao: detail.chieuCao ?? null,
+            ghiChuThem: detail.dacDiemNhanDang ?? '',
+          },
+    );
+    setEditingChars(true);
+  };
+
+  const saveCharacteristics = async () => {
+    if (!detail) return;
+    if (charsDraft.chieuCao != null && (charsDraft.chieuCao <= 0 || charsDraft.chieuCao > 300)) {
+      setCharsError('Chiều cao ước tính phải lớn hơn 0 và không vượt quá 300 cm.');
+      return;
+    }
+    setSavingChars(true);
+    setCharsError(null);
+    try {
+      await missingPersonService.updateCharacteristics(detail.maHoSoMatTich, {
+        chieuCao: charsDraft.chieuCao ?? null,
+        dacDiemNhanDang: formatMissingCharacteristicsText(charsDraft) || null,
+        dacDiemChiTiet: charsDraft,
+      });
+      setEditingChars(false);
+      await loadDetail();
+      onUpdated?.();
+    } catch (err: any) {
+      setCharsError(err?.message || 'Không thể cập nhật đặc điểm nhận dạng.');
+    } finally {
+      setSavingChars(false);
+    }
+  };
 
   if (!open) return null;
 
@@ -182,19 +250,94 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
                 <dt className="text-xs font-medium uppercase text-slate-500">Trạng thái</dt>
                 <dd className="mt-1 text-sm font-medium text-slate-900">{statusLabel}</dd>
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <dt className="text-xs font-medium uppercase text-slate-500">Nơi mất tích</dt>
                 <dd className="mt-1 text-sm text-slate-900">
                   {detail.noiMatTich || 'Chưa cập nhật'}
                 </dd>
               </div>
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium uppercase text-slate-500">
-                  Đặc điểm nhận dạng &amp; nhân trắc học
-                </dt>
-                <dd className="mt-1 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900">
-                  {detail.dacDiemNhanDang || 'Chưa cập nhật đặc điểm nhận dạng.'}
+              <div>
+                <dt className="text-xs font-medium uppercase text-slate-500">Chiều cao ước tính</dt>
+                <dd className="mt-1 text-sm font-semibold text-slate-900">
+                  {detail.chieuCao != null ? `${detail.chieuCao} cm` : 'Chưa rõ'}
                 </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-xs font-medium uppercase text-slate-500">
+                    Đặc điểm nhận dạng &amp; nhân trắc học
+                  </dt>
+                  {canEditDetail && !editingChars && (
+                    <button
+                      type="button"
+                      onClick={startEditCharacteristics}
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      ✏️ Cập nhật đặc điểm
+                    </button>
+                  )}
+                </div>
+
+                {editingChars ? (
+                  <div className="mt-2 space-y-3">
+                    {charsError && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        {charsError}
+                      </div>
+                    )}
+                    <MissingPersonCharacteristicsPicker
+                      value={charsDraft}
+                      onChange={setCharsDraft}
+                      disabled={savingChars}
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingChars(false)}
+                        disabled={savingChars}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        Hủy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={saveCharacteristics}
+                        disabled={savingChars}
+                        className="rounded-lg bg-[#0f2b4d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        {savingChars ? 'Đang lưu...' : 'Lưu đặc điểm'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <dd className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900">
+                    {detail.dacDiemChiTiet && (
+                      <div className="flex flex-wrap gap-2">
+                        {detail.dacDiemChiTiet.mauDa && (
+                          <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-xs">
+                            Màu da: <strong>{detail.dacDiemChiTiet.mauDa}</strong>
+                          </span>
+                        )}
+                        {detail.dacDiemChiTiet.mauToc && (
+                          <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-xs">
+                            Màu tóc: <strong>{detail.dacDiemChiTiet.mauToc}</strong>
+                          </span>
+                        )}
+                        {detail.dacDiemChiTiet.dauVetDacBiet?.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-semibold text-blue-800"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="whitespace-pre-wrap">
+                      {detail.dacDiemNhanDang || 'Chưa cập nhật đặc điểm nhận dạng.'}
+                    </div>
+                  </dd>
+                )}
               </div>
             </dl>
           )}

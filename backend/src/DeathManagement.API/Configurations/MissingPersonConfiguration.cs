@@ -8,7 +8,11 @@ public class MissingPersonConfiguration : IEntityTypeConfiguration<MissingPerson
 {
     public void Configure(EntityTypeBuilder<MissingPerson> b)
     {
-        b.ToTable("HoSoNguoiMatTich");
+        b.ToTable("HoSoNguoiMatTich", tb =>
+        {
+            tb.HasTrigger("trg_HoSoMatTich_KiemTra");
+            tb.HasTrigger("trg_Audit_HoSoNguoiMatTich");
+        });
         b.HasKey(x => x.MaHoSoMatTich);
 
         b.Property(x => x.HoTen).HasMaxLength(150).IsRequired();
@@ -17,6 +21,7 @@ public class MissingPersonConfiguration : IEntityTypeConfiguration<MissingPerson
         b.Property(x => x.ThoiGianMatTich);
         b.Property(x => x.NoiMatTich).HasMaxLength(255);
         b.Property(x => x.TrangThai).HasMaxLength(30).IsRequired().HasDefaultValue("DangTimKiem");
+        b.Property(x => x.ChieuCao).HasColumnType("decimal(5,2)");
         b.Property(x => x.DacDiemNhanDang).HasColumnType("nvarchar(max)");
         b.Property(x => x.MaNguoiTao);
 
@@ -41,7 +46,7 @@ public class RelativeConfiguration : IEntityTypeConfiguration<Relative>
 {
     public void Configure(EntityTypeBuilder<Relative> b)
     {
-        b.ToTable("NguoiThan");
+        b.ToTable("NguoiThan", tb => tb.HasTrigger("trg_Audit_NguoiThan"));
         b.HasKey(x => x.MaNguoiThan);
 
         b.Property(x => x.HoTen).HasMaxLength(150).IsRequired();
