@@ -1,6 +1,6 @@
+using System.Data;
 using System.Drawing.Drawing2D;
-using DeathManagement.API.Common;
-using DeathManagement.API.Data;
+using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
@@ -11,248 +11,455 @@ namespace DeathManagement.API.Forms;
 
 public class FrmDashboard : Form
 {
+    private static readonly Color SidebarBg = ColorTranslator.FromHtml("#0f2b4d");
+    private static readonly Color SidebarHover = ColorTranslator.FromHtml("#173b66");
+    private static readonly Color SidebarActive = ColorTranslator.FromHtml("#1565c0");
+
     private readonly IMortuaryService _mortuaryService = new MortuaryService();
     private readonly MortuaryKpiStrip _storageKpiStrip = new() { Dock = DockStyle.Fill };
-    private readonly Label lblTongUser = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Navy };
-    private readonly Label lblUserHoatDong = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Green };
-    private readonly Label lblUserKhoa = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Red };
-    private readonly Label lblTongRole = new() { AutoSize = true, Font = UITheme.FontHeading(16), ForeColor = UITheme.Blue };
+    private readonly Panel pnlContent = new() { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(20) };
+    private readonly Label lblPageTitle = new() { AutoSize = true, Font = UITheme.FontHeading(13.5f), ForeColor = UITheme.Navy, UseMnemonic = false };
+    private readonly Label lblDateTime = new() { AutoSize = true, Font = UITheme.FontRegular(8.5f), ForeColor = UITheme.Muted };
+
+    private readonly List<Button> _navButtons = new();
+    private Button? _activeNav;
+    private Form? _embeddedForm;
 
     public FrmDashboard()
     {
-        Text = "Hệ thống Quản lý Thi thể & Xác minh Danh tính - Bàn làm việc";
-        ClientSize = new Size(1180, 760);
+        Text = "Hệ thống Quản lý Thi thể & Xác minh Danh tính";
+        ClientSize = new Size(1340, 780);
+        MinimumSize = new Size(1080, 640);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
 
         BuildUI();
-        LoadThongKe();
-        _ = LoadStorageOverviewAsync();
+        ShowTrangChu();
+    }
+
+    private static bool IsCitizenRole()
+    {
+        var role = AccessControl.RoleCode;
+        if (string.Equals(role, RoleCitizen, StringComparison.OrdinalIgnoreCase)) return true;
+        var ten = Session.TaiKhoan?.TenVaiTro ?? string.Empty;
+        return ten.Contains("Người dân", StringComparison.OrdinalIgnoreCase)
+            || ten.Contains("NGUOI_DAN", StringComparison.OrdinalIgnoreCase);
     }
 
     private void BuildUI()
     {
-        // 1. Top Navigation Bar (Chuẩn tone màu FrmLogin: Navy #0f2b4d)
-        var pnlTopNav = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = UITheme.Navy };
+        var tk = Session.TaiKhoan;
+        var isCitizen = IsCitizenRole();
+        var isMorgue = string.Equals(AccessControl.RoleCode, RoleMorgue, StringComparison.OrdinalIgnoreCase);
 
-        // Logo bên trái
-        var pnlLogo = new Panel { Size = new Size(54, 54), Location = new Point(16, 5), BackColor = Color.Transparent };
+        // 1. Left Sidebar
+        var pnlSidebar = new Panel { Dock = DockStyle.Left, Width = 240, BackColor = SidebarBg };
+
+        var pnlBrand = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = ColorTranslator.FromHtml("#0b223d") };
+        var pnlLogo = new Panel { Size = new Size(38, 38), Location = new Point(14, 15), BackColor = Color.Transparent };
         pnlLogo.Paint += DrawLogo;
-
         var lblBrand = new Label
         {
-            Text = "HỆ THỐNG QUẢN LÝ THI THỂ VÀ XÁC MINH DANH TÍNH",
-            Font = UITheme.FontBold(11),
+            Text = "Hệ thống Quản lý\nThi thể && Xác minh",
+            UseMnemonic = true,
+            Font = UITheme.FontBold(9.5f),
             ForeColor = Color.White,
-            AutoSize = true,
-            Location = new Point(78, 14)
+            Location = new Point(60, 14),
+            Size = new Size(172, 40)
         };
-        var lblSub = new Label
-        {
-            Text = "VIETNAM DISASTER VICTIM IDENTIFICATION & BODY RECOVERY INFORMATION SYSTEM",
-            Font = UITheme.FontRegular(7.5f),
-            ForeColor = UITheme.Gold,
-            AutoSize = true,
-            Location = new Point(78, 36)
-        };
-        pnlTopNav.Controls.AddRange(new Control[] { pnlLogo, lblBrand, lblSub });
+        pnlBrand.Controls.AddRange(new Control[] { pnlLogo, lblBrand });
 
-        // Thông tin người đăng nhập bên phải (FlowLayoutPanel căn phải, có lề an toàn 20px, không bao giờ bị cắt chữ)
-        var pnlUserRight = new FlowLayoutPanel
+        var pnlNavList = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            Padding = new Padding(10, 14, 10, 14),
+            BackColor = SidebarBg
+        };
+
+        var pnlSidebarFooter = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = ColorTranslator.FromHtml("#0b223d") };
+        pnlSidebarFooter.Controls.Add(new Label
+        {
+            Text = "Phiên bản 1.0.0",
+            ForeColor = ColorTranslator.FromHtml("#94a3b8"),
+            Font = UITheme.FontRegular(8f),
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter
+        });
+
+        // Danh mục menu bên trái kiểm soát chặt chẽ theo phân quyền RBAC
+        var btnHome = AddNavButton(pnlNavList, "🏠  Trang chủ", true, ShowTrangChu);
+        AddNavButton(pnlNavList, isCitizen ? "📢  Tin báo của tôi" : "📢  Quản lý tin báo",
+            AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate), ShowQuanLyTinBao);
+        AddNavButton(pnlNavList, isCitizen ? "👤  Tìm người thân" : "👤  Người mất tích",
+            AccessControl.Can(ResourceMissingPerson, ActionView),
+            () => ShowChuaCapNhat(isCitizen ? "Tìm người thân" : "Quản lý người mất tích",
+                "Phân hệ quản lý hồ sơ người mất tích và thông tin thân nhân."));
+        AddNavButton(pnlNavList, "🗂️  Thi thể", AccessControl.Can(ResourceBody, ActionView), ShowQuanLyThiThe);
+        AddNavButton(pnlNavList, "🔍  Đối chiếu - Xác minh",
+            !isCitizen && (AccessControl.Can(ResourceAiResult, ActionView) || AccessControl.Can(ResourceMatching, ActionView)), ShowDoiChieuXacMinh);
+        AddNavButton(pnlNavList, "📦  Quản lý đồ vật",
+            !isCitizen && AccessControl.Can(ResourceObject, ActionView),
+            () => ShowChuaCapNhat("Quản lý đồ vật", "Phân hệ quản lý đồ vật, tư trang kèm theo thi thể."));
+        AddNavButton(pnlNavList, "🧊  Vị trí lưu trữ", AccessControl.Can(ResourceStorage, ActionView), ShowViTriLuuTru);
+        AddNavButton(pnlNavList, "🖼️  Kho hình ảnh",
+            !isCitizen && AccessControl.Can(ResourceFile, ActionView), ShowKhoHinhAnh);
+        AddNavButton(pnlNavList, "📊  Báo cáo - Thống kê",
+            !isCitizen && !isMorgue && AccessControl.Can(ResourceReport, ActionView),
+            () => ShowChuaCapNhat("Báo cáo - Thống kê", "Phân hệ thống kê biểu đồ, tổng hợp số liệu và xuất PDF/Excel."));
+        AddNavButton(pnlNavList, "⚙️  Quản trị hệ thống", AccessControl.Can(ResourceAccount, ActionView), ShowQuanTriHeThong);
+
+        pnlSidebar.Controls.Add(pnlNavList);
+        pnlSidebar.Controls.Add(pnlSidebarFooter);
+        pnlSidebar.Controls.Add(pnlBrand);
+
+        // 2. Top Header Bar (dùng AutoSize + Padding để không bao giờ bị cắt chữ ở mọi mức DPI)
+        var pnlTopBar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.White, Padding = new Padding(20, 0, 18, 0) };
+        pnlTopBar.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Line);
+            e.Graphics.DrawLine(pen, 0, pnlTopBar.Height - 1, pnlTopBar.Width, pnlTopBar.Height - 1);
+        };
+
+        lblPageTitle.Location = new Point(20, 18);
+
+        var flowUser = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            BackColor = Color.Transparent,
-            Padding = new Padding(0, 14, 20, 14)
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 13, 0, 0),
+            BackColor = Color.White
         };
 
         var btnDangXuat = new Button
         {
-            Text = "ĐĂNG XUẤT",
-            Size = new Size(110, 36),
-            Margin = new Padding(16, 0, 0, 0),
+            Text = "Đăng xuất",
+            AutoSize = true,
+            MinimumSize = new Size(102, 34),
+            Padding = new Padding(10, 0, 10, 0),
             FlatStyle = FlatStyle.Flat,
-            BackColor = ColorTranslator.FromHtml("#c0392b"),
+            BackColor = UITheme.Red,
             ForeColor = Color.White,
             Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            Margin = new Padding(8, 0, 0, 0)
         };
         btnDangXuat.FlatAppearance.BorderSize = 0;
-        btnDangXuat.Click += (s, e) =>
+        btnDangXuat.Click += (_, _) =>
         {
             Session.Clear();
             DialogResult = DialogResult.Retry;
             Close();
         };
 
-        var tk = Session.TaiKhoan;
-        var pnlUserInfo = new Panel
+        var btnDoiMatKhau = new Button
         {
+            Text = "Đổi mật khẩu",
             AutoSize = true,
-            BackColor = Color.Transparent,
-            Margin = new Padding(0, 1, 0, 0)
+            MinimumSize = new Size(118, 34),
+            Padding = new Padding(10, 0, 10, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Soft,
+            ForeColor = UITheme.Navy,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(8, 0, 0, 0)
         };
-
-        var lblUser = new Label
-        {
-            Text = $"👤 {tk?.HoTen} [{tk?.TenVaiTro}]",
-            Font = UITheme.FontBold(9.5f),
-            ForeColor = Color.White,
-            AutoSize = true,
-            Location = new Point(0, 0)
-        };
-        var lblDonVi = new Label
-        {
-            Text = $"📍 {Session.DonVi}",
-            Font = UITheme.FontRegular(8.5f),
-            ForeColor = UITheme.Line,
-            AutoSize = true,
-            Location = new Point(0, 18)
-        };
-
-        pnlUserInfo.Controls.AddRange(new Control[] { lblUser, lblDonVi });
-        pnlUserRight.Controls.Add(btnDangXuat);
-        pnlUserRight.Controls.Add(pnlUserInfo);
-        pnlTopNav.Controls.Add(pnlUserRight);
-
-        // 2. Menu Điều hướng (MenuStrip chuẩn WinForms MDI/Navigation)
-        var menuStrip = new MenuStrip
-        {
-            BackColor = Color.White,
-            Font = UITheme.FontBold(9),
-            Dock = DockStyle.Top,
-            Padding = new Padding(15, 6, 0, 6)
-        };
-        menuStrip.Renderer = new ToolStripProfessionalRenderer(new CustomColorTable());
-
-        var mnuHeThong = new ToolStripMenuItem("⚙ HỆ THỐNG");
-        var mnuDoiMatKhau = new ToolStripMenuItem("Thay đổi mật khẩu...", null, (s, e) =>
+        btnDoiMatKhau.FlatAppearance.BorderColor = UITheme.Line;
+        btnDoiMatKhau.Click += (_, _) =>
         {
             using var f = new FrmDoiMatKhau();
             f.ShowDialog(this);
+        };
+
+        var pnlUserBadge = new Panel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(14, 0, 8, 0),
+            Padding = new Padding(0, 0, 6, 0)
+        };
+        pnlUserBadge.Controls.Add(new Label
+        {
+            Text = $"👤 {tk?.HoTen ?? "Người dùng"}",
+            UseMnemonic = false,
+            Font = UITheme.FontBold(9f),
+            ForeColor = UITheme.Navy,
+            AutoSize = true,
+            Location = new Point(0, 0)
         });
-        var mnuDangXuat = new ToolStripMenuItem("Đăng xuất tài khoản", null, (s, e) =>
+        pnlUserBadge.Controls.Add(new Label
         {
-            Session.Clear();
-            DialogResult = DialogResult.Retry;
-            Close();
+            Text = $"{tk?.TenVaiTro ?? ""}" + (string.IsNullOrWhiteSpace(Session.DonVi) || isCitizen ? "" : $" · {Session.DonVi}"),
+            UseMnemonic = false,
+            Font = UITheme.FontRegular(8f),
+            ForeColor = UITheme.Muted,
+            AutoSize = true,
+            Location = new Point(0, 18)
         });
-        mnuHeThong.DropDownItems.AddRange(new ToolStripItem[] { mnuDoiMatKhau, new ToolStripSeparator(), mnuDangXuat });
 
-        var mnuQuanTri = new ToolStripMenuItem("👥 QUẢN TRỊ NGƯỜI DÙNG & VAI TRÒ");
-        var mnuUsers = new ToolStripMenuItem("Danh sách tài khoản & Phân quyền Role...", null, (s, e) =>
+        lblDateTime.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+        lblDateTime.Margin = new Padding(0, 9, 8, 0);
+
+        flowUser.Controls.AddRange(new Control[] { btnDangXuat, btnDoiMatKhau, pnlUserBadge, lblDateTime });
+        pnlTopBar.Controls.Add(lblPageTitle);
+        pnlTopBar.Controls.Add(flowUser);
+
+        Controls.Add(pnlContent);
+        Controls.Add(pnlTopBar);
+        Controls.Add(pnlSidebar);
+
+        SetActiveNav(btnHome);
+    }
+
+    private Button AddNavButton(FlowLayoutPanel parent, string text, bool visible, Action onClick)
+    {
+        var btn = new Button
         {
-            if (!PermissionUi.Check(this, ResourceAccount, ActionView)) return;   // <-- THÊM DÒNG NÀY
-            using var f = new FrmQuanLyNguoiDung();
-            f.ShowDialog(this);
-            LoadThongKe();
-        });
-        mnuQuanTri.DropDownItems.Add(mnuUsers);
-
-        // Ẩn/hiện theo quyền (chỉ là gợi ý giao diện; backend vẫn kiểm tra lại khi thao tác)
-        var laAdmin = AccessControl.Can(ResourceAccount, ActionView);
-        mnuQuanTri.Visible = laAdmin;
-
-        var isCitizen = tk != null && (
-            tk.TenVaiTro.Contains("Người dân", StringComparison.OrdinalIgnoreCase) ||
-            tk.TenVaiTro.Contains("NGUOI_DAN", StringComparison.OrdinalIgnoreCase));
-
-        var mnuNghiepVu = new ToolStripMenuItem("📋 QUẢN LÝ HỒ SƠ");
-        var mnuTinBao = new ToolStripMenuItem("Tiếp nhận tin báo sự việc...", null, (s, e) =>
+            Text = "  " + text,
+            Size = new Size(218, 42),
+            Margin = new Padding(0, 0, 0, 5),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = SidebarBg,
+            ForeColor = ColorTranslator.FromHtml("#e2e8f0"),
+            Font = UITheme.FontBold(9f),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Cursor = Cursors.Hand,
+            Visible = visible
+        };
+        btn.FlatAppearance.BorderSize = 0;
+        btn.MouseEnter += (_, _) => { if (btn != _activeNav) btn.BackColor = SidebarHover; };
+        btn.MouseLeave += (_, _) => { if (btn != _activeNav) btn.BackColor = SidebarBg; };
+        btn.Click += (_, _) =>
         {
-            if (!PermissionUi.Check(this, ResourceIncident, ActionCreate)) return;
-            using var f = new FrmTiepNhanTinBao();
-            f.ShowDialog(this);
-        })
-        { Visible = AccessControl.Can(ResourceIncident, ActionCreate) };
-        mnuNghiepVu.DropDownItems.Add(mnuTinBao);
-        var mnuLapHoSoThiThe = new ToolStripMenuItem("Lập hồ sơ thi thể...", null, (s, e) =>
+            SetActiveNav(btn);
+            onClick();
+        };
+
+        _navButtons.Add(btn);
+        parent.Controls.Add(btn);
+        return btn;
+    }
+
+    private void SetActiveNav(Button active)
+    {
+        _activeNav = active;
+        foreach (var b in _navButtons)
         {
-            if (!PermissionUi.Check(this, ResourceBody, ActionCreate)) return;
-            using var f = new FrmLapHoSoThiThe();
-            f.ShowDialog(this);
-        })
-        { Visible = AccessControl.Can(ResourceBody, ActionCreate) };
-        mnuNghiepVu.DropDownItems.Add(mnuLapHoSoThiThe);
-        mnuNghiepVu.DropDownItems.Add(new ToolStripMenuItem("Hồ sơ người mất tích...")
-        { Visible = AccessControl.Can(ResourceMissingPerson, ActionView) });
-        mnuNghiepVu.DropDownItems.Add(new ToolStripMenuItem("Đối chiếu & Xác minh danh tính...")
-        { Visible = AccessControl.Can(ResourceMatching, ActionView) });
-        var mnuKetQuaAi = new ToolStripMenuItem("🤖 Phân tích AI & Hiển thị kết quả AI...", null, (s, e) =>
+            b.BackColor = b == active ? SidebarActive : SidebarBg;
+            b.ForeColor = b == active ? Color.White : ColorTranslator.FromHtml("#e2e8f0");
+        }
+    }
+
+    private void ClearContent()
+    {
+        if (_embeddedForm != null)
         {
-            if (!PermissionUi.Check(this, ResourceAiResult, ActionView)) return;
-            using var f = new FrmKetQuaAI();
-            f.ShowDialog(this);
-        })
-        { Visible = AccessControl.Can(ResourceAiResult, ActionView) };
-        mnuNghiepVu.DropDownItems.Add(mnuKetQuaAi);
-        mnuNghiepVu.DropDownItems.Add(new ToolStripMenuItem("Danh sách hồ sơ thi thể", null, (_, _) =>
+            pnlContent.Controls.Remove(_embeddedForm);
+            _embeddedForm.Close();
+            _embeddedForm.Dispose();
+            _embeddedForm = null;
+        }
+        foreach (Control c in pnlContent.Controls.Cast<Control>().ToList())
         {
-            if (!PermissionUi.Check(this, ResourceBody, ActionView)) return;
-            using var form = new FrmQuanLyThiThe();
-            form.ShowDialog(this);
-        }) { Visible = AccessControl.Can(ResourceBody, ActionView) });
-        mnuNghiepVu.DropDownItems.Add(new ToolStripSeparator());
-        var mnuKhoAnh = new ToolStripMenuItem("🖼️ Kho hình ảnh & Tệp đính kèm...", null, (s, e) =>
+            pnlContent.Controls.Remove(c);
+            c.Dispose();
+        }
+    }
+
+    private void EmbedForm(string title, Form form)
+    {
+        ClearContent();
+        lblPageTitle.Text = title;
+        _embeddedForm = form;
+        form.TopLevel = false;
+        form.FormBorderStyle = FormBorderStyle.None;
+        form.Dock = DockStyle.Fill;
+        pnlContent.Controls.Add(form);
+        form.Show();
+    }
+
+    // ─────────────────────── 1. TRANG CHỦ (TỔNG QUAN THEO QUYỀN) ───────────────────────
+
+    private void ShowTrangChu()
+    {
+        ClearContent();
+        var isCitizen = IsCitizenRole();
+        var isMorgue = string.Equals(AccessControl.RoleCode, RoleMorgue, StringComparison.OrdinalIgnoreCase);
+
+        lblPageTitle.Text = isCitizen ? "Cổng thông tin công dân" : "Tổng quan hệ thống";
+
+        var pnlCards = new TableLayoutPanel
         {
-            if (!PermissionUi.Check(this, ResourceFile, ActionView)) return;
-            using var f = new FrmQuanLyHinhAnh();
-            f.ShowDialog(this);
-        })
-        { Visible = AccessControl.Can(ResourceFile, ActionView) };
-        mnuNghiepVu.DropDownItems.Add(mnuKhoAnh);
+            Dock = DockStyle.Top,
+            Height = 116,
+            RowCount = 1,
+            BackColor = UITheme.Bg
+        };
 
-        var mnuViTriLuuTru = new ToolStripMenuItem("Vị trí lưu trữ & Ngăn lạnh...", null, (s, e) =>
+        // Phân tách rõ thống kê được phép xem theo từng vai trò
+        var lblCard1 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Navy };
+        var lblCard2 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Green };
+        var lblCard3 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Red };
+        var lblCard4 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = ColorTranslator.FromHtml("#7c3aed") };
+
+        if (isCitizen)
         {
-            if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
-            using var f = new FrmQuanLyViTriLuuTru();
-            f.ShowDialog(this);
-            _ = LoadStorageOverviewAsync();
-        })
-        { Visible = AccessControl.Can(ResourceStorage, ActionView) };
-        mnuNghiepVu.DropDownItems.Add(mnuViTriLuuTru);
-
-        var mnuTroGiup = new ToolStripMenuItem("ℹ TRỢ GIÚP");
-        mnuTroGiup.DropDownItems.Add(new ToolStripMenuItem("Thông tin phần mềm DVI Vietnam"));
-
-        menuStrip.Items.AddRange(new ToolStripItem[] { mnuHeThong, mnuQuanTri, mnuNghiepVu, mnuTroGiup });
-
-        // 3. Main Dashboard Body
-        var pnlMainBody = new Panel { Dock = DockStyle.Fill, Padding = new Padding(25), BackColor = UITheme.Bg };
-
-        // Thống kê tài khoản & vai trò - CHỈ HIỂN THỊ CHO QUẢN TRỊ VIÊN HỆ THỐNG (ADMIN)
-        // Cán bộ nghiệp vụ và Người dân không hiển thị mục quản trị tài khoản này
-        Panel? pnlCards = null;
-        if (laAdmin)
+            // Người dân chỉ được xem dữ liệu của chính mình (Scope = OWN), tuyệt đối không xem số liệu thi thể / điều tra nội bộ
+            pnlCards.ColumnCount = 3;
+            for (int i = 0; i < 3; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo đã gửi", lblCard1, "Số tin báo của bạn", UITheme.Blue), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("⏳ Đang chờ xử lý", lblCard2, "Tin báo mới / đang xác minh", UITheme.Green), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🔔 Thông báo mới", lblCard3, "Thông báo gửi tới bạn", ColorTranslator.FromHtml("#7c3aed")), 2, 0);
+        }
+        else if (isMorgue)
         {
-            pnlCards = new Panel { Dock = DockStyle.Top, Height = 110, BackColor = Color.Transparent };
-            int cardWidth = 260;
-            int gap = 20;
-
-
-        pnlCards.Controls.Add(CreateStatCard("TỔNG TÀI KHOẢN", lblTongUser, "Toàn hệ thống", UITheme.Navy, 0 * (cardWidth + gap)));
-        pnlCards.Controls.Add(CreateStatCard("ĐANG HOẠT ĐỘNG", lblUserHoatDong, "Được phép đăng nhập", UITheme.Green, 1 * (cardWidth + gap)));
-        pnlCards.Controls.Add(CreateStatCard("ĐANG BỊ KHÓA", lblUserKhoa, "Khóa tạm / vô hiệu hóa", UITheme.Red, 2 * (cardWidth + gap)));
-        pnlCards.Controls.Add(CreateStatCard("DANH MỤC VAI TRÒ", lblTongRole, "Cấu hình phân quyền", UITheme.Blue, 3 * (cardWidth + gap)));
-        pnlCards.Visible = laAdmin;   // thống kê tài khoản chỉ dành cho người có quyền ACCOUNT:VIEW
+            // Nhà xác chỉ xem dữ liệu lưu trữ và hồ sơ thi thể (PARTIAL)
+            pnlCards.ColumnCount = 3;
+            for (int i = 0; i < 3; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
+            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang lưu giữ", lblCard1, "Tại nhà xác / kho lạnh", UITheme.Navy), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🧊 Ngăn lạnh còn trống", lblCard2, "Sẵn sàng tiếp nhận", UITheme.Green), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🔍 Đang xác minh", lblCard3, "Chờ kết quả đối chiếu", ColorTranslator.FromHtml("#7c3aed")), 2, 0);
+        }
+        else
+        {
+            pnlCards.ColumnCount = 4;
+            for (int i = 0; i < 4; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo mới", lblCard1, "Chờ tiếp nhận / xử lý", UITheme.Blue), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Hồ sơ thi thể", lblCard2, "Tổng số trên hệ thống", UITheme.Green), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("👤 Người mất tích", lblCard3, "Hồ sơ đang theo dõi", UITheme.Red), 2, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🔍 Đang xác minh", lblCard4, "Hồ sơ thi thể đang xử lý", ColorTranslator.FromHtml("#7c3aed")), 3, 0);
         }
 
-        // Thống kê công suất kho lưu trữ - HIỂN THỊ CHO NHA_XAC, CONG_AN, CONG_AN_DUYET, ADMIN (STORAGE:VIEW)
-        Panel? pnlStorageKpi = null;
-        if (AccessControl.Can(ResourceStorage, ActionView))
+        // Khu vực dưới: Bảng bên trái + Thông báo mới bên phải
+        var tblBottom = new TableLayoutPanel
         {
-            pnlStorageKpi = new Panel
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Padding = new Padding(0, 14, 0, 0),
+            BackColor = UITheme.Bg
+        };
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64f));
+        tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36f));
+
+        var leftTitle = isCitizen ? "Tin báo của bạn gần đây" : "Hồ sơ thi thể cần xử lý";
+        var pnlLeftCard = CreateSectionCard(leftTitle);
+
+        // Nếu là người dân: thêm nút khai báo nhanh ngay trên góc phải thẻ
+        if (isCitizen && AccessControl.Can(ResourceIncident, ActionCreate))
+        {
+            var pnlQuick = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
+            var btnGuiNhanh = new Button
             {
-                Dock = DockStyle.Top,
-                Height = 128,
-                Padding = new Padding(0, 0, 0, 12),
-                BackColor = Color.Transparent
+                Text = "+ Gửi tin báo mới",
+                AutoSize = true,
+                MinimumSize = new Size(150, 34),
+                Padding = new Padding(12, 0, 12, 0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = UITheme.Navy,
+                ForeColor = Color.White,
+                Font = UITheme.FontBold(9f),
+                Cursor = Cursors.Hand
+            };
+            btnGuiNhanh.FlatAppearance.BorderSize = 0;
+            btnGuiNhanh.Click += (_, _) =>
+            {
+                using var f = new FrmTiepNhanTinBao();
+                if (f.ShowDialog(this) == DialogResult.OK) ShowTrangChu();
+            };
+            pnlQuick.Controls.Add(btnGuiNhanh);
+            pnlLeftCard.Controls.Add(pnlQuick);
+        }
+
+        var dgvHoSo = CreateCleanGrid();
+        if (isCitizen)
+        {
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "STT", HeaderText = "STT", FillWeight = 32 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ma", HeaderText = "Mã tin", FillWeight = 70 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "TieuDe", HeaderText = "Nội dung / Địa điểm", FillWeight = 175 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = "Thời gian gửi", FillWeight = 95 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "TrangThai", HeaderText = "Trạng thái", FillWeight = 85 });
+        }
+        else
+        {
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "STT", HeaderText = "STT", FillWeight = 32 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "Loai", HeaderText = "Loại hồ sơ", FillWeight = 75 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "Ma", HeaderText = "Mã hồ sơ", FillWeight = 75 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = "Thời gian phát hiện", FillWeight = 105 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "TrangThai", HeaderText = "Trạng thái", FillWeight = 95 });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "MaRaw", Visible = false });
+            dgvHoSo.Columns.Add(new DataGridViewTextBoxColumn { Name = "StatusCode", Visible = false });
+
+            dgvHoSo.CellFormatting += (_, e) =>
+            {
+                if (e.RowIndex < 0 || dgvHoSo.Columns[e.ColumnIndex].Name != "TrangThai") return;
+                var code = dgvHoSo.Rows[e.RowIndex].Cells["StatusCode"].Value?.ToString();
+                if (!string.IsNullOrEmpty(code) && Body.IsValidStatus(code))
+                {
+                    e.CellStyle!.BackColor = ColorTranslator.FromHtml(Body.GetStatusColorHex(code));
+                    e.CellStyle.ForeColor = ColorTranslator.FromHtml(Body.GetStatusTextColorHex(code));
+                    e.CellStyle.Font = UITheme.FontBold(8.5f);
+                }
             };
 
+            dgvHoSo.CellDoubleClick += (_, e) =>
+            {
+                if (e.RowIndex < 0) return;
+                if (dgvHoSo.Rows[e.RowIndex].Cells["MaRaw"].Value is long id &&
+                    AccessControl.Can(ResourceBody, ActionView))
+                {
+                    using var f = new FrmChiTietThiThe(id);
+                    if (f.ShowDialog(this) == DialogResult.OK) ShowTrangChu();
+                }
+            };
+        }
+
+        pnlLeftCard.Controls.Add(dgvHoSo);
+        dgvHoSo.BringToFront();
+
+        // Thông báo mới (tự co giãn theo chiều rộng, không thanh cuộn ngang)
+        var pnlRightCard = CreateSectionCard("Thông báo mới");
+        var flowThongBao = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = Color.White,
+            Padding = new Padding(2, 4, 2, 4)
+        };
+        flowThongBao.Resize += (_, _) =>
+        {
+            var targetW = Math.Max(220, flowThongBao.ClientSize.Width - 18);
+            foreach (Control c in flowThongBao.Controls)
+                c.Width = targetW;
+        };
+        pnlRightCard.Controls.Add(flowThongBao);
+        flowThongBao.BringToFront();
+
+        tblBottom.Controls.Add(pnlLeftCard, 0, 0);
+        tblBottom.Controls.Add(pnlRightCard, 1, 0);
+
+        pnlContent.Controls.Add(tblBottom);
+
+        // Tổng quan công suất kho lưu trữ (Task 7.3) - hiển thị cho vai trò có quyền STORAGE:VIEW (không áp dụng cho người dân)
+        var showStorageKpi = !isCitizen && AccessControl.Can(ResourceStorage, ActionView);
+        if (showStorageKpi)
+        {
+            var pnlStorageKpi = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 140,
+                Padding = new Padding(0, 14, 0, 0),
+                BackColor = Color.Transparent
+            };
             var lblStorageSection = new Label
             {
                 Text = "TỔNG QUAN CÔNG SUẤT KHO LƯU TRỮ NHÀ XÁC (THỜI GIAN THỰC)",
@@ -261,248 +468,16 @@ public class FrmDashboard : Form
                 Font = UITheme.FontBold(8.5f),
                 ForeColor = UITheme.Navy
             };
-
             pnlStorageKpi.Controls.Add(_storageKpiStrip);
             pnlStorageKpi.Controls.Add(lblStorageSection);
+            pnlContent.Controls.Add(pnlStorageKpi);
         }
 
-        // Action Center Panel
-        var pnlActionCenter = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = Color.White,
-            Margin = new Padding(0, 20, 0, 0)
-        };
-        pnlActionCenter.Paint += (s, e) =>
-        {
-            using var pen = new Pen(UITheme.Line);
-            e.Graphics.DrawRectangle(pen, 0, 0, pnlActionCenter.Width - 1, pnlActionCenter.Height - 1);
-        };
+        pnlContent.Controls.Add(pnlCards);
 
-        var lblActionTitle = new Label
-        {
-            Text = "TRUNG TÂM ĐIỀU HÀNH & TRUY CẬP NHANH CHỨC NĂNG",
-            Font = UITheme.FontBold(10.5f),
-            ForeColor = UITheme.Navy,
-            Location = new Point(25, 20),
-            AutoSize = true
-        };
+        if (showStorageKpi) _ = LoadStorageOverviewAsync();
 
-        var pnlButtons = new FlowLayoutPanel
-        {
-            Location = new Point(25, 60),
-            Size = new Size(1100, 420),
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            AutoScroll = true
-        };
-
-        if (laAdmin)
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("Quản lý tài khoản & Phân quyền", UITheme.Navy, () =>
-            {
-                if (!PermissionUi.Check(this, ResourceAccount, ActionView)) return;
-                using var f = new FrmQuanLyNguoiDung();
-                f.ShowDialog(this);
-                LoadThongKe();
-            }));
-        }
-
-        if (AccessControl.Can(ResourceFile, ActionView))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("Quản lý kho hình ảnh & tệp đính kèm", ColorTranslator.FromHtml("#6c5ce7"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceFile, ActionView)) return;
-                using var f = new FrmQuanLyHinhAnh();
-                f.ShowDialog(this);
-            }));
-        }
-
-        if (AccessControl.Can(ResourceAiResult, ActionView))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("Phân tích AI & Hiển thị kết quả AI", ColorTranslator.FromHtml("#0f2a4a"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceAiResult, ActionView)) return;
-                using var f = new FrmKetQuaAI();
-                f.ShowDialog(this);
-            }));
-        }
-
-        if (AccessControl.Can(ResourceStorage, ActionView))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("Quản lý vị trí lưu trữ & kho lạnh", ColorTranslator.FromHtml("#16a085"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
-                using var f = new FrmQuanLyViTriLuuTru();
-                f.ShowDialog(this);
-                _ = LoadStorageOverviewAsync();
-            }));
-        }
-
-        pnlButtons.Controls.Add(CreateQuickActionButton("Thay đổi mật khẩu cá nhân", UITheme.Blue, () =>
-        {
-            using var f = new FrmDoiMatKhau();   // tự phục vụ: mọi vai trò đều được đổi mật khẩu của chính mình
-            f.ShowDialog(this);
-        }));
-
-        if (AccessControl.Can(ResourceBody, ActionCreate))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("📁 Lập hồ sơ thi thể (Body)", ColorTranslator.FromHtml("#34495e"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceBody, ActionCreate)) return;
-                using var f = new FrmLapHoSoThiThe();
-                f.ShowDialog(this);
-                _ = LoadStorageOverviewAsync();
-            }));
-        }
-
-        if (AccessControl.Can(ResourceBody, ActionView))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("📋 Danh sách hồ sơ thi thể", ColorTranslator.FromHtml("#2c3e50"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceBody, ActionView)) return;
-                using var f = new FrmQuanLyThiThe();
-                f.ShowDialog(this);
-                _ = LoadStorageOverviewAsync();
-            }));
-        }
-
-        if (AccessControl.Can(ResourceIncident, ActionCreate))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton(isCitizen ? "📝 Khai báo tin báo sự việc / mất tích" : "📝 Tiếp nhận tin báo sự việc", ColorTranslator.FromHtml("#0984e3"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceIncident, ActionCreate)) return;
-                using var f = new FrmTiepNhanTinBao();
-                f.ShowDialog(this);
-            }));
-        }
-
-        if (!isCitizen && AccessControl.Can(ResourceMatching, ActionView))
-        {
-            pnlButtons.Controls.Add(CreateQuickActionButton("Đối chiếu danh tính (AI Matching)", ColorTranslator.FromHtml("#27ae60"), () =>
-            {
-                if (!PermissionUi.Check(this, ResourceMatching, ActionView)) return;
-                MessageBox.Show("Chức năng Đối chiếu danh tính AI đang sẵn sàng kết nối.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }));
-        }
-
-        pnlActionCenter.Controls.Add(lblActionTitle);
-        pnlActionCenter.Controls.Add(pnlButtons);
-
-        pnlMainBody.Controls.Add(pnlActionCenter);
-        if (pnlStorageKpi != null)
-        {
-            pnlMainBody.Controls.Add(pnlStorageKpi);
-        }
-        if (pnlCards != null)
-        {
-            pnlMainBody.Controls.Add(pnlCards);
-        }
-
-        // Add All
-        Controls.Add(pnlMainBody);
-        Controls.Add(menuStrip);
-        Controls.Add(pnlTopNav);
-    }
-
-    private Panel CreateStatCard(string title, Label lblValue, string sub, Color accentColor, int left)
-    {
-        var pnl = new Panel
-        {
-            Location = new Point(left, 0),
-            Size = new Size(260, 95),
-            BackColor = Color.White
-        };
-        pnl.Paint += (s, e) =>
-        {
-            using var pen = new Pen(UITheme.Line);
-            e.Graphics.DrawRectangle(pen, 0, 0, pnl.Width - 1, pnl.Height - 1);
-            using var brush = new SolidBrush(accentColor);
-            e.Graphics.FillRectangle(brush, 0, 0, 5, pnl.Height);
-        };
-
-        var lblT = new Label
-        {
-            Text = title,
-            Font = UITheme.FontBold(8),
-            ForeColor = UITheme.Muted,
-            Location = new Point(16, 12),
-            AutoSize = true
-        };
-        lblValue.Location = new Point(14, 32);
-        lblValue.Text = "...";
-
-        var lblS = new Label
-        {
-            Text = sub,
-            Font = UITheme.FontRegular(7.5f),
-            ForeColor = Color.Gray,
-            Location = new Point(16, 68),
-            AutoSize = true
-        };
-
-        pnl.Controls.AddRange(new Control[] { lblT, lblValue, lblS });
-        return pnl;
-    }
-
-    private Button CreateQuickActionButton(string title, Color btnColor, Action onClick)
-    {
-        var btn = new Button
-        {
-            Size = new Size(270, 52),
-            Margin = new Padding(0, 0, 16, 16),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = UITheme.Soft,
-            Cursor = Cursors.Hand,
-            Text = title,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Font = UITheme.FontBold(9f),
-            ForeColor = btnColor,
-            Padding = new Padding(12, 0, 12, 0)
-        };
-        btn.FlatAppearance.BorderColor = UITheme.Line;
-        btn.Click += (s, e) => onClick();
-
-        btn.MouseEnter += (s, e) =>
-        {
-            btn.BackColor = ColorTranslator.FromHtml("#e8f0fe");
-            btn.FlatAppearance.BorderColor = UITheme.Blue;
-        };
-        btn.MouseLeave += (s, e) =>
-        {
-            btn.BackColor = UITheme.Soft;
-            btn.FlatAppearance.BorderColor = UITheme.Line;
-        };
-
-        return btn;
-    }
-
-    private void LoadThongKe()
-    {
-        if (!AccessControl.Can(ResourceAccount, ActionView))
-        {
-            lblTongUser.Text = lblUserHoatDong.Text = lblUserKhoa.Text = lblTongRole.Text = "-";
-            return;
-        }
-
-        try
-        {
-            using var db = Program.NewDb();
-            var total = db.Users.Count();
-            var active = db.Users.Count(x => x.TrangThai == "HoatDong");
-            var locked = db.Users.Count(x => x.TrangThai != "HoatDong");
-            var roles = db.Roles.Count();
-
-            lblTongUser.Text = total.ToString();
-            lblUserHoatDong.Text = active.ToString();
-            lblUserKhoa.Text = locked.ToString();
-            lblTongRole.Text = roles.ToString();
-        }
-        catch (Exception ex)
-        {
-            lblTongUser.Text = "!";
-            Console.WriteLine(ex.Message);
-        }
+        _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, dgvHoSo, flowThongBao);
     }
 
     private async Task LoadStorageOverviewAsync()
@@ -513,45 +488,542 @@ public class FrmDashboard : Form
         try
         {
             var summary = await _mortuaryService.GetOverviewAsync();
-            _storageKpiStrip.Bind(summary);
+            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.Bind(summary);
         }
         catch
         {
-            _storageKpiStrip.SetError();
+            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.SetError();
+        }
+    }
+    private async Task LoadOverviewDataAsync(
+        bool isCitizen, bool isMorgue,
+        Label lblCard1, Label lblCard2, Label lblCard3, Label lblCard4,
+        DataGridView dgvHoSo, FlowLayoutPanel flowThongBao)
+    {
+        try
+        {
+            using var db = Program.NewDb();
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            var uid = AccessControl.UserId ?? 0;
+
+            if (isCitizen)
+            {
+                // Chỉ đếm tin báo và thông báo CỦA CHÍNH NGƯỜI DÂN
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT
+                        (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid) AS TongCuaToi,
+                        (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid AND TrangThai IN (N'MoiTiepNhan', N'DangXacMinh')) AS ChoXuLy,
+                        (SELECT COUNT(*) FROM dbo.ThongBao WHERE MaTaiKhoan = @uid AND TrangThaiDoc = 0) AS ThongBaoChuaDoc
+                    """;
+                AddParam(cmd, "@uid", uid);
+                using var r = await cmd.ExecuteReaderAsync();
+                if (await r.ReadAsync() && !IsDisposed)
+                {
+                    lblCard1.Text = r.GetInt32(0).ToString();
+                    lblCard2.Text = r.GetInt32(1).ToString();
+                    lblCard3.Text = r.GetInt32(2).ToString();
+                }
+
+                using var cmdMyIncidents = conn.CreateCommand();
+                cmdMyIncidents.CommandText = """
+                    SELECT TOP 10 MaTin, TieuDe, NgayTiepNhan, TrangThai
+                    FROM dbo.TinBao
+                    WHERE MaTaiKhoanTiepNhan = @uid
+                    ORDER BY MaTinBao DESC
+                    """;
+                AddParam(cmdMyIncidents, "@uid", uid);
+                using var ri = await cmdMyIncidents.ExecuteReaderAsync();
+                int stt = 1;
+                while (await ri.ReadAsync() && !IsDisposed)
+                {
+                    dgvHoSo.Rows.Add(
+                        stt++,
+                        ri.GetString(0),
+                        ri.GetString(1),
+                        ri.GetDateTime(2).ToString("dd/MM/yyyy HH:mm"),
+                        ri.GetString(3));
+                }
+            }
+            else if (isMorgue)
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT
+                        (SELECT COUNT(*) FROM dbo.HoSoThiThe WHERE TrangThai IN (N'DangLuuGiu', N'TiepTucLuuGiu')) AS DangLuuGiu,
+                        (SELECT COUNT(*) FROM dbo.v_TinhTrangViTri WHERE ConTrong > 0) AS NganTrong,
+                        (SELECT COUNT(*) FROM dbo.HoSoThiThe WHERE TrangThai = N'DangXacMinh') AS DangXacMinh
+                    """;
+                using var r = await cmd.ExecuteReaderAsync();
+                if (await r.ReadAsync() && !IsDisposed)
+                {
+                    lblCard1.Text = r.GetInt32(0).ToString();
+                    lblCard2.Text = r.GetInt32(1).ToString();
+                    lblCard3.Text = r.GetInt32(2).ToString();
+                }
+            }
+            else
+            {
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT
+                        (SELECT COUNT(*) FROM dbo.TinBao WHERE TrangThai = N'MoiTiepNhan') AS TinBaoMoi,
+                        (SELECT COUNT(*) FROM dbo.HoSoThiThe) AS TongThiThe,
+                        (SELECT COUNT(*) FROM dbo.HoSoNguoiMatTich) AS TongMatTich,
+                        (SELECT COUNT(*) FROM dbo.HoSoThiThe WHERE TrangThai = N'DangXacMinh') AS DangXacMinh
+                    """;
+                using var r = await cmd.ExecuteReaderAsync();
+                if (await r.ReadAsync() && !IsDisposed)
+                {
+                    lblCard1.Text = r.GetInt32(0).ToString();
+                    lblCard2.Text = r.GetInt32(1).ToString();
+                    lblCard3.Text = r.GetInt32(2).ToString();
+                    lblCard4.Text = r.GetInt32(3).ToString();
+                }
+            }
+
+            if (!isCitizen && AccessControl.Can(ResourceBody, ActionView))
+            {
+                using var cmdBodies = conn.CreateCommand();
+                cmdBodies.CommandText = """
+                    SELECT TOP 10 MaHoSoThiThe, ThoiGianPhatHien, TrangThai
+                    FROM dbo.HoSoThiThe
+                    WHERE TrangThai NOT IN (N'DongHoSo')
+                    ORDER BY MaHoSoThiThe DESC
+                    """;
+                using var rb = await cmdBodies.ExecuteReaderAsync();
+                int stt = 1;
+                while (await rb.ReadAsync() && !IsDisposed)
+                {
+                    var id = rb.GetInt64(0);
+                    var time = rb.GetDateTime(1);
+                    var st = rb.GetString(2);
+                    dgvHoSo.Rows.Add(stt++, "Thi thể", $"TT-{id:D6}", time.ToString("dd/MM/yyyy HH:mm"), Body.GetStatusLabel(st), id, st);
+                }
+            }
+
+            using (var cmdTb = conn.CreateCommand())
+            {
+                cmdTb.CommandText = "SELECT TOP 8 NoiDung, ThoiGian FROM dbo.ThongBao WHERE MaTaiKhoan = @uid ORDER BY ThoiGian DESC";
+                AddParam(cmdTb, "@uid", uid);
+
+                using var rt = await cmdTb.ExecuteReaderAsync();
+                int count = 0;
+                while (await rt.ReadAsync() && !IsDisposed)
+                {
+                    count++;
+                    AddNotificationItem(flowThongBao, rt.GetString(0), rt.GetDateTime(1).ToString("dd/MM/yyyy HH:mm"));
+                }
+                if (count == 0 && !IsDisposed)
+                {
+                    AddNotificationItem(flowThongBao, "Chưa có thông báo mới.", DateTime.Now.ToString("HH:mm"));
+                }
+            }
+        }
+        catch
+        {
+            if (!IsDisposed)
+                AddNotificationItem(flowThongBao, "Không kết nối được cơ sở dữ liệu để tải thống kê trực tiếp.", DateTime.Now.ToString("HH:mm"));
         }
     }
 
-    private void DrawLogo(object? sender, PaintEventArgs e)
+    private static void AddNotificationItem(FlowLayoutPanel parent, string content, string time)
+    {
+        var itemWidth = Math.Max(240, parent.ClientSize.Width - 18);
+        var item = new Panel
+        {
+            Width = itemWidth,
+            AutoSize = true,
+            MinimumSize = new Size(240, 56),
+            Padding = new Padding(10, 8, 10, 8),
+            Margin = new Padding(0, 0, 0, 8),
+            BackColor = UITheme.Soft
+        };
+        item.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Line);
+            e.Graphics.DrawRectangle(pen, 0, 0, item.Width - 1, item.Height - 1);
+        };
+
+        var lblTime = new Label
+        {
+            Text = "🕒 " + time,
+            Font = UITheme.FontRegular(7.8f),
+            ForeColor = UITheme.Muted,
+            Dock = DockStyle.Bottom,
+            Height = 18,
+            TextAlign = ContentAlignment.MiddleRight
+        };
+        var lblText = new Label
+        {
+            Text = "• " + content,
+            Font = UITheme.FontRegular(8.75f),
+            ForeColor = UITheme.DarkText,
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            MaximumSize = new Size(itemWidth - 22, 0)
+        };
+        item.Resize += (_, _) => lblText.MaximumSize = new Size(Math.Max(180, item.Width - 22), 0);
+
+        item.Controls.Add(lblText);
+        item.Controls.Add(lblTime);
+        parent.Controls.Add(item);
+    }
+
+    // ─────────────────────── 2. QUẢN LÝ TIN BÁO (THEO SCOPE ALL / OWN) ───────────────────────
+
+    private void ShowQuanLyTinBao()
+    {
+        if (!PermissionUi.Check(this, ResourceIncident, ActionView) && !AccessControl.Can(ResourceIncident, ActionCreate))
+            return;
+
+        var isOwnOnly = AccessControl.ScopeOf(ResourceIncident, ActionView) == ScopeOwn;
+        ClearContent();
+        lblPageTitle.Text = isOwnOnly ? "Tin báo của tôi" : "Quản lý tin báo";
+
+        var card = CreateSectionCard(isOwnOnly ? "Danh sách tin báo bạn đã gửi (Scope: OWN)" : "Danh sách tin báo sự việc");
+
+        var pnlTop = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
+        var btnThem = new Button
+        {
+            Text = "+ Thêm tin báo",
+            AutoSize = true,
+            MinimumSize = new Size(140, 34),
+            Padding = new Padding(12, 0, 12, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(9f),
+            Cursor = Cursors.Hand,
+            Visible = AccessControl.Can(ResourceIncident, ActionCreate)
+        };
+        btnThem.FlatAppearance.BorderSize = 0;
+
+        var btnSuaChuaCapNhat = new Button
+        {
+            Text = "Xử lý / Duyệt tin báo",
+            AutoSize = true,
+            MinimumSize = new Size(160, 34),
+            Padding = new Padding(10, 0, 10, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Soft,
+            ForeColor = UITheme.Muted,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 8, 0),
+            Visible = AccessControl.Can(ResourceIncident, ActionConfirm)
+        };
+        btnSuaChuaCapNhat.Click += (_, _) =>
+            MessageBox.Show(this, "Chức năng chưa được cập nhật.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        pnlTop.Controls.Add(btnThem);
+        pnlTop.Controls.Add(btnSuaChuaCapNhat);
+
+        var dgv = CreateCleanGrid();
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "MaTin", HeaderText = "Mã tin báo", FillWeight = 75 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "HoTen", HeaderText = "Người báo", FillWeight = 110 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TieuDe", HeaderText = "Tiêu đề / Loại sự việc", FillWeight = 170 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "DiaDiem", HeaderText = "Địa điểm", FillWeight = 150 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = "Thời gian xảy ra", FillWeight = 95 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TrangThai", HeaderText = "Trạng thái", FillWeight = 85 });
+
+        btnThem.Click += async (_, _) =>
+        {
+            if (!PermissionUi.Check(this, ResourceIncident, ActionCreate)) return;
+            using var f = new FrmTiepNhanTinBao();
+            if (f.ShowDialog(this) == DialogResult.OK)
+                await LoadTinBaoAsync(dgv, isOwnOnly);
+        };
+
+        card.Controls.Add(dgv);
+        card.Controls.Add(pnlTop);
+        dgv.BringToFront();
+        pnlContent.Controls.Add(card);
+
+        _ = LoadTinBaoAsync(dgv, isOwnOnly);
+    }
+
+    private async Task LoadTinBaoAsync(DataGridView dgv, bool ownOnly)
+    {
+        try
+        {
+            using var db = Program.NewDb();
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            if (ownOnly)
+            {
+                cmd.CommandText = """
+                    SELECT TOP 50 MaTin, ISNULL(HoTenNguoiBao, N'Ẩn danh'), TieuDe, DiaDiem, ThoiGianXayRa, TrangThai
+                    FROM dbo.TinBao
+                    WHERE MaTaiKhoanTiepNhan = @uid
+                    ORDER BY MaTinBao DESC
+                    """;
+                AddParam(cmd, "@uid", AccessControl.UserId ?? 0);
+            }
+            else
+            {
+                cmd.CommandText = """
+                    SELECT TOP 50 MaTin, ISNULL(HoTenNguoiBao, N'Ẩn danh'), TieuDe, DiaDiem, ThoiGianXayRa, TrangThai
+                    FROM dbo.TinBao
+                    ORDER BY MaTinBao DESC
+                    """;
+            }
+
+            using var r = await cmd.ExecuteReaderAsync();
+            dgv.Rows.Clear();
+            while (await r.ReadAsync() && !IsDisposed)
+            {
+                dgv.Rows.Add(
+                    r.GetString(0),
+                    r.GetString(1),
+                    r.GetString(2),
+                    r.GetString(3),
+                    r.GetDateTime(4).ToString("dd/MM/yyyy HH:mm"),
+                    r.GetString(5));
+            }
+        }
+        catch { /* bỏ qua nếu offline */ }
+    }
+
+    // ─────────────────────── 3. CÁC MODULE ĐÃ HOÀN THIỆN ───────────────────────
+
+    private void ShowQuanLyThiThe()
+    {
+        if (!PermissionUi.Check(this, ResourceBody, ActionView)) return;
+        EmbedForm("Quản lý hồ sơ thi thể", new FrmQuanLyThiThe());
+    }
+
+    private void ShowViTriLuuTru()
+    {
+        if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
+        EmbedForm("Quản lý vị trí lưu trữ", new FrmQuanLyViTriLuuTru());
+    }
+
+    private void ShowKhoHinhAnh()
+    {
+        if (!PermissionUi.Check(this, ResourceFile, ActionView)) return;
+        EmbedForm("Kho hình ảnh & Tệp đính kèm", new FrmQuanLyHinhAnh());
+    }
+
+    private void ShowQuanTriHeThong()
+    {
+        if (!PermissionUi.Check(this, ResourceAccount, ActionView)) return;
+        EmbedForm("Quản trị tài khoản & Phân quyền", new FrmQuanTriHeThongWrapper());
+    }
+
+    // ─────────────────────── 4. ĐỐI CHIẾU - XÁC MINH (AI) ───────────────────────
+
+    private void ShowDoiChieuXacMinh()
+    {
+        ClearContent();
+        lblPageTitle.Text = "Đối chiếu - Xác minh danh tính";
+
+        var pnlSplit = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = UITheme.Bg
+        };
+        pnlSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        pnlSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+
+        var cardAi = CreateSectionCard("🤖 Phân tích ảnh hiện trường & Kết quả AI (Đã triển khai)");
+        var lblAiDesc = new Label
+        {
+            Text = "Nhận diện đối tượng (YOLO), trích xuất văn bản/biển số (OCR) và gợi ý địa điểm từ hình ảnh.",
+            Font = UITheme.FontRegular(9.5f),
+            ForeColor = UITheme.DarkText,
+            Location = new Point(20, 56),
+            Size = new Size(440, 52)
+        };
+        var btnMoAi = new Button
+        {
+            Text = "🤖  MỞ PHÂN TÍCH & KẾT QUẢ AI",
+            AutoSize = true,
+            MinimumSize = new Size(250, 42),
+            Padding = new Padding(14, 0, 14, 0),
+            Location = new Point(20, 120),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            Cursor = Cursors.Hand,
+            Enabled = AccessControl.Can(ResourceAiResult, ActionView)
+        };
+        btnMoAi.FlatAppearance.BorderSize = 0;
+        btnMoAi.Click += (_, _) =>
+        {
+            if (!PermissionUi.Check(this, ResourceAiResult, ActionView)) return;
+            using var f = new FrmKetQuaAI();
+            f.ShowDialog(this);
+        };
+        cardAi.Controls.AddRange(new Control[] { lblAiDesc, btnMoAi });
+
+        var cardMatch = CreateSectionCard("🔍 Đối chiếu ghép cặp & Phê duyệt xác minh");
+        var lblPending = new Label
+        {
+            Text = "Chức năng chưa được cập nhật",
+            Font = UITheme.FontHeading(13f),
+            ForeColor = UITheme.Muted,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Dock = DockStyle.Fill
+        };
+        cardMatch.Controls.Add(lblPending);
+        lblPending.BringToFront();
+
+        pnlSplit.Controls.Add(cardAi, 0, 0);
+        pnlSplit.Controls.Add(cardMatch, 1, 0);
+        pnlContent.Controls.Add(pnlSplit);
+    }
+
+    // ─────────────────────── 5. MÀN HÌNH CHƯA CẬP NHẬT ───────────────────────
+
+    private void ShowChuaCapNhat(string title, string description)
+    {
+        ClearContent();
+        lblPageTitle.Text = title;
+
+        var card = CreateSectionCard(title);
+        var pnlCenter = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+
+        var lblBadge = new Label
+        {
+            Text = "⏳  Chức năng chưa được cập nhật",
+            Font = UITheme.FontHeading(15f),
+            ForeColor = UITheme.Navy,
+            AutoSize = false,
+            Size = new Size(540, 48),
+            TextAlign = ContentAlignment.MiddleCenter,
+            BackColor = UITheme.Soft,
+            Location = new Point(220, 180)
+        };
+        var lblDesc = new Label
+        {
+            Text = description,
+            Font = UITheme.FontRegular(10f),
+            ForeColor = UITheme.Muted,
+            AutoSize = false,
+            Size = new Size(540, 40),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Location = new Point(220, 238)
+        };
+
+        pnlCenter.Resize += (_, _) =>
+        {
+            lblBadge.Left = Math.Max(20, (pnlCenter.ClientSize.Width - lblBadge.Width) / 2);
+            lblBadge.Top = Math.Max(40, (pnlCenter.ClientSize.Height - 100) / 2);
+            lblDesc.Left = lblBadge.Left;
+            lblDesc.Top = lblBadge.Bottom + 12;
+        };
+
+        pnlCenter.Controls.AddRange(new Control[] { lblBadge, lblDesc });
+        card.Controls.Add(pnlCenter);
+        pnlCenter.BringToFront();
+        pnlContent.Controls.Add(card);
+    }
+
+    // ─────────────────────── TIỆN ÍCH UI ───────────────────────
+
+    private static DataGridView CreateCleanGrid()
+    {
+        var g = new DataGridView
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AutoGenerateColumns = false,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            RowHeadersVisible = false,
+            BackgroundColor = Color.White,
+            BorderStyle = BorderStyle.None,
+            GridColor = UITheme.Line,
+            CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
+            EnableHeadersVisualStyles = false
+        };
+        g.ColumnHeadersDefaultCellStyle.BackColor = UITheme.Soft;
+        g.ColumnHeadersDefaultCellStyle.ForeColor = UITheme.Navy;
+        g.ColumnHeadersDefaultCellStyle.Font = UITheme.FontBold(9f);
+        g.ColumnHeadersHeight = 36;
+        g.RowTemplate.Height = 34;
+        g.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#fafbfd");
+        g.DefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#dbeafe");
+        g.DefaultCellStyle.SelectionForeColor = UITheme.Navy;
+        return g;
+    }
+
+    private static Panel CreateOverviewCard(string title, Label lblValue, string sub, Color accent)
+    {
+        var card = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 12, 0), BackColor = Color.White };
+        card.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Line);
+            e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+            using var brush = new SolidBrush(accent);
+            e.Graphics.FillRectangle(brush, 0, 0, 5, card.Height);
+        };
+        card.Controls.Add(new Label { Text = title, Font = UITheme.FontBold(9f), ForeColor = UITheme.Muted, Location = new Point(16, 12), AutoSize = true });
+        lblValue.Location = new Point(16, 38);
+        card.Controls.Add(lblValue);
+        card.Controls.Add(new Label { Text = sub, Font = UITheme.FontRegular(8f), ForeColor = UITheme.Muted, Location = new Point(16, 80), AutoSize = true });
+        return card;
+    }
+
+    private static Panel CreateSectionCard(string title)
+    {
+        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(16), Margin = new Padding(0, 0, 12, 0) };
+        card.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Line);
+            e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+        };
+        var lbl = new Label
+        {
+            Text = title,
+            UseMnemonic = false,
+            Dock = DockStyle.Top,
+            Height = 34,
+            Font = UITheme.FontBold(10.5f),
+            ForeColor = UITheme.Navy
+        };
+        card.Controls.Add(lbl);
+        return card;
+    }
+
+    private static void AddParam(System.Data.Common.DbCommand cmd, string name, object value)
+    {
+        var p = cmd.CreateParameter();
+        p.ParameterName = name;
+        p.Value = value;
+        cmd.Parameters.Add(p);
+    }
+
+    private static void DrawLogo(object? sender, PaintEventArgs e)
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.ScaleTransform(50f / 64, 50f / 64);
+        g.ScaleTransform(38f / 64f, 38f / 64f);
 
-        using var navy = new SolidBrush(UITheme.Navy);
+        using var red = new SolidBrush(UITheme.Red);
         using var gold = new SolidBrush(UITheme.Gold);
-        using var whitePen = new Pen(Color.White, 1.6f);
+        using var goldPen = new Pen(UITheme.Gold, 2.2f);
 
-        g.FillPolygon(navy, Pts("32,9 51,16 51,30 46,42 32,53 18,42 13,30 13,16"));
-        g.DrawPolygon(whitePen, Pts("32,15 45,20 45,30 41,39 32,47 23,39 19,30 19,20"));
-        g.FillPolygon(gold, Star());
+        g.FillEllipse(red, 8, 8, 48, 48);
+        g.DrawEllipse(goldPen, 8, 8, 48, 48);
+
+        var star = Enumerable.Range(0, 10).Select(i =>
+        {
+            double a = -Math.PI / 2 + i * Math.PI / 5;
+            double r = i % 2 == 0 ? 15 : 6;
+            return new PointF((float)(32 + r * Math.Cos(a)), (float)(32 + r * Math.Sin(a)));
+        }).ToArray();
+        g.FillPolygon(gold, star);
     }
 
-    static PointF[] Pts(string s) => s.Split(' ')
-        .Select(p => p.Split(','))
-        .Select(a => new PointF(float.Parse(a[0]), float.Parse(a[1])))
-        .ToArray();
-
-    static PointF[] Star() => Enumerable.Range(0, 10).Select(i =>
-    {
-        double a = -Math.PI / 2 + i * Math.PI / 5;
-        double r = i % 2 == 0 ? 9 : 3.8;
-        return new PointF((float)(32 + r * Math.Cos(a)), (float)(31 + r * Math.Sin(a)));
-    }).ToArray();
-
-    private class CustomColorTable : ProfessionalColorTable
-    {
-        public override Color MenuItemSelected => ColorTranslator.FromHtml("#e8f0fe");
-        public override Color MenuItemBorder => Color.Transparent;
-        public override Color MenuBorder => UITheme.Line;
-    }
+    private sealed class FrmQuanTriHeThongWrapper : FrmQuanLyNguoiDung { }
 }

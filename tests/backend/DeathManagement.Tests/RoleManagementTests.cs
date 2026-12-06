@@ -2,6 +2,7 @@ using DeathManagement.API.Common;
 using DeathManagement.API.DTOs.Role;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories.Interfaces;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 
 namespace DeathManagement.Tests;
@@ -163,6 +164,7 @@ public class MockRoleRepository : IRoleRepository
 /// <summary>
 /// Bộ kiểm thử đơn vị cho Phân hệ 4.5: Quản lý Role & RBAC Permissions.
 /// </summary>
+[Collection("Authenticated services")]
 public class RoleManagementTests
 {
     private readonly MockRoleRepository _repo;
@@ -170,7 +172,7 @@ public class RoleManagementTests
 
     public RoleManagementTests()
     {
-        TestAdminPrincipal.Apply();
+        TestAuthorization.SetAdmin();
         _repo = new MockRoleRepository();
         _service = new RoleService(_repo);
     }

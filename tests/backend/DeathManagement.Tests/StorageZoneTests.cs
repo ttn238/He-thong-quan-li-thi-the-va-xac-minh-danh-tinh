@@ -138,6 +138,103 @@ public class StorageZoneTests
             return Task.FromResult(zone);
         }
 
+        public Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null)
+        {
+            var cleanKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+            var cleanTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+
+            var list = Locations
+                .Where(x => (cleanKhu == null || x.Khu == cleanKhu) && (cleanTu == null || x.Tu == cleanTu))
+                .Select(x =>
+                {
+                    var dangChua = Occupancy.TryGetValue(x.MaViTri, out var occ) ? occ : 0;
+                    var conTrong = Math.Max(0, x.SucChua - dangChua);
+                    return new StorageLocationAvailabilityDto
+                    {
+                        MaViTri = x.MaViTri,
+                        Khu = x.Khu,
+                        Tu = x.Tu,
+                        Ngan = x.Ngan,
+                        SucChua = x.SucChua,
+                        DangChua = dangChua,
+                        ConTrong = conTrong,
+                        TrangThaiViTri = conTrong > 0 ? "Trong" : "DangLuuGiu"
+                    };
+                })
+                .Where(x => x.ConTrong > 0)
+                .OrderBy(x => x.Khu)
+                .ThenBy(x => x.Tu)
+                .ThenBy(x => x.Ngan)
+                .ToList();
+
+            return Task.FromResult(list);
+        }
+
+        public Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri)
+        {
+            var loc = Locations.FirstOrDefault(x => x.MaViTri == maViTri);
+            if (loc == null) return Task.FromResult<StorageLocationAvailabilityDto?>(null);
+
+            var dangChua = Occupancy.TryGetValue(loc.MaViTri, out var occ) ? occ : 0;
+            var conTrong = Math.Max(0, loc.SucChua - dangChua);
+            return Task.FromResult<StorageLocationAvailabilityDto?>(new StorageLocationAvailabilityDto
+            {
+                MaViTri = loc.MaViTri,
+                Khu = loc.Khu,
+                Tu = loc.Tu,
+                Ngan = loc.Ngan,
+                SucChua = loc.SucChua,
+                DangChua = dangChua,
+                ConTrong = conTrong,
+                TrangThaiViTri = conTrong > 0 ? "Trong" : "DangLuuGiu"
+            });
+        }
+
+        public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null)
+        {
+            var items = Locations
+                .Where(x => (string.IsNullOrWhiteSpace(khu) || x.Khu == khu)
+                         && (string.IsNullOrWhiteSpace(tu) || x.Tu == tu))
+                .Select(x =>
+                {
+                    var occ = Occupancy.TryGetValue(x.MaViTri, out var c) ? c : 0;
+                    var free = Math.Max(0, x.SucChua - occ);
+                    return new AvailableStorageLocationDto
+                    {
+                        MaViTri = x.MaViTri,
+                        Khu = x.Khu,
+                        Tu = x.Tu,
+                        Ngan = x.Ngan,
+                        SucChua = x.SucChua,
+                        DangChua = occ,
+                        ConTrong = free,
+                        TrangThaiViTri = free > 0 ? "Trong" : "DangLuuGiu"
+                    };
+                })
+                .Where(x => x.ConTrong > 0)
+                .ToList();
+            return Task.FromResult(items);
+        }
+
+        public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan)
+        {
+            var loc = Locations.FirstOrDefault(x => x.MaViTri == maViTri)
+                ?? throw new KeyNotFoundException($"Không tìm thấy vị trí #{maViTri}.");
+            return Task.FromResult(new AssignStorageLocationResultDto
+            {
+                MaHoSoThiThe = maHoSoThiThe,
+                MaViTri = loc.MaViTri,
+                Khu = loc.Khu,
+                Tu = loc.Tu,
+                Ngan = loc.Ngan,
+                SucChua = loc.SucChua,
+                TrangThaiTruoc = Body.StatusMoiTiepNhan,
+                TrangThaiSau = Body.StatusDangLuuGiu,
+                ThoiGianXep = DateTime.Now,
+                ThongBao = "OK"
+            });
+        }
+
         public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync()
         {
             var statuses = Locations.Select(x =>
@@ -430,6 +527,86 @@ public class StorageZoneTests
             // Empty zone -> BadRequest
             var badResult = await controller.GetCabinetsByZone("");
             Assert.IsType<BadRequestObjectResult>(badResult.Result);
+        }
+        finally
+        {
+            AccessControl.PrincipalProvider = previous;
+        }
+    }
+
+    // ──────────────────────────────────────────
+    // 4. Task 7.5: Available Locations & CheckCapacityAsync
+    // ──────────────────────────────────────────
+
+    [Fact]
+    public async Task GetAvailableLocations_FiltersOutFullCompartments_AndFiltersByKhuAndTu()
+    {
+        var previous = AccessControl.PrincipalProvider;
+        SetUser("NHA_XAC", "STORAGE:VIEW:ALL");
+        try
+        {
+            var repo = new FakeStorageRepository();
+            repo.Locations.AddRange(new[]
+            {
+                new StorageLocation { MaViTri = 1, Khu = "Khu A", Tu = "A01", Ngan = "N01", SucChua = 1 },
+                new StorageLocation { MaViTri = 2, Khu = "Khu A", Tu = "A01", Ngan = "N02", SucChua = 1 },
+                new StorageLocation { MaViTri = 3, Khu = "Khu A", Tu = "A02", Ngan = "N01", SucChua = 2 },
+                new StorageLocation { MaViTri = 4, Khu = "Khu B", Tu = "B01", Ngan = "N01", SucChua = 1 }
+            });
+            repo.Occupancy[1] = 1; // Đầy
+            repo.Occupancy[3] = 1; // Còn 1/2 chỗ
+
+            var service = new StorageService(repo);
+            var controller = new StorageController(service);
+
+            var actionAll = await controller.GetAvailableLocations();
+            var okAll = Assert.IsType<OkObjectResult>(actionAll.Result);
+            var allAvailable = Assert.IsAssignableFrom<List<StorageLocationAvailabilityDto>>(okAll.Value);
+            Assert.Equal(3, allAvailable.Count);
+            Assert.DoesNotContain(allAvailable, x => x.MaViTri == 1);
+
+            var actionFiltered = await controller.GetAvailableLocations("Khu A", "A01");
+            var okFiltered = Assert.IsType<OkObjectResult>(actionFiltered.Result);
+            var filtered = Assert.IsAssignableFrom<List<StorageLocationAvailabilityDto>>(okFiltered.Value);
+            Assert.Single(filtered);
+            Assert.Equal(2, filtered[0].MaViTri);
+            Assert.Equal(1, filtered[0].ConTrong);
+        }
+        finally
+        {
+            AccessControl.PrincipalProvider = previous;
+        }
+    }
+
+    [Fact]
+    public async Task CheckCapacityAsync_ReturnsConChoFalseWhenFull_AndTrueWhenAvailable()
+    {
+        var previous = AccessControl.PrincipalProvider;
+        SetUser("CONG_AN", "STORAGE:VIEW:ALL");
+        try
+        {
+            var repo = new FakeStorageRepository();
+            repo.Locations.AddRange(new[]
+            {
+                new StorageLocation { MaViTri = 10, Khu = "Khu A", Tu = "A01", Ngan = "N01", SucChua = 1 },
+                new StorageLocation { MaViTri = 11, Khu = "Khu A", Tu = "A01", Ngan = "N02", SucChua = 2 }
+            });
+            repo.Occupancy[10] = 1; // Đầy
+            repo.Occupancy[11] = 1; // Còn 1 chỗ
+
+            var service = new StorageService(repo);
+            var controller = new StorageController(service);
+
+            var fullCheck = await service.CheckCapacityAsync(10);
+            Assert.False(fullCheck.ConCho);
+            Assert.Equal(0, fullCheck.ConTrong);
+            Assert.Contains("đã đầy", fullCheck.ThongBao);
+
+            var okCheck = await controller.CheckCapacity(11);
+            var okResult = Assert.IsType<OkObjectResult>(okCheck.Result);
+            var dto = Assert.IsType<StorageCapacityCheckDto>(okResult.Value);
+            Assert.True(dto.ConCho);
+            Assert.Equal(1, dto.ConTrong);
         }
         finally
         {

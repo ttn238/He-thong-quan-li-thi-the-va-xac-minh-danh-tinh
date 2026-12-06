@@ -113,7 +113,18 @@ public class MoveStorageTests
         public Task<List<StorageZoneDto>> GetZonesSummaryAsync() => throw new NotImplementedException();
         public Task<List<StorageCabinetDto>> GetCabinetsByZoneAsync(string khu) => throw new NotImplementedException();
         public Task<StorageZoneDto?> GetZoneSummaryAsync(string khu) => throw new NotImplementedException();
-    }
+
+        public Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null) =>
+            Task.FromResult(new List<StorageLocationAvailabilityDto>());
+
+        public Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri) =>
+            Task.FromResult<StorageLocationAvailabilityDto?>(null);
+
+        public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null) =>
+            Task.FromResult(new List<AvailableStorageLocationDto>());
+
+        public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan) =>
+            throw new NotSupportedException();    }
 
     private static ClaimsPrincipal BuildPrincipalForRole(string roleCode)
     {

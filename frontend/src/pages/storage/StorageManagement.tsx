@@ -1,14 +1,16 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { MortuarySummary, StorageLocation, StorageLocationFilterParams } from '../../types/StorageLocation';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
 import StorageGridMap from '../../components/storage/StorageGridMap';
 import StorageModal from './StorageModal';
+import AssignStorageModal from './AssignStorageModal';
 
 export const StorageManagement: React.FC = () => {
   const [locations, setLocations] = useState<StorageLocation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [gridRefresh, setGridRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   // Mortuary KPI overview state
@@ -31,6 +33,7 @@ export const StorageManagement: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [selectedLocation, setSelectedLocation] = useState<StorageLocation | null>(null);
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
 
   // Delete state
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -38,7 +41,9 @@ export const StorageManagement: React.FC = () => {
   const currentUser = authHelper.getCurrentUser();
   const isAdmin = authHelper.isAdmin();
   const isMorgue = authHelper.isMorgue();
+  const isOfficer = authHelper.isOfficer() || authHelper.isApprover();
   const canModify = isAdmin || isMorgue;
+  const canAssign = isAdmin || isMorgue || isOfficer;
 
   const fetchOverview = useCallback(async () => {
     setOverviewLoading(true);
@@ -130,14 +135,24 @@ export const StorageManagement: React.FC = () => {
           </p>
         </div>
 
-        {canModify && (
-          <button
-            onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
-          >
-            <span>+</span> Thêm vị trí mới
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {canAssign && (
+            <button
+              onClick={() => setAssignModalOpen(true)}
+              className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+            >
+              Phân vị trí thi thể
+            </button>
+          )}
+          {canModify && (
+            <button
+              onClick={handleOpenCreate}
+              className="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+            >
+              <span>+</span> Thêm vị trí mới
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Bảng điều khiển KPI công suất kho lưu trữ (thời gian thực từ v_TinhTrangViTri) */}
@@ -162,7 +177,7 @@ export const StorageManagement: React.FC = () => {
 
       {/* Sơ đồ lưới ngăn lạnh (Grid Map) - tự làm mới khi KPI đổi */}
       <div className="mb-6">
-        <StorageGridMap onChanged={() => { fetchOverview(); fetchLocations(); }} />
+        <StorageGridMap refreshSignal={gridRefresh} onChanged={() => { fetchOverview(); fetchLocations(); }} />
       </div>
 
       {/* Toolbar lọc và tìm kiếm */}
@@ -355,6 +370,17 @@ export const StorageManagement: React.FC = () => {
           fetchOverview();
           fetchLocations();
           fetchAreas();
+        }}
+      />
+
+      {/* Modal Phân vị trí lưu trữ cho thi thể (Task 7.4) */}
+      <AssignStorageModal
+        isOpen={assignModalOpen}
+        onClose={() => setAssignModalOpen(false)}
+        onSuccess={() => {
+          fetchLocations();
+          fetchOverview();
+          setGridRefresh((n) => n + 1);
         }}
       />
     </div>

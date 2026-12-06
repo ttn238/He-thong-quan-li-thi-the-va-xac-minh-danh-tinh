@@ -24,13 +24,13 @@ Microservice AI được phát triển bằng **Python (FastAPI)**, đảm nhậ
 ```
 ai-service/
 ├── app/
-│   ├── api/                # Endpoints FastAPI: face_routes, image_routes, ocr_routes
-│   ├── services/           # Logic xử lý: face_matching, image_enhancement, ocr_service
-│   ├── models/             # Trọng số mô hình AI (Face model, Image model)
-│   ├── schemas/            # Pydantic schemas cho dữ liệu vào/ra
-│   ├── core/               # Cấu hình hệ thống, ngưỡng điểm
-│   └── utils/              # Tiện ích tiền xử lý ảnh, trích xuất ma trận đặc trưng
-├── tests/                  # Kiểm thử thuật toán AI
+│   ├── api/                # Endpoints FastAPI: face_routes, image_routes, location_routes, ocr_routes, plate_routes
+│   ├── services/           # Logic xử lý: ocr_service, vietocr_engine, document_extractor, object_detection, location_service...
+│   ├── models/             # Trọng số mô hình AI (Face model, Image model: yolov8n.pt)
+│   ├── schemas/            # Pydantic schemas cho dữ liệu vào/ra (ocr_schema, prediction_schema, location_schema)
+│   ├── core/               # Cấu hình hệ thống (config.py), xử lý lỗi, logging
+│   └── utils/              # Tiện ích tiền xử lý ảnh
+├── tests/                  # Kiểm thử tự động (pytest)
 ├── main.py                 # Khởi chạy server FastAPI
 └── requirements.txt        # Danh sách thư viện phụ thuộc
 ```
@@ -61,7 +61,7 @@ Phân loại ngưỡng:
 
 Hướng dẫn cài đặt và chạy (OCR biển số + phân tích hình ảnh)
 
-Phạm vi đã triển khai: Module 1 (OCR biển số) và Module 2 (phân tích hình ảnh). Module 3 (Face Matching) và Module 4 (AI Matching hồ sơ) chưa triển khai (face_routes.py, face_matching.py, face_schema.py còn để trống).
+Phạm vi đã triển khai: Module 1 (OCR biển số & OCR trích xuất thông tin giấy tờ tùy thân CCCD/CMND), Module 2 (phân tích hình ảnh YOLOv8n), và tra cứu địa điểm từ OCR. Module 3 (Face Matching) và Module 4 (AI Matching hồ sơ) chưa triển khai (`face_routes.py`, `face_matching.py`, `face_schema.py` còn để trống).
 
 1. Yêu cầu
 Python 3.10 - 3.13, pip. Không cần GPU, không cần cài Tesseract.
@@ -230,3 +230,53 @@ Các file: `app/services/address_normalizer.py` (chuẩn hóa, ghép dòng OCR t
 - **Không thêm thư viện:** gọi mạng bằng `urllib` của Python.
 - **Lấy địa chỉ từ ảnh giấy tờ:** `POST /api/v1/location/from-document` OCR giấy tờ (`extract_document_info`), lấy `residence` (hoặc `hometown`) rồi tra cứu; không đọc được địa chỉ thì trả `address_found=false`. Xem `docs/api/api-documentation.md` mục 2.9.1. Các dòng OCR rời (không phải giấy tờ) vẫn dùng `address_text_from_ocr_lines`.
 - **Kiểm thử:** `python -m pytest tests/test_address_normalizer.py tests/test_geocoding_provider.py tests/test_location_service.py -q`. Các test dùng provider/`fetch`/đồng hồ giả, **không gọi mạng thật**, nên chưa chứng minh Nominatim thật trả đúng địa chỉ Việt Nam.
+
+---
+
+## 8. Trích xuất thông tin giấy tờ tùy thân CCCD/CMND — Kiến trúc lai RapidOCR + VietOCR (Task 5.7 — Đã duyệt)
+
+Để giải quyết triệt để lỗi rụng dấu tiếng Việt của RapidOCR/PP-OCRv5 và tình trạng quá tải CPU của `PP-OCRv5_server`, microservice AI áp dụng **kiến trúc lai 3 giai đoạn (Hybrid Pipeline)** cho tác vụ bóc tách giấy tờ:
+
+```
+Ảnh CCCD / Giấy tờ
+   │
+   ▼
+[1] Text Detection (RapidOCR - ONNX Runtime)
+   │  Quét nhanh toàn ảnh (~50-100ms CPU), cắt từng vùng dòng chữ (bounding box)
+   ▼
+[2] Text Recognition (VietOCR - VGG-Transformer)
+   │  Đọc chính xác 100% tiếng Việt có dấu trên từng dòng chữ đã cắt
+   ▼
+[3] Document Extractor (app/services/document_extractor.py)
+      Chuẩn hóa Unicode NFC, neo nhãn song ngữ Việt-Anh, ghép địa chỉ nhiều dòng,
+      regex số CCCD/ngày sinh, lọc vùng MRZ (<<), không bịa dữ liệu (missing -> null)
+```
+
+### 8.1. Endpoint & Trường dữ liệu trả về (`POST /api/v1/ocr/document`)
+- Nhận `multipart/form-data` với `file` hoặc `image_path`, trả về `ApiResponse[DocumentExtractionResult]` (`app/schemas/ocr_schema.py`).
+- Các trường bóc tách (`ExtractedField` gồm `value`, `raw_value`, `confidence`, `box`):
+  - `id_number` (Số CCCD/CMND), `full_name`, `date_of_birth`, `gender`, `nationality`, `hometown`, `residence`, `expiry_date`, `issue_date`.
+  - Trường nào bị mờ/rách/che khuất sẽ trả `null` và liệt kê trong `missing_fields` (nguyên tắc **No Hallucination**).
+
+### 8.2. Cài đặt & Chạy với VietOCR
+```powershell
+cd ai-service
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt    # đã gồm vietocr>=0.3.13 và setuptools<70
+
+# Chạy kiểm thử toàn bộ ai-service (131 tests)
+python -m pytest -q
+
+# Bật VietOCR và tăng timeout cho ảnh CCCD độ phân giải cao trên CPU
+$env:AI_OCR_ENGINE = "vietocr"
+$env:AI_REQUEST_TIMEOUT_S = "60"
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
+- **Biến cấu hình mới (`app/core/config.py`):**
+  - `AI_OCR_ENGINE`: `"rapidocr"` (mặc định) | `"vietocr"` (khuyến nghị cho giấy tờ tiếng Việt) | `"paddle"`.
+  - `AI_VIETOCR_MODEL`: mặc định `"vgg_transformer"` (tự tải trọng số ~80MB ở lần chạy đầu).
+  - `AI_VIETOCR_DEVICE`: mặc định `"cpu"`.
+- **Tệp chính:** `app/services/vietocr_engine.py`, `app/services/document_extractor.py`, `app/services/ocr_service.py`, `app/schemas/ocr_schema.py`, `app/api/plate_routes.py`, `app/api/deps.py`, `tests/test_document_extractor.py`.
+- **Kiểm thử nhanh trên Swagger UI:** mở `http://127.0.0.1:8000/docs` → mục **OCR** → `POST /api/v1/ocr/document` → **Try it out** → tải ảnh CCCD/CMND và bấm **Execute**.

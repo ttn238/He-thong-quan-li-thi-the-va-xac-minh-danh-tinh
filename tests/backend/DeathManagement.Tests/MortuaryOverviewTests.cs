@@ -39,7 +39,18 @@ public class MortuaryOverviewTests
         public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() => throw new NotImplementedException();
         public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) => throw new NotImplementedException();
         public Task MoveBodyToLocationAsync(long maHoSoThiThe, int maViTriMoi, long maTaiKhoan, string lyDoDiChuyen, StorageLocation? viTriCu, StorageLocation viTriMoi) => throw new NotImplementedException();
-    }
+
+        public Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null) =>
+            Task.FromResult(new List<StorageLocationAvailabilityDto>());
+
+        public Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri) =>
+            Task.FromResult<StorageLocationAvailabilityDto?>(null);
+
+        public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null) =>
+            Task.FromResult(new List<AvailableStorageLocationDto>());
+
+        public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan) =>
+            throw new NotSupportedException();    }
 
     private static ClaimsPrincipal BuildPrincipalForRole(string roleCode)
     {

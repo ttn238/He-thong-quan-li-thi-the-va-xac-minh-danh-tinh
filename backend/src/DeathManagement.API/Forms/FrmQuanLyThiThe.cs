@@ -32,6 +32,7 @@ public class FrmQuanLyThiThe : Form
     private readonly Button next = new() { Text = "Trang sau ▶", AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
     private readonly Button search = new() { Text = "🔍 Tìm kiếm", AutoSize = true, BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button detailBtn = new() { Text = "👁 Chi tiết && Trạng thái", AutoSize = true, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button assignStorageBtn = new() { Text = "📦 Phân vị trí", AutoSize = true, BackColor = UITheme.Gold, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
     private readonly Button create = new() { Text = "+ Lập hồ sơ mới", AutoSize = true, BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
 
     private int page = 1;
@@ -113,6 +114,8 @@ public class FrmQuanLyThiThe : Form
         };
 
         detailBtn.Click += async (_, _) => await OpenSelectedDetailAsync();
+        assignStorageBtn.Visible = AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate);
+        assignStorageBtn.Click += async (_, _) => await OpenAssignStorageForSelectedAsync();
 
         filters.Controls.AddRange(
         [
@@ -125,6 +128,7 @@ public class FrmQuanLyThiThe : Form
             to,
             search,
             detailBtn,
+            assignStorageBtn,
             create
         ]);
 
@@ -244,11 +248,42 @@ public class FrmQuanLyThiThe : Form
         }
     }
 
+    private async Task OpenAssignStorageForSelectedAsync()
+    {
+        if (grid.CurrentRow?.DataBoundItem is not BodyDto selected)
+        {
+            MessageBox.Show(this, "Vui lòng chọn một hồ sơ thi thể trong danh sách để phân vị trí lưu trữ.",
+                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        if (selected.TrangThai is Body.StatusDaBanGiao or Body.StatusDongHoSo)
+        {
+            MessageBox.Show(
+                this,
+                $"Hồ sơ #{selected.MaHoSoThiThe} đang ở trạng thái '{selected.NhanTrangThai}', không thể phân vị trí lưu trữ.",
+                "Không thể phân vị trí",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+
+        var currentSlot = selected.MaViTri.HasValue ? selected.ViTriLuuTruHienThi : null;
+        using var dlg = new FrmPhanViTriThiThe(selected.MaHoSoThiThe, selected.TrangThai, currentSlot);
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            await LoadPageAsync();
+        }
+    }
+
     private async Task LoadPageAsync()
     {
         if (loading) return;
         loading = true;
-        search.Enabled = previous.Enabled = next.Enabled = detailBtn.Enabled = false;
+        search.Enabled = previous.Enabled = next.Enabled = detailBtn.Enabled = assignStorageBtn.Enabled = false;
         message.Text = "Đang tải hồ sơ…";
         try
         {
@@ -277,6 +312,7 @@ public class FrmQuanLyThiThe : Form
             {
                 search.Enabled = true;
                 detailBtn.Enabled = total > 0;
+                assignStorageBtn.Enabled = total > 0 && AccessControl.Can(AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate);
                 previous.Enabled = page > 1;
                 next.Enabled = (long)page * 20 < total;
             }

@@ -30,6 +30,27 @@ public interface IStorageService
     Task<StorageZoneDto?> GetZoneAsync(string khu);
 
     /// <summary>
+    /// Lấy danh sách các ngăn đang còn chỗ trống (ConTrong > 0) từ view v_TinhTrangViTri theo Khu/Tủ (Task 7.5)
+    /// </summary>
+    Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Kiểm tra sức chứa của một ngăn lưu trữ trước khi tiếp nhận / điều chuyển (Task 7.5)
+    /// </summary>
+    Task<StorageCapacityCheckDto> CheckCapacityAsync(int maViTri);
+
+    /// <summary>
+    /// Lấy danh sách các ngăn lưu trữ còn trống phục vụ hộp thoại chọn ngăn (Task 7.4)
+    /// </summary>
+    Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Phân vị trí ngăn lưu trữ cho hồ sơ thi thể qua sp_XepViTri (yêu cầu quyền STORAGE:UPDATE - Task 7.4)
+    /// </summary>
+    Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request);
+
+
+    /// <summary>
     /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới (Task 7.6).
     /// </summary>
     Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request);

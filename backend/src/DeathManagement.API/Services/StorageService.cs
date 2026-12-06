@@ -1,4 +1,4 @@
-﻿using DeathManagement.API.DTOs.Storage;
+using DeathManagement.API.DTOs.Storage;
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories;
@@ -181,6 +181,78 @@ public class StorageService : IStorageService
         return await _storageRepository.GetZoneSummaryAsync(khu.Trim());
     }
 
+    public async Task<List<StorageLocationAvailabilityDto>> GetAvailableLocationsAsync(string? khu = null, string? tu = null)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+        return await _storageRepository.GetAvailableLocationsAsync(khu, tu);
+    }
+
+    public async Task<StorageCapacityCheckDto> CheckCapacityAsync(int maViTri)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+
+        if (maViTri <= 0)
+            throw new ArgumentException("Mã vị trí lưu trữ không hợp lệ.", nameof(maViTri));
+
+        var status = await _storageRepository.GetLocationAvailabilityAsync(maViTri)
+            ?? throw new KeyNotFoundException($"Không tìm thấy vị trí lưu trữ #{maViTri}.");
+
+        var conCho = status.ConTrong > 0;
+        var thongBao = conCho
+            ? $"Ngăn [{status.ViTriDayDu}] còn {status.ConTrong}/{status.SucChua} chỗ trống."
+            : $"Ngăn [{status.ViTriDayDu}] đã đầy ({status.DangChua}/{status.SucChua}). Vui lòng chọn ngăn khác.";
+
+        return new StorageCapacityCheckDto
+        {
+            MaViTri = status.MaViTri,
+            Khu = status.Khu,
+            Tu = status.Tu,
+            Ngan = status.Ngan,
+            SucChua = status.SucChua,
+            DangChua = status.DangChua,
+            ConTrong = status.ConTrong,
+            TrangThaiViTri = status.TrangThaiViTri,
+            ConCho = conCho,
+            ThongBao = thongBao
+        };
+    }
+
+    public async Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+
+        var cleanKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+        var cleanTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+        return await _storageRepository.GetAvailableLocationsForAssignmentAsync(cleanKhu, cleanTu);
+    }
+
+    public async Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request)
+    {
+        AccessControl.Require(ResourceStorage, ActionUpdate);
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.MaHoSoThiThe <= 0)
+            throw new ArgumentException("Mã hồ sơ thi thể phải lớn hơn 0.", nameof(request));
+
+        if (request.MaViTri <= 0)
+            throw new ArgumentException("Mã vị trí lưu trữ phải lớn hơn 0.", nameof(request));
+
+        var maTaiKhoan = AccessControl.UserId
+            ?? throw AccessControl.NotLoggedIn(ResourceStorage, ActionUpdate);
+
+        return await _storageRepository.AssignStorageLocationAsync(request.MaHoSoThiThe, request.MaViTri, maTaiKhoan);
+    }
+
+    private static StorageLocationDto MapToDto(StorageLocation x) => new()
+    {
+        MaViTri = x.MaViTri,
+        Khu = x.Khu,
+        Tu = x.Tu,
+        Ngan = x.Ngan,
+        SucChua = x.SucChua
+    };
+
     public async Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request)
     {
         AccessControl.Require(ResourceStorage, ActionUpdate);
@@ -259,13 +331,4 @@ public class StorageService : IStorageService
             ThoiGianCapNhat = DateTime.Now
         };
     }
-
-    private static StorageLocationDto MapToDto(StorageLocation x) => new()
-    {
-        MaViTri = x.MaViTri,
-        Khu = x.Khu,
-        Tu = x.Tu,
-        Ngan = x.Ngan,
-        SucChua = x.SucChua
-    };
 }

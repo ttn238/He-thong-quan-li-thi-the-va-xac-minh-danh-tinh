@@ -5,6 +5,11 @@ import {
   UpdateStorageLocationPayload,
   StorageLocationFilterParams,
   PagedStorageLocationResult,
+  StorageLocationAvailability,
+  StorageCapacityCheck,
+  AvailableStorageLocation,
+  AssignStorageLocationPayload,
+  AssignStorageLocationResult,
   MortuarySummary,
   StorageZone,
   MoveStorageRequest,
@@ -88,21 +93,62 @@ export const storageService = {
   },
 
   /**
-   * Điều chuyển thi thể sang ngăn lưu trữ mới (POST /api/v1/storage/move)
+   * Xóa một vị trí lưu trữ (chỉ xóa được nếu chưa có lịch sử lưu trữ thi thể)
    */
-  async moveBody(payload: MoveStorageRequest): Promise<MoveStorageResult> {
-    return await ApiClient.request<MoveStorageResult>('/storage/move', {
+  async deleteLocation(id: number): Promise<{ message: string }> {
+    return await ApiClient.request<{ message: string }>(`/storage-locations/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * Lấy danh sách ngăn còn chỗ trống (ConTrong > 0) theo Khu/Tủ (Task 7.5)
+   */
+  async getAvailableLocations(khu?: string, tu?: string): Promise<StorageLocationAvailability[]> {
+    const query = new URLSearchParams();
+    if (khu) query.set('khu', khu);
+    if (tu) query.set('tu', tu);
+    const qs = query.toString();
+    return await ApiClient.request<StorageLocationAvailability[]>(
+      `/storage/available-locations${qs ? `?${qs}` : ''}`
+    );
+  },
+
+  /**
+   * Kiểm tra sức chứa của một ngăn trước khi submit form tiếp nhận / điều chuyển (Task 7.5)
+   */
+  async checkCapacity(maViTri: number): Promise<StorageCapacityCheck> {
+    return await ApiClient.request<StorageCapacityCheck>(`/storage/${maViTri}/capacity`);
+  },
+
+  /**
+   * Lấy danh sách các ngăn lưu trữ còn chỗ trống phục vụ phân vị trí thi thể (Task 7.4)
+   */
+  async getAvailableLocationsForAssignment(khu?: string, tu?: string): Promise<AvailableStorageLocation[]> {
+    const query = new URLSearchParams();
+    if (khu) query.set('khu', khu);
+    if (tu) query.set('tu', tu);
+    const qs = query.toString();
+    return await ApiClient.request<AvailableStorageLocation[]>(`/storage/available${qs ? `?${qs}` : ''}`);
+  },
+
+  /**
+   * Phân vị trí ngăn lưu trữ cho hồ sơ thi thể (gọi sp_XepViTri - Task 7.4)
+   */
+  async assignStorageLocation(payload: AssignStorageLocationPayload): Promise<AssignStorageLocationResult> {
+    return await ApiClient.request<AssignStorageLocationResult>('/storage/assign', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
 
   /**
-   * Xóa một vị trí lưu trữ (chỉ xóa được nếu chưa có lịch sử lưu trữ thi thể)
+   * Điều chuyển thi thể sang ngăn lưu trữ mới (POST /api/v1/storage/move)
    */
-  async deleteLocation(id: number): Promise<{ message: string }> {
-    return await ApiClient.request<{ message: string }>(`/storage-locations/${id}`, {
-      method: 'DELETE',
+  async moveBody(payload: MoveStorageRequest): Promise<MoveStorageResult> {
+    return await ApiClient.request<MoveStorageResult>('/storage/move', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 };

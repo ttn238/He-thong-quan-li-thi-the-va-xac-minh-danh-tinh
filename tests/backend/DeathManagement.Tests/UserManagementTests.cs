@@ -1,6 +1,7 @@
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories.Interfaces;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 
@@ -120,13 +121,14 @@ public class MockUserRepository : IUserRepository
         Task.FromResult(_users.Any(u => (excludeId == null || u.MaTaiKhoan != excludeId.Value) && u.CCCD == cccd));
 }
 
+[Collection("Authenticated services")]
 public class UserManagementTests
 {
     private readonly IUserService _userService;
 
     public UserManagementTests()
     {
-        TestAdminPrincipal.Apply();
+        TestAuthorization.SetAdmin();
         _userService = new UserService(new MockUserRepository());
     }
 

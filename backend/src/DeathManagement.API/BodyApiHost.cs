@@ -32,6 +32,8 @@ internal static class BodyApiHost
         builder.Services.AddAuthentication("Bearer")
             .AddScheme<AuthenticationSchemeOptions, BodyJwtHandler>("Bearer", _ => { });
         builder.Services.AddAuthorization();
+        builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
+        builder.Services.AddScoped<IHandoverService, HandoverService>();
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
         var app = builder.Build();

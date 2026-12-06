@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import type { StorageMap, StorageMapCompartment } from '../../types/StorageLocation';
@@ -13,9 +13,11 @@ type ActionMode = 'assign' | 'move' | null;
 
 interface StorageGridMapProps {
   onChanged?: () => void;
+  /** Tăng giá trị này để buộc sơ đồ tải lại (vd. sau khi phân vị trí từ hộp thoại khác). */
+  refreshSignal?: number;
 }
 
-export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged }) => {
+export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged, refreshSignal = 0 }) => {
   const [khu, setKhu] = useState('');
   const [tu, setTu] = useState('');
   const [map, setMap] = useState<StorageMap | null>(null);
@@ -55,7 +57,7 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged }) => 
 
   useEffect(() => {
     load(khu, tu);
-  }, [khu, tu, load]);
+  }, [khu, tu, load, refreshSignal]);
 
   const cells = map?.danhSachNgan ?? [];
   const selected = useMemo(() => cells.find((c) => c.maViTri === selectedId) ?? null, [cells, selectedId]);
@@ -104,12 +106,19 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged }) => 
     setBusy(true);
     setActionError(null);
     try {
-      const res = await storageService.moveBody({
-        maHoSoThiThe: body,
-        maViTriMoi: destination,
-        lyDoDiChuyen: reason.trim(),
-      });
-      setNotice(res.message);
+      // Xếp mới (7.4) dùng /storage/assign; điều chuyển giữa các ngăn (7.6) dùng /storage/move
+      const res = mode === 'assign'
+        ? await storageService.assignStorageLocation({ maHoSoThiThe: body, maViTri: destination })
+        : await storageService.moveBody({
+            maHoSoThiThe: body,
+            maViTriMoi: destination,
+            lyDoDiChuyen: reason.trim(),
+          });
+      setNotice(
+        'viTriDayDu' in res
+          ? `Đã xếp thi thể #${res.maHoSoThiThe} vào ngăn [${res.viTriDayDu}].`
+          : res.message,
+      );
       closePopup();
       await load(khu, tu); // cập nhật ngay, không tải lại trang
       onChanged?.();
