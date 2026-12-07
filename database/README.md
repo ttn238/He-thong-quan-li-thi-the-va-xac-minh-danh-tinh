@@ -1,7 +1,7 @@
 # Cơ Sở Dữ Liệu (Database Scripts)
 
 ## 1. Tổng quan
-Hệ thống sử dụng SQL Server. Các tập lệnh SQL được phân chia tuần tự theo thứ tự thực thi từ 01 đến 10 để đảm bảo tính toàn vẹn dữ liệu.
+Hệ thống sử dụng SQL Server. Các tập lệnh SQL được phân chia tuần tự theo thứ tự thực thi từ 01 đến 11 để đảm bảo tính toàn vẹn dữ liệu.
 
 ## 2. Danh mục kịch bản SQL (01 - 10)
 1. `01_create_database.sql`: Khởi tạo cơ sở dữ liệu và cấu hình collation/encoding UTF-8.
@@ -19,3 +19,6 @@ Hệ thống sử dụng SQL Server. Các tập lệnh SQL được phân chia t
 
 ## 3. Nâng cấp cho theo dõi tin báo
 `10_incident_tracking.sql` bổ sung cột phản hồi công khai riêng cho người báo và cập nhật `sp_XuLyTinBao`. Chạy sau bộ script 01-09 trên cơ sở dữ liệu đang tồn tại; script có thể chạy lại an toàn. Cài đặt mới cũng chạy script này sau bước tạo dữ liệu mẫu.
+
+## 4. Nâng cấp kết quả đối sánh
+`11_matching_threshold.sql` cập nhật `sp_ChayDoiSanh` để kết quả chỉ gồm ứng viên đạt ngưỡng của lần chạy hiện tại, tính lại điểm cho cặp đang chờ và ẩn cặp đã loại. Chạy sau script 06 trên CSDL hiện có; cài đặt mới chạy sau script 10. Script có thể chạy lại an toàn.

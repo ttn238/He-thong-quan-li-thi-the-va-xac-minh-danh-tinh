@@ -98,7 +98,7 @@ function InlineEditor({
 function TrackingCard({ item, onRefresh }: { item: IncidentTrackingResult; onRefresh: () => Promise<void> }) {
   const currentStep = STATUS_STEP[item.trangThai];
   const terminalReject = item.trangThai === 'TuChoi';
-  const canProcess = authHelper.isAdmin() || authHelper.isOfficer() || authHelper.isApprover();
+  const canProcess = authHelper.isOfficer() || authHelper.isApprover();
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">

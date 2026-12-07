@@ -17,6 +17,10 @@ public class MissingPersonDto
     public long MaHoSoMatTich { get; set; }
     public string HoTen { get; set; } = string.Empty;
     public DateTime? NgaySinh { get; set; }
+    public int? TuoiUocTinh => NgaySinh.HasValue
+        ? Math.Max(0, DateTime.Today.Year - NgaySinh.Value.Year
+            - (DateTime.Today < NgaySinh.Value.AddYears(DateTime.Today.Year - NgaySinh.Value.Year) ? 1 : 0))
+        : null;
     public string? GioiTinh { get; set; }
     public DateTime? ThoiGianMatTich { get; set; }
     public string? NoiMatTich { get; set; }

@@ -170,6 +170,7 @@ export interface MissingPerson {
   maHoSoMatTich: number;
   hoTen: string;
   ngaySinh?: string;
+  tuoiUocTinh?: number | null;
   gioiTinh?: string;
   thoiGianMatTich?: string;
   noiMatTich?: string;

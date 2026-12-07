@@ -102,6 +102,9 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     IF dbo.fn_CoQuyen(@MaTaiKhoan, 'MATCHING', 'CREATE') = 0
         THROW 50403, N'Tai khoan khong co quyen chay doi sanh', 1;
+    SET @DiemToiThieu = ISNULL(@DiemToiThieu, 0);
+    IF @DiemToiThieu < 0 OR @DiemToiThieu > 100
+        THROW 50400, N'Nguong diem doi sanh phai nam trong khoang 0 den 100', 1;
     IF NOT EXISTS (SELECT 1 FROM HoSoThiThe WHERE MaHoSoThiThe = @MaHoSoThiThe)
         THROW 50404, N'Khong tim thay ho so thi the', 1;
 
@@ -123,8 +126,6 @@ BEGIN
                               AND x.MaHoSoMatTich = m.MaHoSoMatTich
                               AND x.TrangThai = N'LoaiBo')) s;
 
-    DELETE FROM #KetQuaDoiSanh WHERE TongDiem IS NULL OR TongDiem < @DiemToiThieu;
-
     BEGIN TRAN;
 
     UPDATE ds
@@ -144,7 +145,8 @@ BEGIN
                   N'; ThoiGian=', ISNULL(CONVERT(VARCHAR(10), k.DiemThoiGian), '-')),
            k.TongDiem, @MaHoSoThiThe, k.MaHoSoMatTich, @MaTaiKhoan
     FROM #KetQuaDoiSanh k
-    WHERE NOT EXISTS (SELECT 1 FROM DoiSanh ds
+      WHERE k.TongDiem >= @DiemToiThieu
+        AND NOT EXISTS (SELECT 1 FROM DoiSanh ds
                       WHERE ds.MaHoSoThiThe = @MaHoSoThiThe AND ds.MaHoSoMatTich = k.MaHoSoMatTich);
 
     COMMIT;
@@ -152,7 +154,11 @@ BEGIN
     SELECT ds.MaDoiSanh, ds.MaHoSoMatTich, mt.HoTen, ds.DiemDoiSanh, ds.MucDoPhuHop, ds.TrangThai, ds.TieuChi
     FROM DoiSanh ds
     JOIN HoSoNguoiMatTich mt ON mt.MaHoSoMatTich = ds.MaHoSoMatTich
+    JOIN #KetQuaDoiSanh k ON k.MaHoSoMatTich = ds.MaHoSoMatTich
     WHERE ds.MaHoSoThiThe = @MaHoSoThiThe
+      AND ds.TrangThai <> N'LoaiBo'
+      AND ds.DiemDoiSanh >= @DiemToiThieu
+      AND k.TongDiem >= @DiemToiThieu
     ORDER BY ds.DiemDoiSanh DESC;
 END
 GO
