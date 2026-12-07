@@ -31,8 +31,8 @@ public class MortuaryService : IMortuaryService
             .OrderBy(g => g.Key)
             .Select(g =>
             {
-                var distinctTu = g.Select(x => x.Tu?.Trim())
-                    .Where(t => !string.IsNullOrWhiteSpace(t))
+                var distinctTu = g.Select(x => (x.Tu ?? string.Empty).Trim())
+                    .Where(t => !string.IsNullOrEmpty(t))
                     .Distinct()
                     .OrderBy(t => t)
                     .ToList();

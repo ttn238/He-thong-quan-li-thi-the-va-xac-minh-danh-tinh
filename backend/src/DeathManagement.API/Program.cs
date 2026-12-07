@@ -42,13 +42,7 @@ static class Program
             ExpireMinutes = int.TryParse(Config["Jwt:ExpireMinutes"], out var m) && m > 0 ? m : 480
         });
 
-        if (args.Contains("--body-api"))
-        {
-            BodyApiHost.Run(args.Where(x => x != "--body-api").ToArray());
-            return;
-        }
-
-        // 2. Ghi Audit Log mọi lần bị từ chối quyền
+        // 2. Ghi Audit Log mọi lần bị từ chối quyền (dùng chung cho cả WinForms và Web API)
         AccessControl.Denied += (userId, resource, action, reason) =>
         {
             try
@@ -61,6 +55,12 @@ static class Program
             }
             catch { /* không để lỗi ghi log làm hỏng luồng chính */ }
         };
+
+        if (args.Contains("--body-api"))
+        {
+            BodyApiHost.Run(args.Where(x => x != "--body-api").ToArray());
+            return;
+        }
 
         // 3. Lỗi 401/403 ném từ các handler async của Form được xử lý tập trung tại đây
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
