@@ -224,6 +224,7 @@ public class MissingPersonRepository : IMissingPersonRepository
                     existing.GioiTinh = entity.GioiTinh;
                     existing.ThoiGianMatTich = entity.ThoiGianMatTich;
                     existing.NoiMatTich = entity.NoiMatTich;
+                    existing.ChieuCao = entity.ChieuCao;
                     existing.DacDiemNhanDang = entity.DacDiemNhanDang;
 
                     // 2. Đồng bộ danh sách người thân trong transaction
@@ -271,6 +272,33 @@ public class MissingPersonRepository : IMissingPersonRepository
                     // 3. Ghi log kiểm toán
                     await LogActionAsync(db, "CAPNHAT_HOSOMATTICH", $"HoSoNguoiMatTich#{existing.MaHoSoMatTich}: {existing.HoTen}", userId);
 
+                    await transaction.CommitAsync();
+                }
+                catch
+                {
+                    await transaction.RollbackAsync();
+                    throw;
+                }
+            });
+        });
+
+    public Task UpdateCharacteristicsAsync(long id, decimal? chieuCao, string? dacDiemNhanDang, long? userId) =>
+        WithDbAsync(async db =>
+        {
+            var executionStrategy = db.Database.CreateExecutionStrategy();
+            await executionStrategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync();
+                try
+                {
+                    var existing = await db.MissingPersons.FirstOrDefaultAsync(x => x.MaHoSoMatTich == id)
+                        ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ người mất tích #{id}.");
+
+                    existing.ChieuCao = chieuCao;
+                    existing.DacDiemNhanDang = dacDiemNhanDang;
+                    await db.SaveChangesAsync();
+
+                    await LogActionAsync(db, "CAPNHAT_DACDIEM_MATTICH", $"HoSoNguoiMatTich#{id}: {existing.HoTen}", userId);
                     await transaction.CommitAsync();
                 }
                 catch
@@ -396,7 +424,9 @@ public class MissingPersonRepository : IMissingPersonRepository
             GioiTinh         = person.GioiTinh,
             ThoiGianMatTich   = person.ThoiGianMatTich,
             NoiMatTich        = person.NoiMatTich,
+            ChieuCao          = person.ChieuCao,
             DacDiemNhanDang   = person.DacDiemNhanDang,
+            DacDiemChiTiet    = MissingPersonCharacteristicsHelper.Parse(person.ChieuCao, person.DacDiemNhanDang),
             MaNguoiTao        = person.MaNguoiTao,
             TrangThai         = person.TrangThai,
             CoQuyenXemHinhAnh = coQuyenXemHinhAnh,

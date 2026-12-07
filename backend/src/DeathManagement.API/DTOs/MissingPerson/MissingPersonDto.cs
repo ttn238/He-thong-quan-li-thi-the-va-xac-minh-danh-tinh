@@ -21,7 +21,9 @@ public class MissingPersonDto
     public DateTime? ThoiGianMatTich { get; set; }
     public string? NoiMatTich { get; set; }
     public string TrangThai { get; set; } = "DangTimKiem";
+    public decimal? ChieuCao { get; set; }
     public string? DacDiemNhanDang { get; set; }
+    public MissingPersonCharacteristicsDto DacDiemChiTiet { get; set; } = new();
     public long? MaNguoiTao { get; set; }
 
     public string NhanTrangThai => MissingPersonEntity.GetStatusLabel(TrangThai);

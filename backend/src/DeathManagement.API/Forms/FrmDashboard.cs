@@ -462,40 +462,44 @@ public class FrmDashboard : Form
             if (isCitizen)
             {
                 // Chỉ đếm tin báo và thông báo CỦA CHÍNH NGƯỜI DÂN
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = """
-                    SELECT
-                        (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid) AS TongCuaToi,
-                        (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid AND TrangThai IN (N'MoiTiepNhan', N'DangXacMinh')) AS ChoXuLy,
-                        (SELECT COUNT(*) FROM dbo.ThongBao WHERE MaTaiKhoan = @uid AND TrangThaiDoc = 0) AS ThongBaoChuaDoc
-                    """;
-                AddParam(cmd, "@uid", uid);
-                using var r = await cmd.ExecuteReaderAsync();
-                if (await r.ReadAsync() && !IsDisposed)
+                using (var cmd = conn.CreateCommand())
                 {
-                    lblCard1.Text = r.GetInt32(0).ToString();
-                    lblCard2.Text = r.GetInt32(1).ToString();
-                    lblCard3.Text = r.GetInt32(2).ToString();
+                    cmd.CommandText = """
+                        SELECT
+                            (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid) AS TongCuaToi,
+                            (SELECT COUNT(*) FROM dbo.TinBao WHERE MaTaiKhoanTiepNhan = @uid AND TrangThai IN (N'MoiTiepNhan', N'DangXacMinh')) AS ChoXuLy,
+                            (SELECT COUNT(*) FROM dbo.ThongBao WHERE MaTaiKhoan = @uid AND TrangThaiDoc = 0) AS ThongBaoChuaDoc
+                        """;
+                    AddParam(cmd, "@uid", uid);
+                    using var r = await cmd.ExecuteReaderAsync();
+                    if (await r.ReadAsync() && !IsDisposed)
+                    {
+                        lblCard1.Text = r.GetInt32(0).ToString();
+                        lblCard2.Text = r.GetInt32(1).ToString();
+                        lblCard3.Text = r.GetInt32(2).ToString();
+                    }
                 }
 
-                using var cmdMyIncidents = conn.CreateCommand();
-                cmdMyIncidents.CommandText = """
-                    SELECT TOP 10 MaTin, TieuDe, NgayTiepNhan, TrangThai
-                    FROM dbo.TinBao
-                    WHERE MaTaiKhoanTiepNhan = @uid
-                    ORDER BY MaTinBao DESC
-                    """;
-                AddParam(cmdMyIncidents, "@uid", uid);
-                using var ri = await cmdMyIncidents.ExecuteReaderAsync();
-                int stt = 1;
-                while (await ri.ReadAsync() && !IsDisposed)
+                using (var cmdMyIncidents = conn.CreateCommand())
                 {
-                    dgvHoSo.Rows.Add(
-                        stt++,
-                        ri.GetString(0),
-                        ri.GetString(1),
-                        ri.GetDateTime(2).ToString("dd/MM/yyyy HH:mm"),
-                        ri.GetString(3));
+                    cmdMyIncidents.CommandText = """
+                        SELECT TOP 10 MaTin, TieuDe, NgayTiepNhan, TrangThai
+                        FROM dbo.TinBao
+                        WHERE MaTaiKhoanTiepNhan = @uid
+                        ORDER BY MaTinBao DESC
+                        """;
+                    AddParam(cmdMyIncidents, "@uid", uid);
+                    using var ri = await cmdMyIncidents.ExecuteReaderAsync();
+                    int stt = 1;
+                    while (await ri.ReadAsync() && !IsDisposed)
+                    {
+                        dgvHoSo.Rows.Add(
+                            stt++,
+                            ri.GetString(0),
+                            ri.GetString(1),
+                            ri.GetDateTime(2).ToString("dd/MM/yyyy HH:mm"),
+                            ri.GetString(3));
+                    }
                 }
             }
             else if (isMorgue)

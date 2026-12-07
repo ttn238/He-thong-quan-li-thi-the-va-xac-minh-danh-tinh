@@ -97,6 +97,9 @@ public class MissingPersonFilterTests
         public Task UpdateAsync(MissingPerson entity, List<UpdateRelativeDto> relatives, long? userId)
             => Task.CompletedTask;
 
+        public Task UpdateCharacteristicsAsync(long id, decimal? chieuCao, string? dacDiemNhanDang, long? userId)
+            => Task.CompletedTask;
+
         public Task ChangeStatusAsync(long id, string newStatus, string? reason, long? userId)
             => Task.CompletedTask;
 

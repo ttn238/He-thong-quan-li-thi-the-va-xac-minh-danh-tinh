@@ -171,6 +171,16 @@ public class MissingPersonUpdateTests
             return Task.CompletedTask;
         }
 
+        public Task UpdateCharacteristicsAsync(long id, decimal? chieuCao, string? dacDiemNhanDang, long? userId)
+        {
+            var existing = Database.FirstOrDefault(x => x.MaHoSoMatTich == id)
+                ?? throw new KeyNotFoundException("Not found");
+            existing.ChieuCao = chieuCao;
+            existing.DacDiemNhanDang = dacDiemNhanDang;
+            ActionLogs.Add($"UPDATE_CHARS#{id}");
+            return Task.CompletedTask;
+        }
+
         public Task ChangeStatusAsync(long id, string newStatus, string? reason, long? userId)
         {
             var existing = Database.FirstOrDefault(x => x.MaHoSoMatTich == id)

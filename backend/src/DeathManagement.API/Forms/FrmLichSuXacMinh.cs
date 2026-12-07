@@ -81,8 +81,9 @@ public sealed class FrmLichSuXacMinh : Form
         _injectedService = service;
 
         Text = BuildWindowTitle();
-        Size = new Size(1240, 740);
-        MinimumSize = new Size(980, 580);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Size = new Size(1340, 780);
+        MinimumSize = new Size(1060, 620);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
@@ -140,8 +141,10 @@ public sealed class FrmLichSuXacMinh : Form
         g.ColumnHeadersDefaultCellStyle.BackColor = UITheme.Navy;
         g.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
         g.ColumnHeadersDefaultCellStyle.Font = UITheme.FontBold(8.8f);
-        g.ColumnHeadersHeight = 34;
-        g.RowTemplate.Height = 30;
+        g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        g.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 6, 4, 6);
+        g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+        g.RowTemplate.Height = 32;
         g.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
         return g;
     }
@@ -232,7 +235,7 @@ public sealed class FrmLichSuXacMinh : Form
 
         var grpDetail = new GroupBox
         {
-            Text = "Chi tiết nhận xét thẩm tra, bằng chứng & ý kiến phê duyệt",
+            Text = "Chi tiết nhận xét thẩm tra, bằng chứng và ý kiến phê duyệt",
             Dock = DockStyle.Fill,
             BackColor = Color.White,
             Font = UITheme.FontBold(9f),
