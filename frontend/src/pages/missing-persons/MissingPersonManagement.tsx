@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { MissingPerson, MissingPersonFilterParams, STATUS_OPTIONS, PagedMissingPersonResult } from '../../types/MissingPerson';
 import { missingPersonService } from '../../services/missingPersonService';
 import authHelper from '../../features/auth/authHelper';
@@ -63,6 +63,7 @@ const MissingPersonManagement: React.FC = () => {
   const [detailModalId, setDetailModalId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingPerson, setEditingPerson] = useState<MissingPerson | null>(null);
+  const requestSeqRef = useRef(0);
 
   const currentUser = authHelper.getCurrentUser();
   const canCreate = authHelper.isOfficer() || authHelper.isApprover() || authHelper.isCitizen();
@@ -73,15 +74,22 @@ const MissingPersonManagement: React.FC = () => {
       (authHelper.isCitizen() && (!p.maNguoiTao || p.maNguoiTao === currentUser?.maTaiKhoan)));
 
   const fetchData = useCallback(async (f: MissingPersonFilterParams) => {
+    const requestId = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
       const data = await missingPersonService.getMissingPersons({ ...f, pageSize: PAGE_SIZE });
-      setResult(data);
+      if (requestId === requestSeqRef.current) {
+        setResult(data);
+      }
     } catch (err: any) {
-      setError(err.message ?? 'Không thể tải danh sách hồ sơ người mất tích.');
+      if (requestId === requestSeqRef.current) {
+        setError(err.message ?? 'Không thể tải danh sách hồ sơ người mất tích.');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 

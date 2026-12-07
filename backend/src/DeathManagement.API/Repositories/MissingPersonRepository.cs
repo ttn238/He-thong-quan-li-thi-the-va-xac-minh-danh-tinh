@@ -121,15 +121,8 @@ public class MissingPersonRepository : IMissingPersonRepository
                 q = q.Where(x => x.NoiMatTich != null && x.NoiMatTich.Contains(nmt));
             }
 
-            // 7. Tìm kiếm tự do theo Từ khóa
-            if (!string.IsNullOrWhiteSpace(filter.Keyword))
-            {
-                var kw = filter.Keyword.Trim();
-                q = q.Where(x =>
-                    x.HoTen.Contains(kw) ||
-                    (x.NoiMatTich != null && x.NoiMatTich.Contains(kw)) ||
-                    (x.DacDiemNhanDang != null && x.DacDiemNhanDang.Contains(kw)));
-            }
+            // 7. Tìm kiếm tự do theo Từ khóa không phân biệt hoa thường & dấu tiếng Việt (Task 8.7)
+            q = ApplyKeywordFilter(q, filter.Keyword);
 
             // 8. Đếm tổng số bản ghi thỏa điều kiện trên SQL Server
             var total = await q.CountAsync();
@@ -160,6 +153,53 @@ public class MissingPersonRepository : IMissingPersonRepository
 
             return (items, total);
         });
+
+    // Dùng Latin1_General_100_CI_AI vì trong SQL Server, Vietnamese_CI_AI vẫn phân biệt ă/â/đ/ê/ô/ơ/ư
+    // (không khớp "van" với "Văn" hay "duong" với "Đường"), còn Latin1_General_100_CI_AI bỏ qua toàn bộ dấu tiếng Việt.
+    private const string AccentInsensitiveCollation = "Latin1_General_100_CI_AI";
+
+    /// <summary>
+    /// Áp dụng tìm kiếm từ khóa không phân biệt hoa thường và dấu tiếng Việt
+    /// trên họ tên, nơi mất tích, đặc điểm nhận dạng và họ tên / SĐT thân nhân (Task 8.7).
+    /// </summary>
+    public static IQueryable<MissingPerson> ApplyKeywordFilter(IQueryable<MissingPerson> query, string? keyword)
+    {
+        if (string.IsNullOrWhiteSpace(keyword))
+            return query;
+
+        var trimmed = keyword.Trim();
+        var likePattern = BuildEscapedLikePattern(trimmed);
+
+        return query.Where(x =>
+            EF.Functions.Like(
+                EF.Functions.Collate(x.HoTen, AccentInsensitiveCollation),
+                likePattern,
+                "\\") ||
+            (x.NoiMatTich != null && EF.Functions.Like(
+                EF.Functions.Collate(x.NoiMatTich, AccentInsensitiveCollation),
+                likePattern,
+                "\\")) ||
+            (x.DacDiemNhanDang != null && EF.Functions.Like(
+                EF.Functions.Collate(x.DacDiemNhanDang, AccentInsensitiveCollation),
+                likePattern,
+                "\\")) ||
+            x.NguoiThans.Any(r =>
+                EF.Functions.Like(
+                    EF.Functions.Collate(r.HoTen, AccentInsensitiveCollation),
+                    likePattern,
+                    "\\") ||
+                (r.SoDienThoai != null && r.SoDienThoai.Contains(trimmed))));
+    }
+
+    private static string BuildEscapedLikePattern(string input)
+    {
+        var escaped = input
+            .Replace("\\", "\\\\")
+            .Replace("%", "\\%")
+            .Replace("_", "\\_")
+            .Replace("[", "\\[");
+        return $"%{escaped}%";
+    }
 
     public Task<MissingPerson> CreateAsync(MissingPerson entity, List<UpdateRelativeDto>? relatives, long? userId) =>
         WithDbAsync(async db =>

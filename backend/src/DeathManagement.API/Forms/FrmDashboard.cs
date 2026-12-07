@@ -28,8 +28,9 @@ public class FrmDashboard : Form
     public FrmDashboard()
     {
         Text = "Hệ thống Quản lý Thi thể & Xác minh Danh tính";
-        ClientSize = new Size(1340, 780);
-        MinimumSize = new Size(1080, 640);
+        var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1480, 860);
+        ClientSize = new Size(Math.Min(1480, Math.Max(1200, workArea.Width - 40)), Math.Min(860, Math.Max(700, workArea.Height - 40)));
+        MinimumSize = new Size(1160, 680);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);

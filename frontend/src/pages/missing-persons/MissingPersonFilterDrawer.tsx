@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { MissingPersonFilterParams, GENDER_OPTIONS, STATUS_OPTIONS } from '../../types/MissingPerson';
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface MissingPersonFilterDrawerProps {
   onFilterChange: (filters: MissingPersonFilterParams) => void;
@@ -30,12 +32,53 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
     page: 1,
   });
 
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastEmittedKeywordRef = useRef<string>('');
+  const buildFiltersRef = useRef(buildFilters);
+  const onFilterChangeRef = useRef(onFilterChange);
+  buildFiltersRef.current = buildFilters;
+  onFilterChangeRef.current = onFilterChange;
+
+  useEffect(() => {
+    const trimmed = keyword.trim();
+    if (trimmed === lastEmittedKeywordRef.current) {
+      return;
+    }
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      lastEmittedKeywordRef.current = trimmed;
+      onFilterChangeRef.current(buildFiltersRef.current());
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+    };
+  }, [keyword]);
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    lastEmittedKeywordRef.current = keyword.trim();
     onFilterChange(buildFilters());
   };
 
   const handleReset = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    lastEmittedKeywordRef.current = '';
     setKeyword('');
     setGioiTinh('');
     setTrangThai('');
@@ -61,8 +104,9 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
           <div className="flex-1 min-w-[180px]">
             <input
               type="text"
+              aria-label="Tìm kiếm hồ sơ người mất tích"
               className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="🔍 Họ tên, nơi mất tích, đặc điểm..."
+              placeholder="🔍 Tìm họ tên, nơi mất tích, đặc điểm, tên/SĐT thân nhân..."
               value={keyword}
               onChange={e => setKeyword(e.target.value)}
             />
