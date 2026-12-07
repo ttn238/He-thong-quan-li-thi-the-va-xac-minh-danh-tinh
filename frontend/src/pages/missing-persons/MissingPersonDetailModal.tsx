@@ -42,6 +42,12 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
   const [charsDraft, setCharsDraft] = useState<MissingPersonCharacteristics>(EMPTY_CHARACTERISTICS);
   const [savingChars, setSavingChars] = useState(false);
   const [charsError, setCharsError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imageType, setImageType] = useState<'MatTich_ChanDung' | 'MatTich_DacDiem'>('MatTich_ChanDung');
+  const [imageDesc, setImageDesc] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
 
   const currentUser = authHelper.getCurrentUser();
   const canEditDetail = Boolean(
@@ -120,6 +126,43 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
       setCharsError(err?.message || 'Không thể cập nhật đặc điểm nhận dạng.');
     } finally {
       setSavingChars(false);
+    }
+  };
+
+  const handleUploadImage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail) return;
+    if (!selectedFile) {
+      setUploadError('Vui lòng chọn tệp ảnh (JPG, PNG, WEBP).');
+      return;
+    }
+    setUploadingImage(true);
+    setUploadError(null);
+    try {
+      await missingPersonService.uploadImage(detail.maHoSoMatTich, selectedFile, imageType, imageDesc);
+      setSelectedFile(null);
+      setImageDesc('');
+      await loadDetail();
+      onUpdated?.();
+    } catch (err: any) {
+      setUploadError(err?.message || 'Không thể tải ảnh lên.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleDeleteImage = async (imageId: number) => {
+    if (!detail) return;
+    setDeletingImageId(imageId);
+    setUploadError(null);
+    try {
+      await missingPersonService.deleteImage(detail.maHoSoMatTich, imageId);
+      await loadDetail();
+      onUpdated?.();
+    } catch (err: any) {
+      setUploadError(err?.message || 'Không thể xóa ảnh.');
+    } finally {
+      setDeletingImageId(null);
     }
   };
 
@@ -380,53 +423,125 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
               <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                 Tài khoản của bạn không có quyền xem album hình ảnh của hồ sơ này.
               </p>
-            ) : detail.hinhAnh.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                Chưa có hình ảnh nào được tải lên.
-              </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {detail.hinhAnh.map((img) => {
-                  const isProtected = img.duongDan === 'PRIVATE_PROTECTED_IMAGE';
-                  return (
-                    <div
-                      key={img.maHinhAnh}
-                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
-                    >
-                      <div className="flex h-36 items-center justify-center bg-slate-900/90 text-xs text-slate-300">
-                        {isProtected ? (
-                          <span>🔒 Ảnh nhạy cảm đã được bảo vệ</span>
-                        ) : (
-                          <img
-                            src={img.duongDan}
-                            alt={img.tenGoc}
-                            className="h-full w-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        )}
-                      </div>
-                      <div className="p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-semibold text-[#0f2b4d]">
-                            {img.tenGoc}
-                          </span>
-                          <span className="rounded bg-white px-2 py-0.5 text-xs text-slate-600">
-                            {img.kichThuocHienThi || `${img.kichThuoc} B`}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Loại: {img.loaiHinhAnh} · Người tải: {img.nguoiTaiLen}
-                        </p>
-                        {img.moTa && <p className="mt-2 text-sm text-slate-700">{img.moTa}</p>}
-                        <p className="mt-2 text-xs text-slate-400">
-                          {formatDateTimeDisplay(img.thoiGianTaiLen)}
-                        </p>
-                      </div>
+              <div className="space-y-4">
+                {canEditDetail && (
+                  <form
+                    onSubmit={handleUploadImage}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Tải ảnh người mất tích (Task 8.5)
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        Đã tải: {detail.hinhAnh.length}/6 ảnh
+                      </span>
                     </div>
-                  );
-                })}
+                    {uploadError && (
+                      <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        {uploadError}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                        disabled={uploadingImage || detail.hinhAnh.length >= 6}
+                        className="text-xs text-slate-700 file:mr-2 file:rounded-lg file:border-0 file:bg-[#0f2b4d] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                      />
+                      <select
+                        value={imageType}
+                        onChange={(e) => setImageType(e.target.value as 'MatTich_ChanDung' | 'MatTich_DacDiem')}
+                        disabled={uploadingImage || detail.hinhAnh.length >= 6}
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none"
+                      >
+                        <option value="MatTich_ChanDung">Ảnh chân dung</option>
+                        <option value="MatTich_DacDiem">Ảnh đặc điểm nhận dạng</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={imageDesc}
+                        onChange={(e) => setImageDesc(e.target.value)}
+                        placeholder="Mô tả ảnh (tùy chọn)..."
+                        disabled={uploadingImage || detail.hinhAnh.length >= 6}
+                        className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={uploadingImage || !selectedFile || detail.hinhAnh.length >= 6}
+                        className="rounded-lg bg-[#0f2b4d] px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        {uploadingImage ? 'Đang tải lên...' : 'Tải ảnh lên'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                {detail.hinhAnh.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+                    Chưa có hình ảnh nào được tải lên.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {detail.hinhAnh.map((img) => {
+                      const isProtected = img.duongDan === 'PRIVATE_PROTECTED_IMAGE';
+                      return (
+                        <div
+                          key={img.maHinhAnh}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                        >
+                          <div className="flex h-36 items-center justify-center bg-slate-900/90 text-xs text-slate-300">
+                            {isProtected ? (
+                              <span>🔒 Ảnh nhạy cảm đã được bảo vệ</span>
+                            ) : (
+                              <img
+                                src={img.duongDan}
+                                alt={img.tenGoc}
+                                className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            )}
+                          </div>
+                          <div className="p-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold text-[#0f2b4d]">
+                                {img.tenGoc}
+                              </span>
+                              <span className="rounded bg-white px-2 py-0.5 text-xs text-slate-600">
+                                {img.kichThuocHienThi || `${img.kichThuoc} B`}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-slate-500">
+                              Loại: {img.loaiHinhAnh} · Người tải: {img.nguoiTaiLen}
+                            </p>
+                            {img.moTa && <p className="mt-2 text-sm text-slate-700">{img.moTa}</p>}
+                            <div className="mt-2 flex items-center justify-between">
+                              <p className="text-xs text-slate-400">
+                                {formatDateTimeDisplay(img.thoiGianTaiLen)}
+                              </p>
+                              {canEditDetail && (
+                                <button
+                                  type="button"
+                                  disabled={deletingImageId === img.maHinhAnh}
+                                  onClick={() => handleDeleteImage(img.maHinhAnh)}
+                                  className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50"
+                                >
+                                  {deletingImageId === img.maHinhAnh ? 'Đang xóa...' : 'Xóa ảnh'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )
           )}

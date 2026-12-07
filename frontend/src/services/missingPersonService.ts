@@ -78,6 +78,37 @@ export const missingPersonService = {
       body: JSON.stringify({ trangThaiMoi, lyDo }),
     });
   },
+
+  /**
+   * Tải ảnh lên cho hồ sơ người mất tích (Task 8.5)
+   */
+  async uploadImage(
+    id: number,
+    file: File,
+    loaiHinhAnh: 'MatTich_ChanDung' | 'MatTich_DacDiem' = 'MatTich_ChanDung',
+    moTa?: string,
+  ): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('loaiHinhAnh', loaiHinhAnh);
+    if (moTa && moTa.trim()) {
+      formData.append('moTa', moTa.trim());
+    }
+
+    return await ApiClient.request<any>(`/missing-persons/${id}/images`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  /**
+   * Xóa ảnh khỏi hồ sơ người mất tích (Task 8.5)
+   */
+  async deleteImage(id: number, imageId: number): Promise<void> {
+    await ApiClient.request<void>(`/missing-persons/${id}/images/${imageId}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 export default missingPersonService;

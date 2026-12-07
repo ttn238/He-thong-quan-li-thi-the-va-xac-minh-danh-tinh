@@ -1,6 +1,10 @@
+using DeathManagement.API.DTOs.Image;
 using DeathManagement.API.DTOs.MissingPerson;
+using DeathManagement.API.Helpers;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 
@@ -13,10 +17,12 @@ namespace DeathManagement.API.Controllers;
 public class MissingPersonController : ControllerBase
 {
     private readonly IMissingPersonService _service;
+    private readonly IImageService? _images;
 
-    public MissingPersonController(IMissingPersonService? service = null)
+    public MissingPersonController(IMissingPersonService? service = null, IImageService? images = null)
     {
         _service = service ?? new MissingPersonService();
+        _images = images;
     }
 
     /// <summary>
@@ -234,6 +240,167 @@ public class MissingPersonController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Tải ảnh lên cho hồ sơ người mất tích (Task 8.5).
+    /// POST /api/v1/missing-persons/{id}/images
+    /// </summary>
+    [HttpPost("{id:long}/images")]
+    [RequestSizeLimit(FileHelper.MaxFileSizeInBytes * 2)]
+    public async Task<IActionResult> UploadImage(
+        long id,
+        [FromForm] IFormFile? file,
+        [FromForm] string? loaiHinhAnh,
+        [FromForm] string? moTa)
+    {
+        if (_images is null)
+            throw new InvalidOperationException("Dịch vụ hình ảnh chưa được cấu hình.");
+
+        if (id <= 0)
+            return BadRequest(new { message = "Mã hồ sơ người mất tích không hợp lệ." });
+
+        if (file is null || file.Length == 0)
+            return BadRequest(new { message = "Vui lòng chọn tệp ảnh." });
+
+        if (file.Length > FileHelper.MaxFileSizeInBytes)
+            return StatusCode(StatusCodes.Status413PayloadTooLarge,
+                new { message = $"Ảnh phải lớn hơn 0 và không quá {FileHelper.MaxFileSizeInBytes / (1024 * 1024)} MB." });
+
+        if (moTa is not null && moTa.Length > 500)
+            return BadRequest(new { message = "Mô tả ảnh tối đa 500 ký tự." });
+
+        try
+        {
+            var hoSo = await _service.GetByIdAsync(id);
+            if (hoSo is null)
+                return NotFound(new { message = $"Không tìm thấy hồ sơ người mất tích #{id}." });
+
+            var normalizedType = string.IsNullOrWhiteSpace(loaiHinhAnh)
+                ? ImageHelper.TypeMissingPortrait
+                : loaiHinhAnh.Trim();
+
+            if (!string.Equals(normalizedType, ImageHelper.TypeMissingPortrait, StringComparison.Ordinal) &&
+                !string.Equals(normalizedType, ImageHelper.TypeMissingFeatures, StringComparison.Ordinal))
+            {
+                return BadRequest(new
+                {
+                    message = $"Loại hình ảnh không hợp lệ. Chỉ chấp nhận '{ImageHelper.TypeMissingPortrait}' hoặc '{ImageHelper.TypeMissingFeatures}'."
+                });
+            }
+
+            var req = new UploadImageRequest
+            {
+                MaHoSoMatTich = id,
+                LoaiHinhAnh = normalizedType,
+                MoTa = string.IsNullOrWhiteSpace(moTa) ? null : moTa.Trim(),
+                MaTaiKhoanTaiLen = AccessControl.UserId ?? 0
+            };
+
+            await using var stream = file.OpenReadStream();
+            var created = await _images.TaiLenHinhAnhTuStreamAsync(stream, file.FileName, req);
+            return CreatedAtAction(nameof(GetImage), new { id, imageId = created.MaHinhAnh }, created);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Đọc dữ liệu tệp ảnh của hồ sơ người mất tích (Task 8.5).
+    /// GET /api/v1/missing-persons/{id}/images/{imageId}
+    /// </summary>
+    [HttpGet("{id:long}/images/{imageId:long}")]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> GetImage(long id, long imageId)
+    {
+        if (_images is null)
+            throw new InvalidOperationException("Dịch vụ hình ảnh chưa được cấu hình.");
+
+        if (id <= 0 || imageId <= 0)
+            return BadRequest(new { message = "Mã hồ sơ hoặc mã hình ảnh không hợp lệ." });
+
+        try
+        {
+            var hoSo = await _service.GetByIdAsync(id);
+            if (hoSo is null)
+                return NotFound(new { message = $"Không tìm thấy hồ sơ người mất tích #{id}." });
+
+            var imgMeta = hoSo.HinhAnh.FirstOrDefault(x => x.MaHinhAnh == imageId);
+            if (imgMeta is null)
+                return NotFound(new { message = $"Không tìm thấy ảnh #{imageId} thuộc hồ sơ #{id}." });
+
+            var bytes = await _images.DocDuLieuHinhAnhAsync(imageId, hoSo.CoQuyenXemHinhAnh);
+            if (bytes is null)
+                return NotFound(new { message = "Không tìm thấy tệp ảnh hoặc bạn không có quyền xem ảnh này." });
+
+            var contentType = imgMeta.TenGoc.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                ? "image/png"
+                : imgMeta.TenGoc.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                    ? "image/webp"
+                    : "image/jpeg";
+
+            return File(bytes, contentType);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Xóa mềm một hình ảnh khỏi hồ sơ người mất tích (Task 8.5).
+    /// DELETE /api/v1/missing-persons/{id}/images/{imageId}
+    /// </summary>
+    [HttpDelete("{id:long}/images/{imageId:long}")]
+    public async Task<IActionResult> DeleteImage(long id, long imageId)
+    {
+        if (_images is null)
+            throw new InvalidOperationException("Dịch vụ hình ảnh chưa được cấu hình.");
+
+        if (id <= 0 || imageId <= 0)
+            return BadRequest(new { message = "Mã hồ sơ hoặc mã hình ảnh không hợp lệ." });
+
+        try
+        {
+            var hoSo = await _service.GetByIdAsync(id);
+            if (hoSo is null)
+                return NotFound(new { message = $"Không tìm thấy hồ sơ người mất tích #{id}." });
+
+            if (!hoSo.HinhAnh.Any(x => x.MaHinhAnh == imageId))
+                return NotFound(new { message = $"Không tìm thấy ảnh #{imageId} thuộc hồ sơ #{id}." });
+
+            var deleted = await _images.XoaHinhAnhAsync(imageId, AccessControl.UserId ?? 0);
+            if (!deleted)
+                return NotFound(new { message = $"Không thể xóa ảnh #{imageId}." });
+
+            return Ok(new { message = $"Đã xóa ảnh #{imageId} khỏi hồ sơ #{id}." });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
         }
     }
 }
