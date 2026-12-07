@@ -214,7 +214,7 @@ He-thong-quan-ly-thi-the-va-xac-minh-danh-tinh/
 │   ├── app/                      # Face matching, OCR, Image enhancement
 │   └── requirements.txt
 │
-├── database/                     # Scripts khởi tạo & di chuyển CSDL (01 -> 09)
+├── database/                     # Scripts khởi tạo & di chuyển CSDL (01 -> 10)
 │
 ├── docs/                         # Hồ sơ tài liệu thiết kế hệ thống
 │   ├── requirements/             # Đặc tả yêu cầu chức năng & phi chức năng

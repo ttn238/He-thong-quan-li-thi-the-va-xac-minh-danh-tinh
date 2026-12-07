@@ -3,6 +3,9 @@ import type {
   IncidentType,
   SubmitIncidentPayload,
   SubmitIncidentResult,
+  TrackIncidentPayload,
+  IncidentTrackingResult,
+  ProcessIncidentPayload,
 } from '../types/Incident';
 
 export const incidentService = {
@@ -52,6 +55,20 @@ export const incidentService = {
     return await ApiClient.request<SubmitIncidentResult>('/incidents/with-images', {
       method: 'POST',
       body: formData,
+    });
+  },
+
+  async track(payload: TrackIncidentPayload): Promise<IncidentTrackingResult[]> {
+    return await ApiClient.request<IncidentTrackingResult[]>('/incidents/track', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async process(maTinBao: number, payload: ProcessIncidentPayload): Promise<void> {
+    await ApiClient.request<void>(`/incidents/${maTinBao}/process`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 };

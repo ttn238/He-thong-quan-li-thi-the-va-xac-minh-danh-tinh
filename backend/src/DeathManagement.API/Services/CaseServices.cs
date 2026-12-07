@@ -11,11 +11,11 @@ namespace DeathManagement.API.Services;
 public class TinBaoService(ApplicationDbContext db)
 {
     /// <summary>Cán bộ xử lý tin báo (DaTiepNhan / TuChoi / YeuCauBoSung / DangXacMinh / DaXuLy)</summary>
-    public async Task XuLyTinBaoAsync(int maTinBao, string quyetDinh)
+    public async Task XuLyTinBaoAsync(int maTinBao, string? quyetDinh, string? phanHoiNguoiBao = null)
     {
         AccessControl.Require(ResourceIncident, ActionConfirm);
         var uid = AccessControl.UserId!.Value;           // lấy từ token, không nhận từ UI
-        await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_XuLyTinBao {maTinBao}, {uid}, {quyetDinh}");
+        await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_XuLyTinBao {maTinBao}, {uid}, {quyetDinh}, {phanHoiNguoiBao}");
     }
 
     public async Task<int> GuiTinBaoAsync(GuiTinBaoRequest req)

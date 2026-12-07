@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
@@ -33,6 +34,175 @@ public class IncidentController : ControllerBase
     public IncidentController(Func<GuiTinBaoRequest, Task<int>> submitHandler)
     {
         _submitHandler = submitHandler;
+    }
+
+    /// <summary>Tra cứu tiến trình tin báo bằng mã tra cứu hoặc số điện thoại người gửi.</summary>
+    [HttpPost("track")]
+    public async Task<IActionResult> Track([FromBody] TrackIncidentRequest request)
+    {
+        AccessControl.RequireAny((ResourceIncident, ActionView), (ResourceIncident, ActionCreate));
+
+        var code = request.MaTin?.Trim().ToUpperInvariant();
+        if (!string.IsNullOrWhiteSpace(request.SoDienThoai)
+            && !Regex.IsMatch(request.SoDienThoai.Trim(), @"^[+\d\s().-]+$"))
+            return BadRequest(new { message = "Số điện thoại chỉ được chứa chữ số và ký tự định dạng thông thường." });
+        var phone = NormalizePhone(request.SoDienThoai);
+        if (string.IsNullOrWhiteSpace(code) == string.IsNullOrWhiteSpace(phone))
+            return BadRequest(new { message = "Nhập mã tra cứu hoặc số điện thoại người gửi." });
+        if (code != null && !Regex.IsMatch(code, @"^TB\d{6,10}$"))
+            return BadRequest(new { message = "Mã tra cứu cần có dạng TB000001." });
+        if (phone != null && !Regex.IsMatch(phone, @"^\d{9,12}$"))
+            return BadRequest(new { message = "Số điện thoại cần có từ 9 đến 12 chữ số." });
+
+        var scope = AccessControl.ScopeOf(ResourceIncident, ActionView)
+            ?? AccessControl.ScopeOf(ResourceIncident, ActionCreate);
+        if (scope is not ScopeOwn and not ScopeAll)
+            return StatusCode(403, new { message = "Phạm vi quyền hiện tại không cho phép tra cứu tiến trình tin báo." });
+        var accountId = AccessControl.UserId;
+        var db = _db ?? Program.NewDb();
+        try
+        {
+            var rows = scope == ScopeOwn
+                ? await QueryOwnIncidentsAsync(db, code, phone, accountId ?? 0)
+                : await QueryIncidentsAsync(db, code, phone);
+
+            if (rows.Count == 0)
+                return NotFound(new { message = "Không tìm thấy tin báo phù hợp với thông tin tra cứu." });
+
+            var results = new List<IncidentTrackingDto>(rows.Count);
+            foreach (var row in rows)
+            {
+                var history = await LoadPublicHistoryAsync(db, row.MaTin, row.NgayTiepNhan, row.NgayCapNhat, row.TrangThai);
+                results.Add(new IncidentTrackingDto
+                {
+                    MaTin = row.MaTin,
+                    TieuDe = row.TieuDe,
+                    TenLoaiTinBao = row.TenLoaiTinBao,
+                    NgayTiepNhan = row.NgayTiepNhan,
+                    NgayCapNhat = row.NgayCapNhat,
+                    TrangThai = row.TrangThai,
+                    NhanTrangThai = GetStatusLabel(row.TrangThai),
+                    PhanHoiNguoiBao = row.PhanHoiNguoiBao,
+                    LichSu = history
+                });
+            }
+
+            return Ok(results);
+        }
+        finally
+        {
+            if (_db == null) await db.DisposeAsync();
+        }
+    }
+
+    private static async Task<List<IncidentTrackingRow>> QueryIncidentsAsync(
+        ApplicationDbContext db, string? code, string? phone)
+    {
+        return await db.Database.SqlQuery<IncidentTrackingRow>($"""
+            SELECT TOP (20) t.MaTin, t.TieuDe, l.TenLoaiTinBao, t.NgayTiepNhan, t.NgayCapNhat,
+                   t.TrangThai, t.PhanHoiNguoiBao
+            FROM dbo.TinBao t
+            INNER JOIN dbo.LoaiTinBao l ON l.MaLoaiTinBao = t.MaLoaiTinBao
+            WHERE ({code} IS NOT NULL AND t.MaTin = {code})
+               OR ({phone} IS NOT NULL AND
+                   REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ISNULL(t.SoDienThoaiNguoiBao, ''), ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = {phone})
+            ORDER BY t.NgayTiepNhan DESC
+            """).ToListAsync();
+    }
+
+    /// <summary>Cán bộ cập nhật trạng thái và/hoặc phản hồi công khai cho người gửi.</summary>
+    [HttpPost("{id:int}/process")]
+    public async Task<IActionResult> Process(int id, [FromBody] ProcessIncidentRequest request)
+    {
+        AccessControl.Require(ResourceIncident, ActionConfirm);
+        var status = string.IsNullOrWhiteSpace(request.TrangThai) ? null : request.TrangThai.Trim();
+        var feedback = string.IsNullOrWhiteSpace(request.PhanHoiNguoiBao) ? null : request.PhanHoiNguoiBao.Trim();
+        var validStatuses = new[] { "MoiTiepNhan", "DaTiepNhan", "TuChoi", "YeuCauBoSung", "DangXacMinh", "DaXuLy" };
+        if (status != null && !validStatuses.Contains(status))
+            return BadRequest(new { message = "Trạng thái xử lý không hợp lệ." });
+        if (feedback?.Length > 1000)
+            return BadRequest(new { message = "Phản hồi không được vượt quá 1000 ký tự." });
+        if (status == null && feedback == null)
+            return BadRequest(new { message = "Hãy chọn trạng thái hoặc nhập phản hồi cho người báo." });
+
+        var db = _db ?? Program.NewDb();
+        try
+        {
+            await new TinBaoService(db).XuLyTinBaoAsync(id, status, feedback);
+            return NoContent();
+        }
+        finally
+        {
+            if (_db == null) await db.DisposeAsync();
+        }
+    }
+
+    private static async Task<List<IncidentTrackingRow>> QueryOwnIncidentsAsync(
+        ApplicationDbContext db, string? code, string? phone, long accountId)
+    {
+        return await db.Database.SqlQuery<IncidentTrackingRow>($"""
+            SELECT TOP (20) t.MaTin, t.TieuDe, l.TenLoaiTinBao, t.NgayTiepNhan, t.NgayCapNhat,
+                   t.TrangThai, t.PhanHoiNguoiBao
+            FROM dbo.TinBao t
+            INNER JOIN dbo.LoaiTinBao l ON l.MaLoaiTinBao = t.MaLoaiTinBao
+            WHERE t.MaTaiKhoanTiepNhan = {accountId}
+              AND (({code} IS NOT NULL AND t.MaTin = {code})
+                OR ({phone} IS NOT NULL AND
+                    REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ISNULL(t.SoDienThoaiNguoiBao, ''), ' ', ''), '-', ''), '(', ''), ')', ''), '+', '') = {phone}))
+            ORDER BY t.NgayTiepNhan DESC
+            """).ToListAsync();
+    }
+
+    private static async Task<List<IncidentTrackingHistoryDto>> LoadPublicHistoryAsync(
+        ApplicationDbContext db, string maTin, DateTime ngayTiepNhan, DateTime ngayCapNhat, string currentStatus)
+    {
+        var rows = await db.Database.SqlQuery<AuditHistoryRow>($"""
+            SELECT ThoiGian, HanhDong, DoiTuongTacDong
+            FROM dbo.NhatKyHeThong
+            WHERE DoiTuongTacDong = {"TinBao#" + maTin}
+               OR (HanhDong = N'UPDATE' AND DoiTuongTacDong LIKE {"TinBao#" + maTin + " % -> %"})
+            ORDER BY ThoiGian
+            """).ToListAsync();
+
+        var events = new List<IncidentTrackingHistoryDto>();
+        foreach (var row in rows)
+        {
+            if (row.HanhDong == "INSERT")
+                events.Add(new(row.ThoiGian, "MoiTiepNhan", GetStatusLabel("MoiTiepNhan"), null));
+            var arrow = row.DoiTuongTacDong?.LastIndexOf(" -> ", StringComparison.Ordinal) ?? -1;
+            if (arrow < 0) continue;
+            var prefixLength = ("TinBao#" + maTin).Length;
+            var start = row.DoiTuongTacDong!.LastIndexOf(' ', arrow);
+            var from = start >= prefixLength ? row.DoiTuongTacDong[(start + 1)..arrow] : null;
+            var to = row.DoiTuongTacDong[(arrow + 4)..].Trim();
+            if (from != null && IsKnownStatus(to))
+                events.Add(new(row.ThoiGian, to, GetStatusLabel(to), GetStatusLabel(from)));
+        }
+
+        if (events.Count == 0)
+            events.Add(new(ngayTiepNhan, "MoiTiepNhan", GetStatusLabel("MoiTiepNhan"), null));
+        if (!string.Equals(events[^1].TrangThai, currentStatus, StringComparison.Ordinal))
+            events.Add(new(ngayCapNhat, currentStatus, GetStatusLabel(currentStatus), GetStatusLabel(events[^1].TrangThai)));
+        return events;
+    }
+
+    private static bool IsKnownStatus(string value) => value is "MoiTiepNhan" or "DaTiepNhan" or "YeuCauBoSung" or "TuChoi" or "DangXacMinh" or "DaXuLy";
+    private static string GetStatusLabel(string value) => value switch
+    {
+        "MoiTiepNhan" => "Tiếp nhận",
+        "DaTiepNhan" => "Đã tiếp nhận",
+        "YeuCauBoSung" => "Cần bổ sung thông tin",
+        "TuChoi" => "Không tiếp nhận",
+        "DangXacMinh" => "Đang xác minh",
+        "DaXuLy" => "Đã xử lý",
+        _ => "Đang cập nhật"
+    };
+
+    private static string? NormalizePhone(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        return digits.Length == 0 ? null : digits;
     }
 
     /// <summary>

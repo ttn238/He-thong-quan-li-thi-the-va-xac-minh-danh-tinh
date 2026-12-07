@@ -31,6 +31,46 @@ export interface SubmitIncidentResult {
   thongBao: string;
 }
 
+export type IncidentStatus = 'MoiTiepNhan' | 'DaTiepNhan' | 'YeuCauBoSung' | 'TuChoi' | 'DangXacMinh' | 'DaXuLy';
+
+export interface IncidentTrackingHistory {
+  thoiGian: string;
+  trangThai: IncidentStatus;
+  nhanTrangThai: string;
+  tuTrangThai?: string | null;
+}
+
+export interface IncidentTrackingResult {
+  maTin: string;
+  tieuDe: string;
+  tenLoaiTinBao: string;
+  ngayTiepNhan: string;
+  ngayCapNhat: string;
+  trangThai: IncidentStatus;
+  nhanTrangThai: string;
+  phanHoiNguoiBao?: string | null;
+  lichSu: IncidentTrackingHistory[];
+}
+
+export interface TrackIncidentPayload {
+  maTin?: string;
+  soDienThoai?: string;
+}
+
+export interface ProcessIncidentPayload {
+  trangThai?: IncidentStatus;
+  phanHoiNguoiBao?: string;
+}
+
+export const INCIDENT_STATUS_OPTIONS: { value: IncidentStatus; label: string }[] = [
+  { value: 'MoiTiepNhan', label: 'Tiếp tục xử lý' },
+  { value: 'DaTiepNhan', label: 'Đã tiếp nhận' },
+  { value: 'DangXacMinh', label: 'Đang xác minh' },
+  { value: 'YeuCauBoSung', label: 'Yêu cầu bổ sung' },
+  { value: 'TuChoi', label: 'Từ chối tiếp nhận' },
+  { value: 'DaXuLy', label: 'Hoàn tất xử lý' },
+];
+
 export const PRIORITY_OPTIONS: { value: IncidentPriority; label: string; badgeClass: string }[] = [
   { value: 'KhanCap', label: 'Cấp độ 1 — Khẩn cấp', badgeClass: 'bg-red-100 text-red-800' },
   { value: 'Cao', label: 'Cấp độ 2 — Cao', badgeClass: 'bg-amber-100 text-amber-800' },

@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import VerificationHistoryTable from './VerificationHistoryTable';
 
 const VerificationHistoryPage: React.FC = () => {
-  const [bodyInput, setBodyInput] = useState('');
-  const [missingInput, setMissingInput] = useState('');
-  const [appliedBodyId, setAppliedBodyId] = useState<number | undefined>(undefined);
-  const [appliedMissingId, setAppliedMissingId] = useState<number | undefined>(undefined);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialBody = searchParams.get('maHoSoThiThe') ?? '';
+  const initialMissing = searchParams.get('maHoSoMatTich') ?? '';
+  const [bodyInput, setBodyInput] = useState(initialBody);
+  const [missingInput, setMissingInput] = useState(initialMissing);
+  const [appliedBodyId, setAppliedBodyId] = useState<number | undefined>(() => Number(initialBody) > 0 ? Number(initialBody) : undefined);
+  const [appliedMissingId, setAppliedMissingId] = useState<number | undefined>(() => Number(initialMissing) > 0 ? Number(initialMissing) : undefined);
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -13,6 +17,10 @@ const VerificationHistoryPage: React.FC = () => {
     const m = Number(missingInput.trim());
     setAppliedBodyId(bodyInput.trim() && b > 0 ? b : undefined);
     setAppliedMissingId(missingInput.trim() && m > 0 ? m : undefined);
+    const next = new URLSearchParams();
+    if (bodyInput.trim() && b > 0) next.set('maHoSoThiThe', String(b));
+    if (missingInput.trim() && m > 0) next.set('maHoSoMatTich', String(m));
+    setSearchParams(next, { replace: true });
   };
 
   const handleReset = () => {
@@ -20,6 +28,7 @@ const VerificationHistoryPage: React.FC = () => {
     setMissingInput('');
     setAppliedBodyId(undefined);
     setAppliedMissingId(undefined);
+    setSearchParams({}, { replace: true });
   };
 
   return (

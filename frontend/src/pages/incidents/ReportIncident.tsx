@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import incidentService from '../../services/incidentService';
 import {
   PRIORITY_OPTIONS,
@@ -274,6 +275,12 @@ const ReportIncident: React.FC = () => {
           </div>
 
           <div className="mt-6 flex justify-center gap-3">
+            <Link
+              to={`/incidents/track?maTin=${encodeURIComponent(result.maTin)}`}
+              className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] transition"
+            >
+              Theo dõi tiến trình
+            </Link>
             <button
               type="button"
               onClick={handleResetForm}

@@ -101,6 +101,11 @@ export const bodyService = {
   getImage(maHoSoThiThe: number, maHinhAnh: number): Promise<Blob> {
     return ApiClient.getBlob(`${BASE}/${maHoSoThiThe}/images/${maHinhAnh}`);
   },
+
+  /** Ảnh người mất tích cũng chỉ được tải qua API đã kiểm tra quyền. */
+  getMissingPersonImage(maHoSoMatTich: number, maHinhAnh: number): Promise<Blob> {
+    return ApiClient.getBlob(`/missing-persons/${maHoSoMatTich}/images/${maHinhAnh}`);
+  },
 };
 
 export default bodyService;

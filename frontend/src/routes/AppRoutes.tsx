@@ -5,11 +5,13 @@ import Login from '../pages/auth/Login';
 import BodyProfile from '../pages/bodies/BodyProfile';
 import UserDashboard from '../pages/dashboard/UserDashboard';
 import AiResultPage from '../pages/identification/AiResultPage';
+import MatchingPage from '../pages/identification/MatchingPage';
 import RoleManagement from '../pages/roles/RoleManagement';
 import StorageManagement from '../pages/storage/StorageManagement';
 import { BodyDetailPage, BodyListPage } from '../pages/bodies';
 import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
 import ReportIncident from '../pages/incidents/ReportIncident';
+import TrackIncidentPage from '../pages/incidents/TrackIncidentPage';
 import VerificationHistoryPage from '../pages/verification/VerificationHistoryPage';
 import UserManagement from '../pages/users/UserManagement';
 import { authService } from '../services/authService';
@@ -32,6 +34,7 @@ export default function AppRoutes() {
                 <Route path="/dashboard" element={<UserDashboard />} />
                 <Route path="/missing-persons" element={<MissingPersonManagement />} />
                 <Route path="/incidents/report" element={<ReportIncident />} />
+                <Route path="/incidents/track" element={<TrackIncidentPage />} />
                 <Route
                     path="*"
                     element={
@@ -53,6 +56,7 @@ export default function AppRoutes() {
                 <Route path="/storage/locations" element={<StorageManagement />} />
                 <Route path="/identification/ai-result" element={<AiResultPage />} />
                 <Route path="/identification/ai-result/:requestId" element={<AiResultPage />} />
+                <Route path="/identification/matching" element={<MatchingPage />} />
                 <Route path="/verifications/history" element={<VerificationHistoryPage />} />
             </Route>
 

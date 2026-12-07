@@ -65,6 +65,10 @@ dotnet test tests/backend/DeathManagement.Tests/DeathManagement.Tests.csproj --f
 - `PUT /bodies/{id}`: Cập nhật thông tin khám nghiệm/tiếp nhận.
 - `POST /bodies/{id}/images`: Tải ảnh thi thể lên vùng lưu trữ an toàn.
 
+### 2.5. Nhóm Tin báo (`/api/v1/incidents`)
+- `POST /incidents/track`: Tra cứu tiến trình bằng `maTin` (ví dụ `TB000123`) hoặc `soDienThoai`; người dân chỉ xem tin báo thuộc tài khoản của mình, cán bộ có phạm vi xem phù hợp có thể tra cứu toàn bộ. Phản hồi chỉ trả dữ liệu công khai, trạng thái và lịch sử đổi trạng thái; không trả nội dung, địa điểm, danh tính người báo hoặc ghi chú xử lý nội bộ.
+- `POST /incidents/{id}/process`: Cán bộ có quyền `INCIDENT:CONFIRM` cập nhật `trangThai` hợp lệ, `phanHoiNguoiBao` công khai, hoặc cả hai. Phản hồi công khai được lưu riêng trong `TinBao.PhanHoiNguoiBao`; ghi chú nội bộ `GhiChuXuLy` không được đưa vào màn tra cứu.
+
 #### API ảnh hồ sơ thi thể (đã triển khai)
 
 Controller `BodyController` đăng ký cả hai tiền tố `api/bodies` và `api/v1/bodies`. Hai endpoint dưới đây cần `Authorization: Bearer <JWT>`; không có đường dẫn tĩnh nào trỏ vào thư mục chứa ảnh.
@@ -97,9 +101,9 @@ dotnet run --project backend/src/DeathManagement.API -- --body-api --urls "http:
 
 Cổng 5000 là đích proxy `/api` của `frontend/vite.config.ts`, nên bật cả hai URL để thử trực tiếp trên trình duyệt qua `http://localhost:5173/bodies/{id}`.
 
-### 2.5. Nhóm AI & Matching (`/api/v1/identification`)
-- `POST /identification/match`: Kích hoạt đối chiếu 1 hồ sơ với cơ sở dữ liệu.
-- `GET /identification/results/{recordId}`: Xem danh sách gợi ý và điểm % matching.
+### 2.6. Nhóm AI & Matching (`/api/v1/identification`)
+- `POST /identification/match`: Cần `MATCHING:CREATE`, `BODY:VIEW`, `MISSING_PERSON:VIEW`. Nhận `{ "maHoSoThiThe": 123, "diemToiThieu": 50.01 }`, gọi `sp_ChayDoiSanh`, trả ứng viên theo điểm giảm dần cùng mức phù hợp và trạng thái. Điểm số là đối sánh tiêu chí dữ liệu; UI tải ảnh qua endpoint có quyền để cán bộ tự so sánh.
+- `POST /identification/matches/{maDoiSanh}/verification`: Cần `VERIFICATION:CREATE`; tạo phiên `XacMinh` qua `sp_TaoXacMinh`. Chỉ ứng viên đang `ChoXuLy` mới được chuyển; phản hồi gồm mã phiên và mã hai hồ sơ để mở trang lịch sử xác minh.
 - `POST /identification/ocr-plate`: Yêu cầu AI trích xuất biển số xe từ ảnh hiện trường.
 - `POST /identification/face-search`: Tìm kiếm người bằng tải ảnh trực tiếp.
 
@@ -135,24 +139,24 @@ Ví dụ kết quả rút gọn:
 
 Backend image API mặc định nghe tại cổng `5000`, AI Service tại `8000`. Cấu hình `Jwt:Key` (biến môi trường `Jwt__Key`) giống nhau cho ứng dụng desktop tạo JWT và Image API; khóa phải có ít nhất 32 byte. Đặt `AiService:BaseUrl` và `AiService:TimeoutSeconds` để cấu hình kết nối và thời gian chờ.
 
-### 2.6. Nhóm Xác minh & Phê duyệt (`/api/v1/verification`)
+### 2.7. Nhóm Xác minh & Phê duyệt (`/api/v1/verification`)
 - `GET /verification/requests`: Lấy danh sách yêu cầu xác nhận cần xử lý.
 - `POST /verification/requests`: Người dùng gửi yêu cầu nhận người thân kèm minh chứng.
 - `PUT /verification/requests/{id}/approve`: Cán bộ phê duyệt xác nhận danh tính.
 - `PUT /verification/requests/{id}/reject`: Cán bộ từ chối kèm lý do.
 - `PUT /verification/requests/{id}/request-info`: Cán bộ yêu cầu bổ sung thông tin.
 
-### 2.7. Nhóm Bàn giao (`/api/v1/handover`)
+### 2.8. Nhóm Bàn giao (`/api/v1/handover`)
 - `POST /handover`: Lập biên bản và hoàn tất thủ tục bàn giao thi thể.
 - `GET /handover/{id}`: Xem biên bản bàn giao.
 
-### 2.8. Nhóm Thông báo & Báo cáo (`/api/v1/notifications`, `/api/v1/reports`)
+### 2.9. Nhóm Thông báo & Báo cáo (`/api/v1/notifications`, `/api/v1/reports`)
 - `GET /notifications`: Xem danh sách thông báo của tài khoản.
 - `PUT /notifications/{id}/read`: Đánh dấu thông báo đã đọc.
 - `GET /reports/dashboard`: Thống kê số liệu Dashboard cho Admin/Officer.
 - `GET /reports/export`: Xuất báo cáo thống kê định dạng PDF hoặc Excel.
 
-### 2.9. AI Service – Tra cứu địa điểm (`POST /api/v1/location/search`)
+### 2.10. AI Service – Tra cứu địa điểm (`POST /api/v1/location/search`)
 
 > Endpoint của **ai-service** (FastAPI, mặc định `http://localhost:8000`), chỉ mở trong mạng nội bộ. Backend chưa tích hợp; khi tích hợp, backend gọi endpoint này rồi trả kết quả cho client. Endpoint nhận **chuỗi văn bản** (chuỗi do OCR đọc ra hoặc địa chỉ nhập tay) và trả về **danh sách gợi ý**; kết quả **không bao giờ được coi là đã xác minh**.
 

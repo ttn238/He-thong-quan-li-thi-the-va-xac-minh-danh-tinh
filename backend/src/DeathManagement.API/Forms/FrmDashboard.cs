@@ -884,7 +884,7 @@ public class FrmDashboard : Form
         var cardMatch = CreateSectionCard("🔍 Đối chiếu ghép cặp & Phê duyệt xác minh");
         var lblMatchDesc = new Label
         {
-            Text = "Tra cứu đầy đủ lịch sử các lần thẩm tra, kết luận, trình duyệt, phê duyệt hoặc từ chối duyệt và nhật ký hệ thống.",
+            Text = "Chạy đối sánh, so sánh hồ sơ song song, chuyển ứng viên sang thẩm tra và theo dõi lịch sử xác minh.",
             Font = UITheme.FontRegular(9.5f),
             ForeColor = UITheme.DarkText,
             Location = new Point(20, 56),
@@ -892,13 +892,39 @@ public class FrmDashboard : Form
         };
         var canViewVerification = AccessControl.Can(ResourceVerification, ActionView)
             || AccessControl.Can(ResourceVerification, ActionApprove);
+        var canRunMatching = AccessControl.Can(ResourceMatching, ActionCreate)
+            && AccessControl.Can(ResourceBody, ActionView)
+            && AccessControl.Can(ResourceMissingPerson, ActionView);
+        var btnDoiSanh = new Button
+        {
+            Text = "🔍  CHẠY ĐỐI SÁNH & SO SÁNH HỒ SƠ",
+            AutoSize = true,
+            MinimumSize = new Size(280, 42),
+            Padding = new Padding(14, 0, 14, 0),
+            Location = new Point(20, 120),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            Cursor = Cursors.Hand,
+            Enabled = canRunMatching
+        };
+        btnDoiSanh.FlatAppearance.BorderSize = 0;
+        btnDoiSanh.Click += (_, _) =>
+        {
+            if (!PermissionUi.Check(this, ResourceMatching, ActionCreate)
+                || !PermissionUi.Check(this, ResourceBody, ActionView)
+                || !PermissionUi.Check(this, ResourceMissingPerson, ActionView)) return;
+            using var f = new FrmDoiSanhXacMinh();
+            f.ShowDialog(this);
+        };
         var btnLichSuXacMinh = new Button
         {
             Text = "📜  MỞ LỊCH SỬ XÁC MINH & PHÊ DUYỆT",
             AutoSize = true,
             MinimumSize = new Size(280, 42),
             Padding = new Padding(14, 0, 14, 0),
-            Location = new Point(20, 120),
+            Location = new Point(20, 174),
             FlatStyle = FlatStyle.Flat,
             BackColor = ColorTranslator.FromHtml("#0f766e"),
             ForeColor = Color.White,
@@ -913,7 +939,7 @@ public class FrmDashboard : Form
             using var f = new FrmLichSuXacMinh();
             f.ShowDialog(this);
         };
-        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnLichSuXacMinh });
+        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnDoiSanh, btnLichSuXacMinh });
 
         pnlSplit.Controls.Add(cardAi, 0, 0);
         pnlSplit.Controls.Add(cardMatch, 1, 0);
