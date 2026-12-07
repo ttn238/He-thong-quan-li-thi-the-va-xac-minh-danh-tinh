@@ -4,21 +4,35 @@
 
 @theme {
     --color-navy: #0f2b4d;
+    --color-navy-dark: #0b223d;
     --color-brand: #1f5fae;
+    --color-brand-hover: #174c8c;
+    --color-sidebar-hover: #173b66;
+    --color-sidebar-active: #1565c0;
     --color-muted: #7a8699;
     --color-line: #d9e0ea;
+    --color-bg: #eef2f7;
     --color-soft: #f6f8fb;
+    --color-gold: #f2c94c;
+    --color-green: #1fa971;
+    --color-red: #c0392b;
 }
 
 :root {
     --navy: #0f2b4d;
+    --navy-dark: #0b223d;
     --blue: #1f5fae;
+    --blue-hover: #174c8c;
+    --sidebar-hover: #173b66;
+    --sidebar-active: #1565c0;
     --muted: #7a8699;
     --line: #d9e0ea;
     --bg: #eef2f7;
     --soft: #f6f8fb;
+    --gold: #f2c94c;
     --red: #c0392b;
-    --green: #1fa971
+    --green: #1fa971;
+    --dark-text: #1e293b
 }
 
 * {
@@ -27,9 +41,40 @@
 
 body {
     margin: 0;
-    font-family: 'Segoe UI',system-ui,sans-serif;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     background: var(--bg);
-    color: var(--navy)
+    color: var(--dark-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+    background: rgba(31, 95, 174, 0.18);
+    color: var(--navy);
+}
+
+:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+/* Shared UI utilities matching WinForms UITheme */
+.app-surface {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.app-btn-primary {
+    background: var(--navy);
+    color: #fff;
+    border: 1px solid var(--navy);
+    font-weight: 600;
+    transition: background-color .15s ease;
+}
+
+.app-btn-primary:hover {
+    background: var(--blue);
+    border-color: var(--blue);
 }
 
 .lg-page {
