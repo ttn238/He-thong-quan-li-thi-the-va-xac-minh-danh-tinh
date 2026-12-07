@@ -79,17 +79,21 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
 
   const statusStyle = getStatusStyles(summary?.mucDoCanhBao ?? 'BinhThuong');
   const fullZones = summary?.chiTietTheoKhu.filter((z) => z.daDay) ?? [];
+  const kpiCardClass = compact
+    ? 'bg-slate-50/75 p-4 rounded-xl border border-slate-200/90 hover:border-slate-300 transition-colors flex flex-col justify-between'
+    : 'bg-white p-4 rounded-xl shadow-xs border border-slate-200 hover:border-slate-300 transition-colors flex flex-col justify-between';
 
   return (
     <div className="space-y-4">
       {/* Header nhỏ + nút làm mới */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
             Bảng điều khiển công suất kho lưu trữ
           </h2>
           {summary && (
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusStyle.badgeBg}`}>
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusStyle.badgeBg}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.barColor}`} aria-hidden="true" />
               {statusStyle.label}
             </span>
           )}
@@ -97,7 +101,7 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
 
         <div className="flex items-center gap-3 text-xs text-slate-500">
           {summary?.thoiGianCapNhat && (
-            <span>
+            <span className="tabular-nums">
               Cập nhật: {new Date(summary.thoiGianCapNhat).toLocaleTimeString('vi-VN')}
             </span>
           )}
@@ -105,9 +109,22 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
             type="button"
             onClick={handleRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium transition disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-medium transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Đang cập nhật...' : '↻ Làm mới'}
+            <svg
+              className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            {loading ? 'Đang cập nhật...' : 'Làm mới'}
           </button>
         </div>
       </div>
@@ -126,66 +143,88 @@ export const MortuaryKpiPanel: React.FC<MortuaryKpiPanelProps> = ({
       )}
 
       {/* 5 Thẻ KPI tổng quan */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         {/* KPI 1: Khu vực & Tủ */}
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200 border-l-4 border-l-slate-900">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Khu vực &amp; Tủ</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">
-            {loading && !summary ? '...' : `${summary?.tongSoKhuVuc ?? 0} khu / ${summary?.tongSoTu ?? 0} tủ`}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">Phân cấp vật lý nhà xác</p>
+        <div className={kpiCardClass}>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-slate-800 shrink-0" aria-hidden="true" />
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Khu vực &amp; Tủ</p>
+            </div>
+            <p className="text-2xl font-bold text-slate-900 mt-2 tabular-nums">
+              {loading && !summary ? '...' : `${summary?.tongSoKhuVuc ?? 0} khu / ${summary?.tongSoTu ?? 0} tủ`}
+            </p>
+          </div>
+          <p className="text-xs text-slate-500 mt-2">Phân cấp vật lý nhà xác</p>
         </div>
 
         {/* KPI 2: Tổng số ngăn & sức chứa */}
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200 border-l-4 border-l-blue-600">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng số ngăn</p>
-          <p className="text-2xl font-bold text-blue-700 mt-1">
-            {loading && !summary ? '...' : summary?.tongSoNgan ?? 0}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className={kpiCardClass}>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" aria-hidden="true" />
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Tổng số ngăn</p>
+            </div>
+            <p className="text-2xl font-bold text-blue-700 mt-2 tabular-nums">
+              {loading && !summary ? '...' : summary?.tongSoNgan ?? 0}
+            </p>
+          </div>
+          <p className="text-xs text-slate-500 mt-2 tabular-nums">
             Tổng sức chứa: <span className="font-semibold text-slate-700">{summary?.tongSucChua ?? 0}</span> thi thể
           </p>
         </div>
 
         {/* KPI 3: Ngăn đang dùng & Thi thể đang lưu giữ */}
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200 border-l-4 border-l-amber-500">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ngăn đang dùng</p>
-          <p className="text-2xl font-bold text-amber-600 mt-1">
-            {loading && !summary ? '...' : summary?.soNganDangDung ?? 0}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className={kpiCardClass}>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Ngăn đang dùng</p>
+            </div>
+            <p className="text-2xl font-bold text-amber-600 mt-2 tabular-nums">
+              {loading && !summary ? '...' : summary?.soNganDangDung ?? 0}
+            </p>
+          </div>
+          <p className="text-xs text-slate-500 mt-2 tabular-nums">
             Đang lưu giữ: <span className="font-semibold text-slate-700">{summary?.soLuongThiTheDangLuuGiu ?? 0}</span> thi thể
           </p>
         </div>
 
         {/* KPI 4: Ngăn còn trống */}
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200 border-l-4 border-l-emerald-500">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ngăn còn trống</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">
-            {loading && !summary ? '...' : summary?.soNganConTrong ?? 0}
-          </p>
-          <p className="text-xs text-slate-500 mt-1">
+        <div className={kpiCardClass}>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+              <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Ngăn còn trống</p>
+            </div>
+            <p className="text-2xl font-bold text-emerald-600 mt-2 tabular-nums">
+              {loading && !summary ? '...' : summary?.soNganConTrong ?? 0}
+            </p>
+          </div>
+          <p className="text-xs text-slate-500 mt-2 tabular-nums">
             Khả dụng: <span className="font-semibold text-slate-700">{summary?.soChoConTrong ?? 0}</span> chỗ trống
           </p>
         </div>
 
         {/* KPI 5: Tỷ lệ lấp đầy (%) */}
-        <div
-          className="bg-white p-4 rounded-xl shadow-xs border border-slate-200 border-l-4"
-          style={{ borderLeftColor: summary?.mauCanhBao ?? '#1fa971' }}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tỷ lệ lấp đầy</p>
-            <span className={`text-xs font-bold ${statusStyle.textColor}`}>
-              {summary?.soLuongThiTheDangLuuGiu ?? 0}/{summary?.tongSucChua ?? 0}
-            </span>
+        <div className={kpiCardClass}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${statusStyle.barColor}`} aria-hidden="true" />
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">Tỷ lệ lấp đầy</p>
+              </div>
+              <span className={`text-xs font-bold tabular-nums ${statusStyle.textColor}`}>
+                {summary?.soLuongThiTheDangLuuGiu ?? 0}/{summary?.tongSucChua ?? 0}
+              </span>
+            </div>
+            <p className={`text-2xl font-bold mt-2 tabular-nums ${statusStyle.textColor}`}>
+              {loading && !summary ? '...' : `${summary?.tiLeLapDay ?? 0}%`}
+            </p>
           </div>
-          <p className={`text-2xl font-bold mt-1 ${statusStyle.textColor}`}>
-            {loading && !summary ? '...' : `${summary?.tiLeLapDay ?? 0}%`}
-          </p>
-          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
+          <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden mt-3">
             <div
-              className={`h-full transition-all duration-300 ${statusStyle.barColor}`}
+              className={`h-full rounded-full transition-all duration-300 ${statusStyle.barColor}`}
               style={{ width: `${Math.min(100, Math.max(0, summary?.tiLeLapDay ?? 0))}%` }}
             />
           </div>
