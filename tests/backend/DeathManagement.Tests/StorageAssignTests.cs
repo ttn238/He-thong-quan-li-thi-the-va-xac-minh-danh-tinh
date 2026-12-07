@@ -116,7 +116,18 @@ public class StorageAssignTests
                     : $"Đã phân vị trí [{loc.Khu} - {loc.Tu} - {loc.Ngan}] cho hồ sơ #{maHoSoThiThe} thành công."
             });
         }
-    }
+
+        public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync() =>
+            Task.FromResult(new List<StorageLocationStatusDto>());
+
+        public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() =>
+            Task.FromResult(new List<StorageMapCompartmentDto>());
+
+        public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
+            Task.FromResult<StorageLocation?>(null);
+
+        public Task MoveBodyToLocationAsync(long maHoSoThiThe, int maViTriMoi, long maTaiKhoan, string lyDoDiChuyen, StorageLocation? viTriCu, StorageLocation viTriMoi) =>
+            throw new NotSupportedException();    }
 
     private static void SetUser(long userId, string role, params string[] perms)
     {

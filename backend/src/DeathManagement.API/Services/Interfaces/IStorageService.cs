@@ -53,4 +53,15 @@ public interface IStorageService
     /// Phân vị trí ngăn lưu trữ cho hồ sơ thi thể qua sp_XepViTri (yêu cầu quyền STORAGE:UPDATE - Task 7.4)
     /// </summary>
     Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(AssignStorageLocationRequest request);
+
+
+    /// <summary>
+    /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới (Task 7.6).
+    /// </summary>
+    Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request);
+
+    /// <summary>
+    /// Sơ đồ lưới ngăn lạnh phân tầng Khu -> Tủ -> Ngăn theo thời gian thực (Task 7.8).
+    /// </summary>
+    Task<StorageMapDto> GetStorageMapAsync(string? khu = null, string? tu = null);
 }

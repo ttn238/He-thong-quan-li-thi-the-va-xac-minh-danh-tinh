@@ -1,14 +1,22 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { StorageLocation, StorageLocationFilterParams } from '../../types/StorageLocation';
+import { MortuarySummary, StorageLocation, StorageLocationFilterParams } from '../../types/StorageLocation';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
+import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
+import StorageGridMap from '../../components/storage/StorageGridMap';
 import StorageModal from './StorageModal';
 import AssignStorageModal from './AssignStorageModal';
 
 export const StorageManagement: React.FC = () => {
   const [locations, setLocations] = useState<StorageLocation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [gridRefresh, setGridRefresh] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  // Mortuary KPI overview state
+  const [overview, setOverview] = useState<MortuarySummary | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
 
   // Filters & Pagination
   const [filters, setFilters] = useState<StorageLocationFilterParams>({
@@ -37,6 +45,19 @@ export const StorageManagement: React.FC = () => {
   const canModify = isAdmin || isMorgue;
   const canAssign = isAdmin || isMorgue || isOfficer;
 
+  const fetchOverview = useCallback(async () => {
+    setOverviewLoading(true);
+    setOverviewError(null);
+    try {
+      const data = await storageService.getOverview();
+      setOverview(data);
+    } catch (err: any) {
+      setOverviewError(err?.message || 'Không thể tải báo cáo công suất kho.');
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, []);
+
   const fetchAreas = useCallback(async () => {
     try {
       const data = await storageService.getAreas();
@@ -62,8 +83,9 @@ export const StorageManagement: React.FC = () => {
   }, [filters]);
 
   useEffect(() => {
+    fetchOverview();
     fetchAreas();
-  }, [fetchAreas]);
+  }, [fetchOverview, fetchAreas]);
 
   useEffect(() => {
     fetchLocations();
@@ -90,6 +112,7 @@ export const StorageManagement: React.FC = () => {
     setDeletingId(item.maViTri);
     try {
       await storageService.deleteLocation(item.maViTri);
+      fetchOverview();
       fetchLocations();
       fetchAreas();
     } catch (err: any) {
@@ -132,24 +155,29 @@ export const StorageManagement: React.FC = () => {
         </div>
       </div>
 
-      {/* Thẻ thống kê tổng quan */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tổng vị trí (Ngăn)</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{totalCount}</p>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Khu vực lưu trữ</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{areas.length || '-'}</p>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Người thực hiện</p>
-          <p className="text-sm font-bold text-slate-900 mt-1 truncate">
-            {currentUser?.hoTen || 'Cán bộ'} ({currentUser?.tenVaiTro || 'Nhà xác'})
+      {/* Bảng điều khiển KPI công suất kho lưu trữ (thời gian thực từ v_TinhTrangViTri) */}
+      <div className="mb-6">
+        <MortuaryKpiPanel
+          summary={overview}
+          loading={overviewLoading}
+          error={overviewError}
+          onRefresh={() => {
+            fetchOverview();
+            fetchLocations();
+          }}
+          selectedZone={filters.khu || ''}
+          onSelectZone={(khu) => setFilters((prev) => ({ ...prev, khu, pageIndex: 1 }))}
+        />
+        {currentUser && (
+          <p className="text-xs text-slate-400 mt-2 text-right">
+            Phiên làm việc: <span className="font-semibold text-slate-600">{currentUser.hoTen}</span> ({currentUser.tenVaiTro})
           </p>
-        </div>
+        )}
+      </div>
+
+      {/* Sơ đồ lưới ngăn lạnh (Grid Map) - tự làm mới khi KPI đổi */}
+      <div className="mb-6">
+        <StorageGridMap refreshSignal={gridRefresh} onChanged={() => { fetchOverview(); fetchLocations(); }} />
       </div>
 
       {/* Toolbar lọc và tìm kiếm */}
@@ -339,6 +367,7 @@ export const StorageManagement: React.FC = () => {
         initialData={selectedLocation}
         onClose={() => setModalOpen(false)}
         onSuccess={() => {
+          fetchOverview();
           fetchLocations();
           fetchAreas();
         }}
@@ -350,6 +379,8 @@ export const StorageManagement: React.FC = () => {
         onClose={() => setAssignModalOpen(false)}
         onSuccess={() => {
           fetchLocations();
+          fetchOverview();
+          setGridRefresh((n) => n + 1);
         }}
       />
     </div>
@@ -357,3 +388,4 @@ export const StorageManagement: React.FC = () => {
 };
 
 export default StorageManagement;
+

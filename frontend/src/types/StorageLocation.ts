@@ -117,3 +117,81 @@ export interface AssignStorageLocationResult {
   thoiGianXep: string;
   thongBao: string;
 }
+
+
+export interface StorageZone {
+  khu: string;
+  tongSoTu: number;
+  tongSoNgan: number;
+  tongSucChua: number;
+  dangChua: number;
+  conTrong: number;
+  tiLeLapDay: number;
+  daDay: boolean;
+  mucDoCanhBao: 'BinhThuong' | 'CanhBao' | 'DaDay';
+  canhBao: string;
+  mauCanhBao: string;
+  danhSachTu: string[];
+}
+
+export interface MortuarySummary {
+  tongSoKhuVuc: number;
+  tongSoTu: number;
+  tongSoNgan: number;
+  tongSucChua: number;
+  soLuongThiTheDangLuuGiu: number;
+  soNganDangDung: number;
+  soNganConTrong: number;
+  soChoConTrong: number;
+  tiLeLapDay: number;
+  daDay: boolean;
+  mucDoCanhBao: 'BinhThuong' | 'CanhBao' | 'DaDay';
+  mauCanhBao: string;
+  thoiGianCapNhat: string;
+  chiTietTheoKhu: StorageZone[];
+}
+
+export interface MoveStorageRequest {
+  maHoSoThiThe: number;
+  maViTriMoi: number;
+  lyDoDiChuyen: string;
+}
+
+export interface MoveStorageResult {
+  maHoSoThiThe: number;
+  maViTriCu?: number | null;
+  viTriCuHienThi: string;
+  maViTriMoi: number;
+  viTriMoiHienThi: string;
+  lyDoDiChuyen: string;
+  thoiGianDiChuyen: string;
+  message: string;
+}
+
+export interface StorageMapOccupant {
+  maHoSoThiThe: number;
+  thoiGianTiepNhan: string;
+}
+
+export interface StorageMapCompartment {
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  sucChua: number;
+  dangChua: number;
+  conTrong: number;
+  trangThaiViTri: string;
+  mucDo: 'Trong' | 'MotPhan' | 'DaDay';
+  mauSac: string;
+  thiTheDangLuuGiu: StorageMapOccupant[];
+}
+
+export interface StorageMap {
+  danhSachKhu: string[];
+  danhSachTu: string[];
+  khuDangChon?: string | null;
+  tuDangChon?: string | null;
+  danhSachNgan: StorageMapCompartment[];
+  thoiGianCapNhat: string;
+}

@@ -234,6 +234,50 @@ public class StorageZoneTests
                 ThongBao = "OK"
             });
         }
+
+        public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync()
+        {
+            var statuses = Locations.Select(x =>
+            {
+                var dangChua = Occupancy.TryGetValue(x.MaViTri, out var occ) ? occ : 0;
+                return new StorageLocationStatusDto
+                {
+                    MaViTri = x.MaViTri,
+                    Khu = x.Khu,
+                    Tu = x.Tu,
+                    Ngan = x.Ngan,
+                    SucChua = x.SucChua,
+                    DangChua = dangChua,
+                    ConTrong = x.SucChua - dangChua,
+                    TrangThaiViTri = dangChua >= x.SucChua ? "DangLuuGiu" : "Trong"
+                };
+            }).ToList();
+
+            return Task.FromResult(statuses);
+        }
+
+        public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() =>
+            Task.FromResult(Locations.Select(x =>
+            {
+                var occ = Occupancy.TryGetValue(x.MaViTri, out var o) ? o : 0;
+                return new StorageMapCompartmentDto
+                {
+                    MaViTri = x.MaViTri, Khu = x.Khu, Tu = x.Tu, Ngan = x.Ngan,
+                    SucChua = x.SucChua, DangChua = occ, ConTrong = x.SucChua - occ
+                };
+            }).ToList());
+
+        public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
+            Task.FromResult<StorageLocation?>(null);
+
+        public Task MoveBodyToLocationAsync(
+            long maHoSoThiThe,
+            int maViTriMoi,
+            long maTaiKhoan,
+            string lyDoDiChuyen,
+            StorageLocation? viTriCu,
+            StorageLocation viTriMoi) =>
+            Task.CompletedTask;
     }
 
     private static void SetUser(string role, string perm)

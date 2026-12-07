@@ -11,9 +11,38 @@ import {
   AvailableStorageLocation,
   AssignStorageLocationPayload,
   AssignStorageLocationResult,
+  MortuarySummary,
+  StorageZone,
+  MoveStorageRequest,
+  MoveStorageResult,
+  StorageMap,
 } from '../types/StorageLocation';
 
 export const storageService = {
+  /**
+   * Sơ đồ lưới ngăn lạnh theo Khu -> Tủ -> Ngăn (GET /api/v1/storage/map)
+   */
+  async getMap(khu?: string, tu?: string): Promise<StorageMap> {
+    const q = new URLSearchParams();
+    if (khu) q.set('khu', khu);
+    if (tu) q.set('tu', tu);
+    const qs = q.toString();
+    return await ApiClient.request<StorageMap>(`/storage/map${qs ? `?${qs}` : ''}`);
+  },
+
+  /**
+   * Lấy báo cáo tổng quan công suất kho lưu trữ nhà tang lễ / nhà xác (GET /api/v1/storage/overview)
+   */
+  async getOverview(): Promise<MortuarySummary> {
+    return await ApiClient.request<MortuarySummary>('/storage/overview');
+  },
+
+  /**
+   * Lấy danh sách thống kê sức chứa theo từng Khu lưu trữ
+   */
+  async getZones(): Promise<StorageZone[]> {
+    return await ApiClient.request<StorageZone[]>('/storage/zones');
+  },
   /**
    * Lấy danh sách vị trí lưu trữ có phân trang và lọc theo Khu, Tủ, từ khóa
    */
@@ -117,6 +146,16 @@ export const storageService = {
    */
   async assignStorageLocation(payload: AssignStorageLocationPayload): Promise<AssignStorageLocationResult> {
     return await ApiClient.request<AssignStorageLocationResult>('/storage/assign', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Điều chuyển thi thể sang ngăn lưu trữ mới (POST /api/v1/storage/move)
+   */
+  async moveBody(payload: MoveStorageRequest): Promise<MoveStorageResult> {
+    return await ApiClient.request<MoveStorageResult>('/storage/move', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

@@ -2,6 +2,8 @@ using System.Data;
 using System.Drawing.Drawing2D;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
+using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using static DeathManagement.API.Security.AuthorizationPolicies;
 
@@ -13,6 +15,8 @@ public class FrmDashboard : Form
     private static readonly Color SidebarHover = ColorTranslator.FromHtml("#173b66");
     private static readonly Color SidebarActive = ColorTranslator.FromHtml("#1565c0");
 
+    private readonly IMortuaryService _mortuaryService = new MortuaryService();
+    private readonly MortuaryKpiStrip _storageKpiStrip = new() { Dock = DockStyle.Fill };
     private readonly Panel pnlContent = new() { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(20) };
     private readonly Label lblPageTitle = new() { AutoSize = true, Font = UITheme.FontHeading(13.5f), ForeColor = UITheme.Navy, UseMnemonic = false };
     private readonly Label lblDateTime = new() { AutoSize = true, Font = UITheme.FontRegular(8.5f), ForeColor = UITheme.Muted };
@@ -442,11 +446,53 @@ public class FrmDashboard : Form
         tblBottom.Controls.Add(pnlRightCard, 1, 0);
 
         pnlContent.Controls.Add(tblBottom);
+
+        // Tổng quan công suất kho lưu trữ (Task 7.3) - hiển thị cho vai trò có quyền STORAGE:VIEW (không áp dụng cho người dân)
+        var showStorageKpi = !isCitizen && AccessControl.Can(ResourceStorage, ActionView);
+        if (showStorageKpi)
+        {
+            var pnlStorageKpi = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 140,
+                Padding = new Padding(0, 14, 0, 0),
+                BackColor = Color.Transparent
+            };
+            var lblStorageSection = new Label
+            {
+                Text = "TỔNG QUAN CÔNG SUẤT KHO LƯU TRỮ NHÀ XÁC (THỜI GIAN THỰC)",
+                Dock = DockStyle.Top,
+                Height = 22,
+                Font = UITheme.FontBold(8.5f),
+                ForeColor = UITheme.Navy
+            };
+            pnlStorageKpi.Controls.Add(_storageKpiStrip);
+            pnlStorageKpi.Controls.Add(lblStorageSection);
+            pnlContent.Controls.Add(pnlStorageKpi);
+        }
+
         pnlContent.Controls.Add(pnlCards);
+
+        if (showStorageKpi) _ = LoadStorageOverviewAsync();
 
         _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, dgvHoSo, flowThongBao);
     }
 
+    private async Task LoadStorageOverviewAsync()
+    {
+        if (!AccessControl.Can(ResourceStorage, ActionView))
+            return;
+
+        try
+        {
+            var summary = await _mortuaryService.GetOverviewAsync();
+            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.Bind(summary);
+        }
+        catch
+        {
+            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.SetError();
+        }
+    }
     private async Task LoadOverviewDataAsync(
         bool isCitizen, bool isMorgue,
         Label lblCard1, Label lblCard2, Label lblCard3, Label lblCard4,

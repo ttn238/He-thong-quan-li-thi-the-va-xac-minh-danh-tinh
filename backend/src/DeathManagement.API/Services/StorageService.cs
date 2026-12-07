@@ -262,4 +262,83 @@ public class StorageService : IStorageService
         Ngan = x.Ngan,
         SucChua = x.SucChua
     };
+
+    public async Task<MoveStorageResultDto> MoveBodyAsync(MoveStorageRequest request)
+    {
+        AccessControl.Require(ResourceStorage, ActionUpdate);
+        var maTaiKhoan = AccessControl.UserId ?? throw AccessControl.NotLoggedIn(ResourceStorage, ActionUpdate);
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.MaHoSoThiThe <= 0)
+            throw new InvalidOperationException("Mã hồ sơ thi thể không hợp lệ.");
+
+        if (request.MaViTriMoi <= 0)
+            throw new InvalidOperationException("Vui lòng chọn ngăn lưu trữ mới hợp lệ.");
+
+        var lyDo = request.LyDoDiChuyen?.Trim();
+        if (string.IsNullOrWhiteSpace(lyDo))
+            throw new InvalidOperationException("Vui lòng nhập lý do điều chuyển thi thể.");
+
+        var viTriMoi = await _storageRepository.GetByIdAsync(request.MaViTriMoi)
+            ?? throw new KeyNotFoundException($"Không tìm thấy vị trí lưu trữ mới có mã #{request.MaViTriMoi}.");
+
+        var viTriCu = await _storageRepository.GetCurrentLocationByBodyIdAsync(request.MaHoSoThiThe);
+        if (viTriCu != null && viTriCu.MaViTri == request.MaViTriMoi)
+        {
+            throw new InvalidOperationException(
+                $"Thi thể #{request.MaHoSoThiThe} hiện đang được lưu giữ tại [{viTriCu.Khu} - {viTriCu.Tu} - {viTriCu.Ngan}]. Vui lòng chọn ngăn lưu trữ khác.");
+        }
+
+        await _storageRepository.MoveBodyToLocationAsync(
+            request.MaHoSoThiThe,
+            request.MaViTriMoi,
+            maTaiKhoan,
+            lyDo,
+            viTriCu,
+            viTriMoi);
+
+        var viTriCuHienThi = viTriCu == null ? "Chưa xếp vị trí" : $"{viTriCu.Khu} - {viTriCu.Tu} - {viTriCu.Ngan}";
+        var viTriMoiHienThi = $"{viTriMoi.Khu} - {viTriMoi.Tu} - {viTriMoi.Ngan}";
+
+        return new MoveStorageResultDto
+        {
+            MaHoSoThiThe = request.MaHoSoThiThe,
+            MaViTriCu = viTriCu?.MaViTri,
+            ViTriCuHienThi = viTriCuHienThi,
+            MaViTriMoi = viTriMoi.MaViTri,
+            ViTriMoiHienThi = viTriMoiHienThi,
+            LyDoDiChuyen = lyDo,
+            ThoiGianDiChuyen = DateTime.Now,
+            Message = $"Đã điều chuyển thi thể #{request.MaHoSoThiThe} từ [{viTriCuHienThi}] sang [{viTriMoiHienThi}]."
+        };
+    }
+
+    public async Task<StorageMapDto> GetStorageMapAsync(string? khu = null, string? tu = null)
+    {
+        AccessControl.Require(ResourceStorage, ActionView);
+
+        var all = await _storageRepository.GetCompartmentMapAsync();
+        var khuList = all.Select(x => x.Khu).Distinct().OrderBy(x => x).ToList();
+
+        var selectedKhu = string.IsNullOrWhiteSpace(khu) ? null : khu.Trim();
+        var inKhu = selectedKhu == null ? new List<StorageMapCompartmentDto>() : all.Where(x => string.Equals(x.Khu?.Trim(), selectedKhu, StringComparison.OrdinalIgnoreCase)).ToList();
+        var tuList = inKhu.Select(x => x.Tu).Distinct().OrderBy(x => x).ToList();
+
+        var selectedTu = string.IsNullOrWhiteSpace(tu) ? null : tu.Trim();
+        var cells = selectedKhu == null
+            ? new List<StorageMapCompartmentDto>()
+            : inKhu.Where(x => selectedTu == null || string.Equals(x.Tu?.Trim(), selectedTu, StringComparison.OrdinalIgnoreCase))
+                   .OrderBy(x => x.Tu).ThenBy(x => x.Ngan).ToList();
+
+        return new StorageMapDto
+        {
+            DanhSachKhu = khuList,
+            DanhSachTu = tuList,
+            KhuDangChon = selectedKhu,
+            TuDangChon = selectedTu,
+            DanhSachNgan = cells,
+            ThoiGianCapNhat = DateTime.Now
+        };
+    }
 }

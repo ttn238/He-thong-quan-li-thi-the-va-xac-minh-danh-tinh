@@ -13,10 +13,62 @@ namespace DeathManagement.API.Controllers;
 public class StorageController : ControllerBase
 {
     private readonly IStorageService _storageService;
+    private readonly IMortuaryService _mortuaryService;
 
-    public StorageController(IStorageService? storageService = null)
+    public StorageController(IStorageService? storageService = null, IMortuaryService? mortuaryService = null)
     {
         _storageService = storageService ?? new StorageService();
+        _mortuaryService = mortuaryService ?? new MortuaryService();
+    }
+
+    /// <summary>
+    /// Báo cáo tổng quan công suất kho lưu trữ nhà tang lễ / nhà xác theo thời gian thực từ view v_TinhTrangViTri.
+    /// GET /api/v1/storage/overview
+    /// </summary>
+    [HttpGet("overview")]
+    [Authorize]
+    public async Task<ActionResult<MortuarySummaryDto>> GetOverview()
+    {
+        var overview = await _mortuaryService.GetOverviewAsync();
+        return Ok(overview);
+    }
+
+    /// <summary>
+    /// Sơ đồ lưới ngăn lạnh theo Khu -> Tủ -> Ngăn (màu theo v_TinhTrangViTri).
+    /// GET /api/v1/storage/map?khu=A&amp;tu=A01
+    /// </summary>
+    [HttpGet("map")]
+    [Authorize]
+    public async Task<ActionResult<StorageMapDto>> GetMap([FromQuery] string? khu = null, [FromQuery] string? tu = null)
+    {
+        var map = await _storageService.GetStorageMapAsync(khu, tu);
+        return Ok(map);
+    }
+
+    /// <summary>
+    /// Điều chuyển thi thể từ ngăn lưu trữ hiện tại sang ngăn lưu trữ mới qua thủ tục sp_XepViTri (Task 7.6).
+    /// POST /api/v1/storage/move
+    /// </summary>
+    [HttpPost("move")]
+    [Authorize]
+    public async Task<ActionResult<MoveStorageResultDto>> MoveBody([FromBody] MoveStorageRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var result = await _storageService.MoveBodyAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>

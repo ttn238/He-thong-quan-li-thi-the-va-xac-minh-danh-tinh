@@ -732,4 +732,189 @@ public class StorageRepository : IStorageRepository
                     await conn.CloseAsync();
             }
         });
+
+
+    public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync() =>
+        WithDbAsync(async db =>
+        {
+            if (db.Database.IsRelational())
+            {
+                var list = new List<StorageLocationStatusDto>();
+                var conn = db.Database.GetDbConnection();
+                if (conn.State != ConnectionState.Open)
+                {
+                    await conn.OpenAsync();
+                }
+
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    SELECT MaViTri, Khu, Tu, Ngan, SucChua,
+                           ISNULL(DangChua, 0) AS DangChua,
+                           ISNULL(ConTrong, SucChua) AS ConTrong,
+                           ISNULL(TrangThaiViTri, N'Trong') AS TrangThaiViTri
+                    FROM dbo.v_TinhTrangViTri
+                    """;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    list.Add(new StorageLocationStatusDto
+                    {
+                        MaViTri = reader.GetInt32(0),
+                        Khu = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                        Tu = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                        Ngan = reader.IsDBNull(3) ? string.Empty : reader.GetString(3),
+                        SucChua = Convert.ToInt32(reader[4]),
+                        DangChua = Convert.ToInt32(reader[5]),
+                        ConTrong = Convert.ToInt32(reader[6]),
+                        TrangThaiViTri = reader.IsDBNull(7) ? "Trong" : reader.GetString(7)
+                    });
+                }
+
+                return list;
+            }
+
+            // Fallback cho môi trường In-Memory test
+            var locations = await db.StorageLocations.AsNoTracking().ToListAsync();
+            return locations.Select(x => new StorageLocationStatusDto
+            {
+                MaViTri = x.MaViTri,
+                Khu = x.Khu,
+                Tu = x.Tu,
+                Ngan = x.Ngan,
+                SucChua = x.SucChua,
+                DangChua = 0,
+                ConTrong = x.SucChua,
+                TrangThaiViTri = "Trong"
+            }).ToList();
+        });
+
+    public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() =>
+        WithDbAsync(async db =>
+        {
+            var map = new Dictionary<int, StorageMapCompartmentDto>();
+            if (!db.Database.IsRelational())
+            {
+                var locs = await db.StorageLocations.AsNoTracking().ToListAsync();
+                return locs.Select(x => new StorageMapCompartmentDto
+                {
+                    MaViTri = x.MaViTri, Khu = x.Khu, Tu = x.Tu, Ngan = x.Ngan,
+                    SucChua = x.SucChua, DangChua = 0, ConTrong = x.SucChua
+                }).ToList();
+            }
+
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT s.MaViTri, s.Khu, s.Tu, s.Ngan, s.SucChua,
+                       ISNULL(s.DangChua, 0), ISNULL(s.ConTrong, s.SucChua),
+                       ISNULL(s.TrangThaiViTri, N'Trong'),
+                       vt.MaHoSoThiThe, vt.ThoiGianXep
+                FROM dbo.v_TinhTrangViTri s
+                LEFT JOIN (SELECT v.MaViTri, v.MaHoSoThiThe, v.ThoiGianXep
+                           FROM dbo.v_ViTriHienTai v
+                           JOIN dbo.HoSoThiThe h ON h.MaHoSoThiThe = v.MaHoSoThiThe
+                           WHERE h.TrangThai NOT IN (N'DaBanGiao', N'DongHoSo')) vt
+                       ON vt.MaViTri = s.MaViTri
+                ORDER BY s.Khu, s.Tu, s.Ngan
+                """;
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var id = reader.GetInt32(0);
+                if (!map.TryGetValue(id, out var item))
+                {
+                    item = new StorageMapCompartmentDto
+                    {
+                        MaViTri = id,
+                        Khu = reader.GetString(1),
+                        Tu = reader.GetString(2),
+                        Ngan = reader.GetString(3),
+                        SucChua = Convert.ToInt32(reader[4]),
+                        DangChua = Convert.ToInt32(reader[5]),
+                        ConTrong = Convert.ToInt32(reader[6]),
+                        TrangThaiViTri = reader.GetString(7)
+                    };
+                    map[id] = item;
+                }
+                if (!reader.IsDBNull(8))
+                {
+                    item.ThiTheDangLuuGiu.Add(new StorageMapOccupantDto
+                    {
+                        MaHoSoThiThe = Convert.ToInt64(reader[8]),
+                        ThoiGianTiepNhan = reader.GetDateTime(9)
+                    });
+                }
+            }
+            return map.Values.ToList();
+        });
+
+    public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) =>
+        WithDbAsync(async db =>
+        {
+            if (!db.Database.IsRelational())
+                return null;
+
+            return await db.StorageLocations
+                .FromSqlInterpolated($"""
+                    SELECT v.MaViTri, v.Khu, v.Tu, v.Ngan, v.SucChua
+                    FROM dbo.v_ViTriHienTai vt
+                    JOIN dbo.ViTriLuuTru v ON v.MaViTri = vt.MaViTri
+                    WHERE vt.MaHoSoThiThe = {maHoSoThiThe}
+                    """)
+                .AsNoTracking()
+                .FirstOrDefaultAsync();
+        });
+
+    public Task MoveBodyToLocationAsync(
+        long maHoSoThiThe,
+        int maViTriMoi,
+        long maTaiKhoan,
+        string lyDoDiChuyen,
+        StorageLocation? viTriCu,
+        StorageLocation viTriMoi) =>
+        WithDbAsync(async db =>
+        {
+            if (!db.Database.IsRelational())
+                return;
+
+            await using var tx = await db.Database.BeginTransactionAsync();
+            try
+            {
+                // sp_XepViTri ghi thêm 1 dòng vào LichSuLuuTru;
+                // view v_ViTriHienTai & v_TinhTrangViTri tự động chuyển sang ngăn mới và trả chỗ cho ngăn cũ.
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_XepViTri @MaHoSoThiThe = {maHoSoThiThe}, @MaViTri = {maViTriMoi}, @MaTaiKhoan = {maTaiKhoan}");
+
+                var tuLabel = viTriCu == null
+                    ? "Chưa xếp vị trí"
+                    : $"{viTriCu.Khu}-{viTriCu.Tu}-{viTriCu.Ngan} (#{viTriCu.MaViTri})";
+                var denLabel = $"{viTriMoi.Khu}-{viTriMoi.Tu}-{viTriMoi.Ngan} (#{viTriMoi.MaViTri})";
+                var doiTuong = $"HoSoThiThe#{maHoSoThiThe}: {tuLabel} -> {denLabel} | LyDo: {lyDoDiChuyen}";
+                if (doiTuong.Length > 255)
+                    doiTuong = doiTuong[..255];
+
+                const string hanhDong = "DieuChuyenViTri";
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"EXEC dbo.sp_GhiNhatKy @HanhDong = {hanhDong}, @DoiTuongTacDong = {doiTuong}, @MaTaiKhoan = {maTaiKhoan}");
+
+                await tx.CommitAsync();
+            }
+            catch (SqlException ex)
+            {
+                // Trigger SQL có thể đã ROLLBACK giao dịch (zombie transaction) -> không để lỗi rollback che lỗi nghiệp vụ.
+                try { await tx.RollbackAsync(); } catch (InvalidOperationException) { }
+                throw TranslateSqlException(ex);
+            }
+        });
+
+    private static Exception TranslateSqlException(SqlException ex) => ex.Number switch
+    {
+        50403 => new ForbiddenException(ex.Message, AuthorizationPolicies.ResourceStorage, AuthorizationPolicies.ActionUpdate),
+        50404 => new KeyNotFoundException(ex.Message),
+        50304 or 50305 or 50400 => new InvalidOperationException(ex.Message),
+        _ => new InvalidOperationException(ex.Message, ex)
+    };
 }
