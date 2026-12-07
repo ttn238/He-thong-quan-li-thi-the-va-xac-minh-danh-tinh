@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Text.Encodings.Web;
@@ -22,8 +21,16 @@ internal static class BodyApiHost
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddAuthentication("DesktopJwt")
-            .AddScheme<AuthenticationSchemeOptions, DesktopAuthenticationHandler>("DesktopJwt", _ => { });
+            .AddScheme<AuthenticationSchemeOptions, DesktopAuthenticationHandler>("DesktopJwt", _ => { })
+            .AddScheme<AuthenticationSchemeOptions, BodyJwtHandler>("Bearer", _ => { });
         builder.Services.AddAuthorization();
+        builder.Services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(policy =>
+                policy.AllowAnyOrigin()
+                      .AllowAnyHeader()
+                      .AllowAnyMethod());
+        });
         builder.Services.AddScoped<ApplicationDbContext>(_ => Program.NewDb());
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -38,9 +45,6 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IStorageRepository, StorageRepository>();
         builder.Services.AddScoped<IStorageService, StorageService>();
         builder.Services.AddScoped<IMortuaryService, MortuaryService>();
-        builder.Services.AddAuthentication("Bearer")
-            .AddScheme<AuthenticationSchemeOptions, BodyJwtHandler>("Bearer", _ => { });
-        builder.Services.AddAuthorization();
         builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
         builder.Services.AddScoped<IHandoverService, HandoverService>();
         builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
@@ -67,6 +71,7 @@ internal static class BodyApiHost
                 await context.Response.WriteAsJsonAsync(new { message = ex.Message });
             }
         });
+        app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();

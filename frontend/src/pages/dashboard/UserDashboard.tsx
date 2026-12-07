@@ -4,12 +4,18 @@ import { Link } from 'react-router-dom';
 import authHelper from '../../features/auth/authHelper';
 import DashboardChartsPanel from './DashboardChartsPanel';
 import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
+import CitizenDashboard from './CitizenDashboard';
 
 export default function UserDashboard() {
     const { user, donVi } = useAuth();
     if (!user) return null;
 
+    if (authHelper.isCitizen()) {
+        return <CitizenDashboard />;
+    }
+
     const canViewStorage = authHelper.canViewStorage();
+    const isAdmin = authHelper.isAdmin();
 
     return (
         <div className="p-8 max-w-6xl mx-auto space-y-6">
@@ -51,32 +57,38 @@ export default function UserDashboard() {
                     <div className="text-xs text-slate-500 mt-1">Tìm kiếm, lọc đa tiêu chí và quản lý trạng thái hồ sơ</div>
                 </Link>
 
-                <Link
-                    to="/storage"
-                    className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
-                >
-                    <div className="text-2xl mb-2">🏢</div>
-                    <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản lý Vị trí Lưu trữ</div>
-                    <div className="text-xs text-slate-500 mt-1">Danh mục phân cấp Khu - Tủ - Ngăn lưu trữ thi thể</div>
-                </Link>
+                {canViewStorage && (
+                    <Link
+                        to="/storage"
+                        className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
+                    >
+                        <div className="text-2xl mb-2">🏢</div>
+                        <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản lý Vị trí Lưu trữ</div>
+                        <div className="text-xs text-slate-500 mt-1">Danh mục phân cấp Khu - Tủ - Ngăn lưu trữ thi thể</div>
+                    </Link>
+                )}
 
-                <Link
-                    to="/users"
-                    className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
-                >
-                    <div className="text-2xl mb-2">👥</div>
-                    <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản trị Người dùng</div>
-                    <div className="text-xs text-slate-500 mt-1">Quản lý tài khoản, trạng thái và cấp quyền</div>
-                </Link>
+                {isAdmin && (
+                    <>
+                        <Link
+                            to="/users"
+                            className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
+                        >
+                            <div className="text-2xl mb-2">👥</div>
+                            <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản trị Người dùng</div>
+                            <div className="text-xs text-slate-500 mt-1">Quản lý tài khoản, trạng thái và cấp quyền</div>
+                        </Link>
 
-                <Link
-                    to="/roles"
-                    className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
-                >
-                    <div className="text-2xl mb-2">🛡️</div>
-                    <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản lý Vai trò & RBAC</div>
-                    <div className="text-xs text-slate-500 mt-1">5 vai trò hệ thống và ma trận đặc quyền bảo mật</div>
-                </Link>
+                        <Link
+                            to="/roles"
+                            className="p-5 bg-white rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition group block"
+                        >
+                            <div className="text-2xl mb-2">🛡️</div>
+                            <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">Quản lý Vai trò & RBAC</div>
+                            <div className="text-xs text-slate-500 mt-1">5 vai trò hệ thống và ma trận đặc quyền bảo mật</div>
+                        </Link>
+                    </>
+                )}
             </div>
             </div>
 

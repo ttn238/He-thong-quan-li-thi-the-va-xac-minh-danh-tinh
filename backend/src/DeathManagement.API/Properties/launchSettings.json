@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "WinForms (Desktop)": {
+      "commandName": "Project"
+    },
+    "Web API (--body-api)": {
+      "commandName": "Project",
+      "commandLineArgs": "--body-api --urls http://localhost:5000",
+      "applicationUrl": "http://localhost:5000"
+    }
+  }
+}
