@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import bodyService from '../../services/bodyService';
+import authHelper from '../../features/auth/authHelper';
 import {
   BODY_GENDER_LABELS,
   BODY_GENDER_OPTIONS,
@@ -9,20 +10,25 @@ import {
   type BodyFilterParams,
   type BodyRecord,
 } from '../../types/Body';
-import { formatDateTimeDisplay } from '../../features/body';
+import { BodyCreateModal, formatDateTimeDisplay } from '../../features/body';
 
 export const BodyListPage: React.FC = () => {
   const [items, setItems] = useState<BodyRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [filters, setFilters] = useState<BodyFilterParams>({
     tuKhoa: '',
     trangThai: '',
     gioiTinh: '',
+    tuNgay: '',
+    denNgay: '',
     trang: 1,
     soLuong: 20,
   });
+
+  const canCreate = authHelper.isAdmin() || authHelper.isOfficer() || authHelper.isApprover();
 
   const fetchList = useCallback(async () => {
     setLoading(true);
@@ -55,17 +61,28 @@ export const BodyListPage: React.FC = () => {
             </Link>
             <h1 className="mt-1 text-2xl font-bold text-[#0f2b4d]">Danh sách hồ sơ thi thể</h1>
           </div>
-          <span className="text-sm text-slate-600">Tổng số: {total} hồ sơ</span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-slate-600 tabular-nums">Tổng số: {total} hồ sơ</span>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="rounded-lg bg-[#0f2b4d] px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#173b66] transition"
+              >
+                + Lập hồ sơ mới
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Bộ lọc */}
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
           <input
             type="text"
             value={filters.tuKhoa ?? ''}
             onChange={(e) => setFilters((p) => ({ ...p, tuKhoa: e.target.value, trang: 1 }))}
             placeholder="Tìm mã hồ sơ / địa điểm / đặc điểm..."
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm lg:col-span-2"
           />
           <select
             value={filters.trangThai ?? ''}
@@ -91,6 +108,39 @@ export const BodyListPage: React.FC = () => {
               </option>
             ))}
           </select>
+          <input
+            type="date"
+            aria-label="Phát hiện từ ngày"
+            value={filters.tuNgay ?? ''}
+            onChange={(e) => setFilters((p) => ({ ...p, tuNgay: e.target.value, trang: 1 }))}
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <div className="flex gap-2">
+            <input
+              type="date"
+              aria-label="Phát hiện đến ngày"
+              value={filters.denNgay ?? ''}
+              onChange={(e) => setFilters((p) => ({ ...p, denNgay: e.target.value, trang: 1 }))}
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setFilters({
+                  tuKhoa: '',
+                  trangThai: '',
+                  gioiTinh: '',
+                  tuNgay: '',
+                  denNgay: '',
+                  trang: 1,
+                  soLuong: 20,
+                })
+              }
+              className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Đặt lại
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -195,6 +245,19 @@ export const BodyListPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <BodyCreateModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => {
+          setCreateOpen(false);
+          if (filters.trang !== 1) {
+            setFilters((p) => ({ ...p, trang: 1 }));
+          } else {
+            void fetchList();
+          }
+        }}
+      />
     </div>
   );
 };

@@ -7,6 +7,9 @@ import type {
   BodyImageUploadResult,
   BodyListResponse,
   BodyRecord,
+  BodyStatusHistoryItem,
+  BodyStatusRule,
+  CreateBodyPayload,
   LoaiAnhHoSoThiThe,
   SaveBodyCharacteristicPayload,
   SaveBodyCharacteristicResponse,
@@ -50,6 +53,39 @@ export const bodyService = {
 
   getDetail(maHoSoThiThe: number): Promise<BodyDetail> {
     return ApiClient.get<BodyDetail>(`${BASE}/${maHoSoThiThe}`);
+  },
+
+  async createBody(payload: CreateBodyPayload): Promise<BodyRecord> {
+    return ApiClient.post<BodyRecord>(BASE, payload);
+  },
+
+  async getStatusRules(): Promise<BodyStatusRule[]> {
+    return ApiClient.get<BodyStatusRule[]>(`${BASE}/status-rules`);
+  },
+
+  async changeStatus(id: number, trangThaiMoi: string, lyDo?: string): Promise<UpdateBodyResponse> {
+    return ApiClient.put<UpdateBodyResponse>(`${BASE}/${id}/status`, {
+      trangThaiMoi,
+      lyDo: lyDo?.trim() || undefined,
+    });
+  },
+
+  async closeBody(id: number, lyDo?: string): Promise<UpdateBodyResponse> {
+    return ApiClient.post<UpdateBodyResponse>(`${BASE}/${id}/close`, {
+      trangThaiMoi: 'DongHoSo',
+      lyDo: lyDo?.trim() || undefined,
+    });
+  },
+
+  async reopenBody(id: number, lyDo: string): Promise<UpdateBodyResponse> {
+    return ApiClient.post<UpdateBodyResponse>(`${BASE}/${id}/reopen`, {
+      trangThaiMoi: 'TiepTucLuuGiu',
+      lyDo: lyDo.trim(),
+    });
+  },
+
+  async getStatusHistory(id: number): Promise<BodyStatusHistoryItem[]> {
+    return ApiClient.get<BodyStatusHistoryItem[]>(`${BASE}/${id}/status-history`);
   },
 
   async updateBody(id: number, payload: UpdateBodyPayload): Promise<UpdateBodyResponse> {

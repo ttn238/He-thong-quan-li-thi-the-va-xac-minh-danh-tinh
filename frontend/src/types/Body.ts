@@ -103,9 +103,89 @@ export interface BodyImageUploadResult {
   trangThai: string;
 }
 
-/** Chi tiết hồ sơ thi thể kèm danh sách ảnh và cờ quyền. */
+export interface BodyPersonalItem {
+  maDoVat: number;
+  ten: string;
+  maLoaiDoVat: number;
+  tenLoaiDoVat: string;
+  moTa?: string | null;
+  tinhTrang?: string | null;
+}
+
+export interface BodyMatchResult {
+  maDoiSanh: number;
+  maHoSoThiThe: number;
+  maHoSoMatTich: number;
+  hoTenNguoiMatTich: string;
+  diemDoiSanh?: number | null;
+  diemHienThi?: string;
+  mucDoPhuHop?: string | null;
+  nhanMucDoPhuHop?: string;
+  trangThai: string;
+  nhanTrangThai?: string;
+  tieuChi?: string | null;
+  thoiGianYeuCau: string;
+  nguoiYeuCau: string;
+}
+
+export interface BodyStatusHistoryItem {
+  maNhatKy?: number;
+  maHoSoThiThe?: number;
+  thoiGian: string;
+  hanhDong: string;
+  chiTiet?: string | null;
+  lyDo?: string | null;
+  nguoiThucHien?: string | null;
+  trangThaiCu?: string | null;
+  trangThaiMoi?: string | null;
+  nhanTrangThaiCu?: string | null;
+  nhanTrangThaiMoi?: string | null;
+}
+
+export interface BodyIncidentSummary {
+  maTinBao: number;
+  maTin: string;
+  tenLoaiTinBao?: string | null;
+  tieuDe: string;
+  noiDung: string;
+  thoiGianXayRa: string;
+  diaDiem: string;
+  nguonTin: string;
+  nhanNguonTin?: string;
+  mucDoUuTien: string;
+  nhanMucDoUuTien?: string;
+  trangThai: string;
+  nhanTrangThai?: string;
+}
+
+export interface BodyStatusRule {
+  trangThai: string;
+  nhanTrangThai: string;
+  mauNen?: string;
+  mauChu?: string;
+  chuyenSangHopLe: Array<{
+    trangThai: string;
+    nhanTrangThai: string;
+  }>;
+}
+
+export interface CreateBodyPayload {
+  thoiGianPhatHien: string;
+  diaDiem: string;
+  gioiTinh: BodyGender;
+  tuoiUocLuong?: number | null;
+  chieuCao?: number | null;
+  dacDiemCoThe?: string | null;
+  maTinBao?: number | null;
+}
+
+/** Chi tiết hồ sơ thi thể kèm danh sách ảnh, đồ vật, đối sánh, lịch sử và cờ quyền. */
 export interface BodyDetail extends BodyRecord {
+  tinBao?: BodyIncidentSummary | null;
+  doVatCaNhan?: BodyPersonalItem[];
   hinhAnh?: BodyImageItem[];
+  ketQuaDoiSanh?: BodyMatchResult[];
+  lichSuTrangThai?: BodyStatusHistoryItem[];
   coQuyenXemHinhAnh?: boolean;
   cheDoHanCheNhaXac?: boolean;
   coQuyenXemDoVat?: boolean;

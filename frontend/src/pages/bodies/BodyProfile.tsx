@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import BodyImageGallery from '../../components/upload/BodyImageGallery';
 import BodyImageUploader from '../../components/upload/BodyImageUploader';
 import { authHelper } from '../../features/auth/authHelper';
@@ -61,7 +61,10 @@ export const BodyProfile: React.FC = () => {
 
     if (error) {
         return (
-            <div className="mx-auto max-w-3xl p-6">
+            <div className="mx-auto max-w-3xl space-y-3 p-6">
+                <Link to="/bodies" className="inline-flex items-center text-sm font-medium text-[#1f5fae] hover:underline">
+                    ← Quay lại danh sách hồ sơ thi thể
+                </Link>
                 <div role="alert" className="rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     {error}
                 </div>
@@ -75,6 +78,18 @@ export const BodyProfile: React.FC = () => {
         <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
+                    <div className="mb-1 flex flex-wrap items-center gap-3 text-sm">
+                        <Link
+                            to={`/bodies/${detail.maHoSoThiThe}`}
+                            className="inline-flex items-center font-medium text-[#1f5fae] hover:underline"
+                        >
+                            ← Quay lại chi tiết hồ sơ #{detail.maHoSoThiThe}
+                        </Link>
+                        <span className="text-slate-300">|</span>
+                        <Link to="/bodies" className="text-slate-600 hover:text-slate-900 hover:underline">
+                            Danh sách hồ sơ thi thể
+                        </Link>
+                    </div>
                     <h1 className="m-0 text-lg font-semibold text-slate-900">Hồ sơ thi thể #{detail.maHoSoThiThe}</h1>
                     <span
                         className="mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium"
