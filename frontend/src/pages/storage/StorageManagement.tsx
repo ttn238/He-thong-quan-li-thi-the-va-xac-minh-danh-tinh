@@ -6,6 +6,7 @@ import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
 import StorageGridMap from '../../components/storage/StorageGridMap';
 import StorageModal from './StorageModal';
 import AssignStorageModal from './AssignStorageModal';
+import ReceiveBodyModal from './ReceiveBodyModal';
 
 export const StorageManagement: React.FC = () => {
   const [locations, setLocations] = useState<StorageLocation[]>([]);
@@ -34,6 +35,7 @@ export const StorageManagement: React.FC = () => {
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
   const [selectedLocation, setSelectedLocation] = useState<StorageLocation | null>(null);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [receiveModalOpen, setReceiveModalOpen] = useState(false);
 
   // Delete state
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -137,12 +139,20 @@ export const StorageManagement: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {canAssign && (
-            <button
-              onClick={() => setAssignModalOpen(true)}
-              className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
-            >
-              Phân vị trí thi thể
-            </button>
+            <>
+              <button
+                onClick={() => setReceiveModalOpen(true)}
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+              >
+                Tiếp nhận thi thể
+              </button>
+              <button
+                onClick={() => setAssignModalOpen(true)}
+                className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+              >
+                Phân vị trí thi thể
+              </button>
+            </>
           )}
           {canModify && (
             <button
@@ -377,6 +387,17 @@ export const StorageManagement: React.FC = () => {
       <AssignStorageModal
         isOpen={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
+        onSuccess={() => {
+          fetchLocations();
+          fetchOverview();
+          setGridRefresh((n) => n + 1);
+        }}
+      />
+
+      {/* Modal Tiếp nhận thi thể vào nhà tang lễ (Task 7.9) */}
+      <ReceiveBodyModal
+        isOpen={receiveModalOpen}
+        onClose={() => setReceiveModalOpen(false)}
         onSuccess={() => {
           fetchLocations();
           fetchOverview();

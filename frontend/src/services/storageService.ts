@@ -16,6 +16,8 @@ import {
   MoveStorageRequest,
   MoveStorageResult,
   StorageMap,
+  ReceiveBodyRequest,
+  ReceiveBodyResult,
 } from '../types/StorageLocation';
 
 export const storageService = {
@@ -156,6 +158,16 @@ export const storageService = {
    */
   async moveBody(payload: MoveStorageRequest): Promise<MoveStorageResult> {
     return await ApiClient.request<MoveStorageResult>('/storage/move', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Tiếp nhận thi thể vào nhà tang lễ / kho lưu trữ (Task 7.9 - POST /api/v1/storage/receive)
+   */
+  async receiveBody(payload: ReceiveBodyRequest): Promise<ReceiveBodyResult> {
+    return await ApiClient.request<ReceiveBodyResult>('/storage/receive', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

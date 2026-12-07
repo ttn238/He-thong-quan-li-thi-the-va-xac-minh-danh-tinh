@@ -195,3 +195,36 @@ export interface StorageMap {
   danhSachNgan: StorageMapCompartment[];
   thoiGianCapNhat: string;
 }
+
+export interface ReceiveBodyNewProfileInput {
+  thoiGianPhatHien: string;
+  diaDiem: string;
+  gioiTinh: 'Nam' | 'Nu' | 'Khac' | 'KhongXacDinh';
+  tuoiUocLuong?: number | null;
+  chieuCao?: number | null;
+  dacDiemCoThe?: string | null;
+  maTinBao?: number | null;
+}
+
+export interface ReceiveBodyRequest {
+  maHoSoThiThe?: number | null;
+  maViTri: number;
+  ghiChu?: string | null;
+  hoSoMoi?: ReceiveBodyNewProfileInput | null;
+}
+
+export interface ReceiveBodyResult {
+  maHoSoThiThe: number;
+  maViTri: number;
+  khu: string;
+  tu: string;
+  ngan: string;
+  viTriHienThi: string;
+  trangThaiHoSo: string;
+  nhanTrangThai: string;
+  thoiGianTiepNhan: string;
+  nguoiTiepNhanId: number;
+  ghiChu?: string | null;
+  daTaoHoSoMoi: boolean;
+  message: string;
+}

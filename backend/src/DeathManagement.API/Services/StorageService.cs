@@ -15,10 +15,12 @@ namespace DeathManagement.API.Services;
 public class StorageService : IStorageService
 {
     private readonly IStorageRepository _storageRepository;
+    private readonly IBodyRepository? _bodyRepository;
 
-    public StorageService(IStorageRepository? storageRepository = null)
+    public StorageService(IStorageRepository? storageRepository = null, IBodyRepository? bodyRepository = null)
     {
         _storageRepository = storageRepository ?? new StorageRepository();
+        _bodyRepository = bodyRepository;
     }
 
     public async Task<PagedResult<StorageLocationDto>> GetPagedListAsync(StorageLocationFilterRequest filter)
@@ -339,6 +341,110 @@ public class StorageService : IStorageService
             TuDangChon = selectedTu,
             DanhSachNgan = cells,
             ThoiGianCapNhat = DateTime.Now
+        };
+    }
+
+    public async Task<ReceiveBodyResultDto> ReceiveBodyAsync(ReceiveBodyRequest request)
+    {
+        AccessControl.Require(ResourceStorage, ActionUpdate);
+        var maTaiKhoan = AccessControl.UserId
+            ?? throw AccessControl.NotLoggedIn(ResourceStorage, ActionUpdate);
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        var bodyRepository = _bodyRepository
+            ?? throw new InvalidOperationException("Chưa cấu hình IBodyRepository để thực hiện tiếp nhận thi thể.");
+
+        if (request.MaViTri <= 0)
+            throw new InvalidOperationException("Vui lòng chọn ngăn lưu trữ tiếp nhận hợp lệ.");
+
+        var viTri = await _storageRepository.GetByIdAsync(request.MaViTri)
+            ?? throw new KeyNotFoundException($"Không tìm thấy ngăn lưu trữ có mã #{request.MaViTri}.");
+
+        var availability = await _storageRepository.GetLocationAvailabilityAsync(request.MaViTri);
+        if (availability != null && availability.ConTrong <= 0)
+        {
+            throw new InvalidOperationException(
+                $"Ngăn lưu trữ [{viTri.Khu} - {viTri.Tu} - {viTri.Ngan}] đã đầy ({availability.DangChua}/{availability.SucChua}), không thể tiếp nhận thêm.");
+        }
+
+        long maHoSoThiThe;
+        bool daTaoHoSoMoi;
+
+        if (request.MaHoSoThiThe is > 0)
+        {
+            var existingBody = await bodyRepository.LayTheoMaAsync(request.MaHoSoThiThe.Value)
+                ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ thi thể #{request.MaHoSoThiThe.Value}.");
+
+            if (string.Equals(existingBody.TrangThai, Body.StatusDaBanGiao, StringComparison.Ordinal) ||
+                string.Equals(existingBody.TrangThai, Body.StatusDongHoSo, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Hồ sơ thi thể #{existingBody.MaHoSoThiThe} đang ở trạng thái '{Body.GetStatusLabel(existingBody.TrangThai)}', không thể tiếp nhận vào kho.");
+            }
+
+            var currentLocation = await _storageRepository.GetCurrentLocationByBodyIdAsync(existingBody.MaHoSoThiThe);
+            if (currentLocation != null)
+            {
+                throw new InvalidOperationException(
+                    $"Thi thể #{existingBody.MaHoSoThiThe} đã được tiếp nhận tại ngăn [{currentLocation.Khu} - {currentLocation.Tu} - {currentLocation.Ngan}]. Vui lòng dùng chức năng điều chuyển vị trí.");
+            }
+
+            maHoSoThiThe = existingBody.MaHoSoThiThe;
+            daTaoHoSoMoi = false;
+        }
+        else
+        {
+            AccessControl.Require(ResourceBody, ActionCreate);
+
+            var hoSoMoi = request.HoSoMoi
+                ?? throw new InvalidOperationException("Vui lòng chọn hồ sơ thi thể có sẵn hoặc nhập thông tin hồ sơ mới để tiếp nhận.");
+
+            if (string.IsNullOrWhiteSpace(hoSoMoi.DiaDiem))
+                throw new InvalidOperationException("Vui lòng nhập địa điểm phát hiện khi lập hồ sơ tiếp nhận.");
+
+            if (hoSoMoi.ThoiGianPhatHien == default)
+                hoSoMoi.ThoiGianPhatHien = DateTime.Now;
+            else if (hoSoMoi.ThoiGianPhatHien > DateTime.Now.AddMinutes(5))
+                throw new InvalidOperationException("Thời gian phát hiện không được ở tương lai.");
+
+            if (hoSoMoi.TuoiUocLuong is < 0 or > 130)
+                throw new InvalidOperationException("Tuổi ước lượng phải từ 0 đến 130.");
+
+            if (hoSoMoi.ChieuCao is <= 0 or > 300)
+                throw new InvalidOperationException("Chiều cao ước tính phải lớn hơn 0 và không vượt quá 300 cm.");
+
+            if (string.IsNullOrWhiteSpace(hoSoMoi.GioiTinh))
+                hoSoMoi.GioiTinh = "KhongXacDinh";
+
+            maHoSoThiThe = await bodyRepository.TaoHoSoAsync(hoSoMoi, maTaiKhoan);
+            daTaoHoSoMoi = true;
+        }
+
+        await _storageRepository.AssignStorageLocationAsync(maHoSoThiThe, request.MaViTri, maTaiKhoan);
+
+        var ghiChu = string.IsNullOrWhiteSpace(request.GhiChu)
+            ? "Tiếp nhận thi thể vào nhà tang lễ"
+            : request.GhiChu.Trim();
+        var viTriHienThi = $"{viTri.Khu} - {viTri.Tu} - {viTri.Ngan}";
+
+        return new ReceiveBodyResultDto
+        {
+            MaHoSoThiThe = maHoSoThiThe,
+            MaViTri = viTri.MaViTri,
+            Khu = viTri.Khu,
+            Tu = viTri.Tu,
+            Ngan = viTri.Ngan,
+            ViTriHienThi = viTriHienThi,
+            TrangThaiHoSo = Body.StatusDangLuuGiu,
+            NhanTrangThai = Body.GetStatusLabel(Body.StatusDangLuuGiu),
+            ThoiGianTiepNhan = DateTime.Now,
+            NguoiTiepNhanId = maTaiKhoan,
+            GhiChu = ghiChu,
+            DaTaoHoSoMoi = daTaoHoSoMoi,
+            Message = daTaoHoSoMoi
+                ? $"Đã lập hồ sơ #{maHoSoThiThe} và tiếp nhận thi thể vào ngăn [{viTriHienThi}]."
+                : $"Đã tiếp nhận thi thể #{maHoSoThiThe} vào ngăn [{viTriHienThi}]."
         };
     }
 }

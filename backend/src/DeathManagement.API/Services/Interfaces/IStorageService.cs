@@ -64,4 +64,10 @@ public interface IStorageService
     /// Sơ đồ lưới ngăn lạnh phân tầng Khu -> Tủ -> Ngăn theo thời gian thực (Task 7.8).
     /// </summary>
     Task<StorageMapDto> GetStorageMapAsync(string? khu = null, string? tu = null);
+
+    /// <summary>
+    /// Tiếp nhận thi thể vào nhà tang lễ / kho lưu trữ (Task 7.9).
+    /// Hỗ trợ tiếp nhận hồ sơ đã có hoặc lập hồ sơ mới kèm xếp ngăn lưu trữ còn trống.
+    /// </summary>
+    Task<ReceiveBodyResultDto> ReceiveBodyAsync(ReceiveBodyRequest request);
 }

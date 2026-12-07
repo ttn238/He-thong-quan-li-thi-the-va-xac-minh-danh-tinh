@@ -323,4 +323,34 @@ public class StorageController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Tiếp nhận thi thể vào nhà tang lễ / kho lưu trữ (Task 7.9).
+    /// POST /api/v1/storage/receive
+    /// </summary>
+    [HttpPost("receive")]
+    [Authorize]
+    public async Task<ActionResult<ReceiveBodyResultDto>> ReceiveBody([FromBody] ReceiveBodyRequest request)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        try
+        {
+            var result = await _storageService.ReceiveBodyAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }
