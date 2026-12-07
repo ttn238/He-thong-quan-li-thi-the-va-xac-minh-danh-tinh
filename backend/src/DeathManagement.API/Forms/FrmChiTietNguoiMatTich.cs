@@ -82,6 +82,21 @@ public sealed class FrmChiTietNguoiMatTich : Form
     // Tab 3: Album ảnh
     private readonly Label lblDemHinhAnh = new() { AutoSize = true, Font = UITheme.FontBold(9f), ForeColor = UITheme.Navy };
     private readonly DataGridView dgvHinhAnh = CreateStyledGrid();
+    private readonly PictureBox picAnhPreview = new()
+    {
+        Dock = DockStyle.Fill,
+        SizeMode = PictureBoxSizeMode.Zoom,
+        BackColor = ColorTranslator.FromHtml("#0f172a")
+    };
+    private readonly Label lblAnhPreviewInfo = new()
+    {
+        Dock = DockStyle.Bottom,
+        Height = 46,
+        Font = UITheme.FontRegular(8.5f),
+        ForeColor = UITheme.Muted,
+        Text = "Chọn một hình ảnh ở bảng bên trái để xem trước.",
+        Padding = new Padding(6, 4, 6, 4)
+    };
 
     // Tab 4: Lịch sử đối sánh
     private readonly Label lblDemDoiSanh = new() { AutoSize = true, Font = UITheme.FontBold(9f), ForeColor = UITheme.Navy };
@@ -261,16 +276,39 @@ public sealed class FrmChiTietNguoiMatTich : Form
             MakeCol(nameof(MissingPersonRelativeDto.DiaChi), "Địa chỉ liên hệ", 160));
         tabNguoiThan.Controls.Add(WrapGridSection("Danh sách người thân liên hệ", lblDemNguoiThan, dgvNguoiThan));
 
-        // Tab 3: Album ảnh
+        // Tab 3: Album ảnh (bảng bên trái + khung xem trước ảnh bên phải)
         dgvHinhAnh.Columns.AddRange(
-            MakeCol(nameof(MissingPersonImageDto.MaHinhAnh), "Mã ảnh", 50),
-            MakeCol(nameof(MissingPersonImageDto.TenGoc), "Tên tệp", 120),
-            MakeCol(nameof(MissingPersonImageDto.LoaiHinhAnh), "Loại ảnh", 95),
-            MakeCol(nameof(MissingPersonImageDto.KichThuocHienThi), "Dung lượng", 65),
-            MakeCol(nameof(MissingPersonImageDto.MoTa), "Mô tả", 140),
-            MakeCol(nameof(MissingPersonImageDto.NguoiTaiLen), "Người tải lên", 95),
-            MakeCol(nameof(MissingPersonImageDto.ThoiGianTaiLen), "Thời gian tải", 95, "dd/MM/yyyy HH:mm"));
-        tabHinhAnh.Controls.Add(WrapGridSection("Album hình ảnh hồ sơ", lblDemHinhAnh, dgvHinhAnh));
+            MakeCol(nameof(MissingPersonImageDto.MaHinhAnh), "Mã ảnh", 48),
+            MakeCol(nameof(MissingPersonImageDto.TenGoc), "Tên tệp", 115),
+            MakeCol(nameof(MissingPersonImageDto.LoaiHinhAnh), "Loại ảnh", 90),
+            MakeCol(nameof(MissingPersonImageDto.KichThuocHienThi), "Dung lượng", 62),
+            MakeCol(nameof(MissingPersonImageDto.MoTa), "Mô tả", 120),
+            MakeCol(nameof(MissingPersonImageDto.NguoiTaiLen), "Người tải lên", 90),
+            MakeCol(nameof(MissingPersonImageDto.ThoiGianTaiLen), "Thời gian tải", 90, "dd/MM/yyyy HH:mm"));
+        dgvHinhAnh.SelectionChanged += (_, _) => HienThiAnhXemTruoc();
+
+        var splitAnh = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            SplitterDistance = 620,
+            BackColor = UITheme.Bg
+        };
+        splitAnh.Panel1.Controls.Add(WrapGridSection("Album hình ảnh hồ sơ", lblDemHinhAnh, dgvHinhAnh));
+
+        var grpPreview = new GroupBox
+        {
+            Text = "Xem trước hình ảnh",
+            Dock = DockStyle.Fill,
+            BackColor = Color.White,
+            Font = UITheme.FontBold(9.5f),
+            ForeColor = UITheme.Navy,
+            Padding = new Padding(8)
+        };
+        grpPreview.Controls.Add(picAnhPreview);
+        grpPreview.Controls.Add(lblAnhPreviewInfo);
+        splitAnh.Panel2.Controls.Add(grpPreview);
+        tabHinhAnh.Controls.Add(splitAnh);
 
         // Tab 4: Lịch sử đối sánh
         dgvDoiSanh.Columns.AddRange(
@@ -400,5 +438,58 @@ public sealed class FrmChiTietNguoiMatTich : Form
                 ? "Chưa phát sinh ca đối sánh nghi vấn nào."
                 : $"Tổng số ca đối sánh nghi vấn: {dto.KetQuaDoiSanh.Count}";
         tabDoiSanh.Text = $"Lịch sử đối sánh ({dto.KetQuaDoiSanh.Count})";
+        HienThiAnhXemTruoc();
+    }
+
+    private void HienThiAnhXemTruoc()
+    {
+        var old = picAnhPreview.Image;
+        picAnhPreview.Image = null;
+        old?.Dispose();
+
+        if (dgvHinhAnh.CurrentRow?.DataBoundItem is not MissingPersonImageDto img)
+        {
+            lblAnhPreviewInfo.Text = "Chọn một hình ảnh ở bảng bên trái để xem trước.";
+            return;
+        }
+
+        if (string.Equals(img.DuongDan, "PRIVATE_PROTECTED_IMAGE", StringComparison.OrdinalIgnoreCase))
+        {
+            lblAnhPreviewInfo.Text = $"{img.TenGoc} — Ảnh nhạy cảm đã được bảo vệ quyền truy cập.";
+            return;
+        }
+
+        var root = Program.Config["Storage:RootPath"] ?? @"D:\DeathManagementStorage";
+        var rel = img.DuongDan.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.IsPathRooted(img.DuongDan) && File.Exists(img.DuongDan)
+            ? img.DuongDan
+            : Path.Combine(root, rel);
+
+        if (File.Exists(fullPath))
+        {
+            try
+            {
+                using var fs = File.OpenRead(fullPath);
+                using var ms = new MemoryStream();
+                fs.CopyTo(ms);
+                ms.Position = 0;
+                picAnhPreview.Image = System.Drawing.Image.FromStream(ms);
+                lblAnhPreviewInfo.Text = $"{img.TenGoc} ({img.KichThuocHienThi}) — {img.LoaiHinhAnh}";
+                return;
+            }
+            catch
+            {
+                // Fallback phía dưới nếu ảnh không đọc được
+            }
+        }
+
+        lblAnhPreviewInfo.Text = $"{img.TenGoc} ({img.KichThuocHienThi}) — Không tìm thấy tệp ảnh trên ổ đĩa local.";
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        picAnhPreview.Image?.Dispose();
+        picAnhPreview.Image = null;
+        base.OnFormClosed(e);
     }
 }

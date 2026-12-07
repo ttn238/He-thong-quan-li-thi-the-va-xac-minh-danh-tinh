@@ -234,6 +234,18 @@ const DashboardChartsPanel: React.FC = () => {
                           rx={2}
                           fill="#2563eb"
                         />
+                        {p.soTinBao > 0 && (
+                          <text
+                            x={cx - barW / 2 - 1.5}
+                            y={padT + plotH - h1 - 3}
+                            textAnchor="middle"
+                            fontSize={8.5}
+                            fontWeight={600}
+                            fill="#1d4ed8"
+                          >
+                            {p.soTinBao}
+                          </text>
+                        )}
                         <rect
                           x={cx + 1.5}
                           y={padT + plotH - h2}
@@ -242,6 +254,18 @@ const DashboardChartsPanel: React.FC = () => {
                           rx={2}
                           fill="#f59e0b"
                         />
+                        {p.soThiTheTiepNhan > 0 && (
+                          <text
+                            x={cx + barW / 2 + 1.5}
+                            y={padT + plotH - h2 - 3}
+                            textAnchor="middle"
+                            fontSize={8.5}
+                            fontWeight={600}
+                            fill="#b45309"
+                          >
+                            {p.soThiTheTiepNhan}
+                          </text>
+                        )}
                         <text
                           x={cx}
                           y={h - 8}

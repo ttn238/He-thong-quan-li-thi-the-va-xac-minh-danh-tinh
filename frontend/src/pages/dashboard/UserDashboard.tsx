@@ -1,6 +1,7 @@
 import { useAuth } from '../../hooks/useAuth';
 import LogoutButton from '../../components/common/LogoutButton';
 import { Link } from 'react-router-dom';
+import authHelper from '../../features/auth/authHelper';
 import DashboardChartsPanel from './DashboardChartsPanel';
 
 export default function UserDashboard() {
@@ -61,7 +62,7 @@ export default function UserDashboard() {
             </div>
 
             {/* Biểu đồ Dashboard thống kê lãnh đạo (Task 10.14) */}
-            {user.tenVaiTro !== 'Người dân / người thân' && <DashboardChartsPanel />}
+            {!authHelper.isCitizen() && <DashboardChartsPanel />}
         </div>
     );
 }

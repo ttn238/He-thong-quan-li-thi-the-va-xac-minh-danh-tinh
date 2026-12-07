@@ -6,8 +6,9 @@ import {
   type MissingPersonDetail,
 } from '../../types/MissingPerson';
 import { formatDateTimeDisplay } from '../../features/body';
+import VerificationHistoryTable from '../verification/VerificationHistoryTable';
 
-type DetailTab = 'info' | 'relatives' | 'images' | 'matches';
+type DetailTab = 'info' | 'relatives' | 'images' | 'matches' | 'verifications';
 
 interface MissingPersonDetailModalProps {
   open: boolean;
@@ -68,6 +69,7 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
     { id: 'relatives', label: `Người thân (${detail?.nguoiThan.length ?? 0})` },
     { id: 'images', label: `Album ảnh (${detail?.hinhAnh.length ?? 0})` },
     { id: 'matches', label: `Lịch sử đối sánh (${detail?.ketQuaDoiSanh.length ?? 0})` },
+    ...(detail?.coQuyenXemDoiSanh ? [{ id: 'verifications' as DetailTab, label: 'Lịch sử xác minh' }] : []),
   ];
 
   return (
@@ -241,28 +243,47 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {detail.hinhAnh.map((img) => (
-                  <div
-                    key={img.maHinhAnh}
-                    className="rounded-xl border border-slate-200 bg-slate-50 p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-semibold text-[#0f2b4d]">
-                        {img.tenGoc}
-                      </span>
-                      <span className="rounded bg-white px-2 py-0.5 text-xs text-slate-600">
-                        {img.kichThuocHienThi || `${img.kichThuoc} B`}
-                      </span>
+                {detail.hinhAnh.map((img) => {
+                  const isProtected = img.duongDan === 'PRIVATE_PROTECTED_IMAGE';
+                  return (
+                    <div
+                      key={img.maHinhAnh}
+                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                    >
+                      <div className="flex h-36 items-center justify-center bg-slate-900/90 text-xs text-slate-300">
+                        {isProtected ? (
+                          <span>🔒 Ảnh nhạy cảm đã được bảo vệ</span>
+                        ) : (
+                          <img
+                            src={img.duongDan}
+                            alt={img.tenGoc}
+                            className="h-full w-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div className="p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-[#0f2b4d]">
+                            {img.tenGoc}
+                          </span>
+                          <span className="rounded bg-white px-2 py-0.5 text-xs text-slate-600">
+                            {img.kichThuocHienThi || `${img.kichThuoc} B`}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Loại: {img.loaiHinhAnh} · Người tải: {img.nguoiTaiLen}
+                        </p>
+                        {img.moTa && <p className="mt-2 text-sm text-slate-700">{img.moTa}</p>}
+                        <p className="mt-2 text-xs text-slate-400">
+                          {formatDateTimeDisplay(img.thoiGianTaiLen)}
+                        </p>
+                      </div>
                     </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Loại: {img.loaiHinhAnh} · Người tải: {img.nguoiTaiLen}
-                    </p>
-                    {img.moTa && <p className="mt-2 text-sm text-slate-700">{img.moTa}</p>}
-                    <p className="mt-2 text-xs text-slate-400">
-                      {formatDateTimeDisplay(img.thoiGianTaiLen)}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )
           )}
@@ -312,6 +333,10 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
                 </table>
               </div>
             )
+          )}
+
+          {!loading && !error && detail && activeTab === 'verifications' && (
+            <VerificationHistoryTable maHoSoMatTich={detail.maHoSoMatTich} />
           )}
         </div>
       </div>
