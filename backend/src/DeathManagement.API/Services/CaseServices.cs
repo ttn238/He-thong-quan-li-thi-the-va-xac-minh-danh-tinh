@@ -30,6 +30,86 @@ public class TinBaoService(ApplicationDbContext db)
         {nguon}, {req.HoTenNguoiBao}, {req.SoDienThoaiNguoiBao}, {uid}, {req.MucDoUuTien}, {pMa} OUTPUT");
         return (int)pMa.Value;
     }
+
+    public async Task<List<LoaiTinBaoDto>> LayLoaiTinBaoAsync()
+    {
+        AccessControl.RequireAny((ResourceIncident, ActionView), (ResourceIncident, ActionCreate));
+        return await db.Database.SqlQuery<LoaiTinBaoDto>(
+            $"SELECT MaLoaiTinBao, TenLoaiTinBao FROM dbo.LoaiTinBao WHERE TrangThai = 1 ORDER BY MaLoaiTinBao")
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Lấy danh sách tin báo có phân trang và lọc đa tiêu chí cho cán bộ (Task 10.6).
+    /// Hỗ trợ lọc theo Loại tin báo, Nguồn tin, Mức độ ưu tiên, Trạng thái và tìm kiếm không dấu theo MaTin/Tiêu đề.
+    /// </summary>
+    public async Task<IncidentPagedResultDto> LayDanhSachTinBaoAsync(IncidentFilterRequest filter)
+    {
+        AccessControl.RequireAny((ResourceIncident, ActionView), (ResourceIncident, ActionCreate));
+
+        var scope = AccessControl.ScopeOf(ResourceIncident, ActionView)
+            ?? AccessControl.ScopeOf(ResourceIncident, ActionCreate);
+        var isOwnOnly = scope == ScopeOwn;
+        var uid = AccessControl.UserId ?? 0;
+
+        var page = Math.Max(1, filter.Page);
+        var pageSize = Math.Clamp(filter.PageSize, 1, 100);
+        var offset = (page - 1) * pageSize;
+
+        var kw = string.IsNullOrWhiteSpace(filter.Keyword) ? null : filter.Keyword.Trim();
+        var kwPattern = kw == null ? null : $"%{EscapeLike(kw)}%";
+        var nguon = string.IsNullOrWhiteSpace(filter.NguonTin) ? null : filter.NguonTin.Trim();
+        var uuTien = string.IsNullOrWhiteSpace(filter.MucDoUuTien) ? null : filter.MucDoUuTien.Trim();
+        var trangThai = string.IsNullOrWhiteSpace(filter.TrangThai) ? null : filter.TrangThai.Trim();
+        var maLoai = filter.MaLoaiTinBao is > 0 ? filter.MaLoaiTinBao : null;
+
+        var total = await db.Database.SqlQuery<int>($"""
+            SELECT COUNT(*) AS [Value]
+            FROM dbo.TinBao t
+            WHERE ({isOwnOnly} = 0 OR t.MaTaiKhoanTiepNhan = {uid})
+              AND ({maLoai} IS NULL OR t.MaLoaiTinBao = {maLoai})
+              AND ({nguon} IS NULL OR t.NguonTin = {nguon})
+              AND ({uuTien} IS NULL OR t.MucDoUuTien = {uuTien})
+              AND ({trangThai} IS NULL OR t.TrangThai = {trangThai})
+              AND ({kwPattern} IS NULL
+                   OR t.MaTin COLLATE Latin1_General_100_CI_AI LIKE {kwPattern} ESCAPE '\'
+                   OR t.TieuDe COLLATE Latin1_General_100_CI_AI LIKE {kwPattern} ESCAPE '\')
+            """).SingleAsync();
+
+        var items = await db.Database.SqlQuery<IncidentListItemDto>($"""
+            SELECT t.MaTinBao, t.MaTin, t.MaLoaiTinBao, l.TenLoaiTinBao,
+                   t.TieuDe, t.DiaDiem, t.ThoiGianXayRa, t.NguonTin,
+                   t.HoTenNguoiBao, t.SoDienThoaiNguoiBao,
+                   t.MucDoUuTien, t.TrangThai, t.NgayTiepNhan, t.NgayCapNhat
+            FROM dbo.TinBao t
+            INNER JOIN dbo.LoaiTinBao l ON l.MaLoaiTinBao = t.MaLoaiTinBao
+            WHERE ({isOwnOnly} = 0 OR t.MaTaiKhoanTiepNhan = {uid})
+              AND ({maLoai} IS NULL OR t.MaLoaiTinBao = {maLoai})
+              AND ({nguon} IS NULL OR t.NguonTin = {nguon})
+              AND ({uuTien} IS NULL OR t.MucDoUuTien = {uuTien})
+              AND ({trangThai} IS NULL OR t.TrangThai = {trangThai})
+              AND ({kwPattern} IS NULL
+                   OR t.MaTin COLLATE Latin1_General_100_CI_AI LIKE {kwPattern} ESCAPE '\'
+                   OR t.TieuDe COLLATE Latin1_General_100_CI_AI LIKE {kwPattern} ESCAPE '\')
+            ORDER BY t.MaTinBao DESC
+            OFFSET {offset} ROWS FETCH NEXT {pageSize} ROWS ONLY
+            """).ToListAsync();
+
+        return new IncidentPagedResultDto
+        {
+            Items = items,
+            TotalCount = total,
+            PageIndex = page,
+            PageSize = pageSize,
+            TotalPages = Math.Max(1, (int)Math.Ceiling((double)total / pageSize))
+        };
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\")
+             .Replace("%", "\\%")
+             .Replace("_", "\\_")
+             .Replace("[", "\\[");
 }
 
 public class HoSoThiTheService(ApplicationDbContext db)

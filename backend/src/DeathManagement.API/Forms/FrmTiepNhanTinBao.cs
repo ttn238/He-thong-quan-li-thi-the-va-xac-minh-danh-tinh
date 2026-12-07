@@ -64,7 +64,7 @@ public class FrmTiepNhanTinBao : Form
     private readonly TextBox txtXaPhuong = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Xã / Phường..." };
     private readonly TextBox txtDiaDiem = new() { Dock = DockStyle.Fill, MaxLength = 250, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Số nhà, tên đường, địa điểm cụ thể..." };
     private readonly Button btnBanDo = TaoNut("Bản đồ GIS", 105, Color.White, UITheme.Navy);
-    private readonly TextBox txtMoTa = new() { Dock = DockStyle.Fill, Multiline = true, MaxLength = MaxMoTa, ScrollBars = ScrollBars.Vertical, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Nêu rõ mô tả chi tiết" };
+    private readonly TextBox txtMoTa = new() { Dock = DockStyle.Fill, Multiline = true, MaxLength = MaxMoTa, ScrollBars = ScrollBars.Vertical, MinimumSize = new Size(0, 78), Font = UITheme.FontRegular(9.5f), PlaceholderText = "Nêu rõ mô tả chi tiết" };
     private readonly Label lblDem = new() { AutoSize = true, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8.5f), Anchor = AnchorStyles.Right };
 
     // ---- Nhóm người báo ----
@@ -84,8 +84,9 @@ public class FrmTiepNhanTinBao : Form
     public FrmTiepNhanTinBao()
     {
         Text = "Hệ Thống Quản Lý Thi Thể & Xác Minh Danh Tính — [Form Tiếp Nhận Tin Báo Sự Việc]";
-        ClientSize = new Size(1020, 720);
-        MinimumSize = new Size(900, 600);
+        var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1240, 820);
+        ClientSize = new Size(Math.Min(1240, Math.Max(1040, workArea.Width - 60)), Math.Min(820, Math.Max(680, workArea.Height - 50)));
+        MinimumSize = new Size(1040, 680);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
@@ -123,7 +124,7 @@ public class FrmTiepNhanTinBao : Form
         gbSuViec.Controls.Add(DungNhomSuViec());
         var gbNguoiBao = TaoGroup("Thông Tin Người Báo Cáo");
         gbNguoiBao.Dock = DockStyle.Bottom;
-        gbNguoiBao.Height = 235;
+        gbNguoiBao.Height = 225;
         gbNguoiBao.Controls.Add(DungNhomNguoiBao());
         pnlRight.Controls.Add(gbSuViec);                                              // Fill
         pnlRight.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 8 });     // khoảng cách
@@ -142,11 +143,11 @@ public class FrmTiepNhanTinBao : Form
 
     private Panel DungKhuVucTrai()
     {
-        var pnl = new Panel { Dock = DockStyle.Left, Width = 400 };
+        var pnl = new Panel { Dock = DockStyle.Left, Width = 445 };
 
         var gbAnh = TaoGroup("Hình Ảnh Hiện Trường & Phân Tích AI");
         gbAnh.Dock = DockStyle.Top;
-        gbAnh.Height = 420;
+        gbAnh.Height = 365;
         var flowAnh = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, WrapContents = false };
         flowAnh.Controls.AddRange(new Control[] { btnChonAnh, btnWebcam, btnXoaAnh });
         gbAnh.Controls.Add(picHienTruong);   // Fill
@@ -648,6 +649,23 @@ public class FrmTiepNhanTinBao : Form
                 MessageBox.Show($"Tin báo đã được tạo nhưng còn {soLoi} ảnh chưa tải được.\nBấm GỬI TIN BÁO để thử lại các ảnh lỗi.",
                     "Chưa hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+        catch (ForbiddenException ex)
+        {
+            MessageBox.Show(this, ex.Message, "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 50403)
+        {
+            MessageBox.Show(
+                this,
+                "Tài khoản hiện tại chưa được cấp quyền tạo tin báo (INCIDENT:CREATE) trong cơ sở dữ liệu.",
+                "Không có quyền",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+        {
+            MessageBox.Show(this, $"Lỗi cơ sở dữ liệu khi gửi tin báo: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally { btnGui.Enabled = true; }
     }

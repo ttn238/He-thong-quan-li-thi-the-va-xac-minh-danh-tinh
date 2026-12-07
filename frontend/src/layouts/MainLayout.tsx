@@ -73,7 +73,9 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
     { prefix: '/bodies', title: 'Hồ sơ thi thể' },
     { prefix: '/missing-persons', title: 'Hồ sơ người mất tích' },
     { prefix: '/identification/matching', title: 'Đối sánh hồ sơ' },
-    { prefix: '/incidents', title: 'Gửi & quản lý tin báo' },
+    { prefix: '/incidents/report', title: 'Gửi tin báo' },
+    { prefix: '/incidents/track', title: 'Theo dõi tin báo' },
+    { prefix: '/incidents', title: 'Danh sách tin báo' },
     { prefix: '/verifications', title: 'Lịch sử xác minh & phê duyệt' },
     { prefix: '/handover', title: 'Bàn giao thi thể' },
     { prefix: '/reports', title: 'Báo cáo & thống kê' },
@@ -122,6 +124,12 @@ export function buildDefaultNavItems(): AppNavItem[] {
             icon: 'home',
             matchPrefixes: ['/incidents/report'],
             visible: isCitizen || isOfficer || isAdmin,
+        },
+        {
+            to: '/incidents',
+            label: 'Danh sách tin báo',
+            icon: 'storage',
+            visible: isAdmin || isOfficer || isApprover,
         },
         {
             to: '/incidents/track',

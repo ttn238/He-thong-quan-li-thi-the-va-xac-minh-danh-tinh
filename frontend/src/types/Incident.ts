@@ -71,6 +71,60 @@ export const INCIDENT_STATUS_OPTIONS: { value: IncidentStatus; label: string }[]
   { value: 'DaXuLy', label: 'Hoàn tất xử lý' },
 ];
 
+export type IncidentSource = 'NguoiDan' | 'CanBo';
+
+export interface IncidentListFilterParams {
+  keyword?: string;
+  maLoaiTinBao?: number;
+  nguonTin?: string;
+  mucDoUuTien?: string;
+  trangThai?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface IncidentListItem {
+  maTinBao: number;
+  maTin: string;
+  maLoaiTinBao: number;
+  tenLoaiTinBao: string;
+  tieuDe: string;
+  diaDiem: string;
+  thoiGianXayRa: string;
+  nguonTin: IncidentSource | string;
+  nhanNguonTin: string;
+  hoTenNguoiBao?: string | null;
+  soDienThoaiNguoiBao?: string | null;
+  mucDoUuTien: IncidentPriority | string;
+  nhanMucDoUuTien: string;
+  trangThai: IncidentStatus | string;
+  nhanTrangThai: string;
+  ngayTiepNhan: string;
+  ngayCapNhat: string;
+}
+
+export interface PagedIncidentResult {
+  items: IncidentListItem[];
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export const INCIDENT_SOURCE_OPTIONS: { value: IncidentSource; label: string }[] = [
+  { value: 'NguoiDan', label: 'Người dân' },
+  { value: 'CanBo', label: 'Cán bộ' },
+];
+
+export const INCIDENT_FILTER_STATUS_OPTIONS: { value: IncidentStatus; label: string; badgeClass: string }[] = [
+  { value: 'MoiTiepNhan', label: 'Mới tiếp nhận', badgeClass: 'bg-sky-100 text-sky-800 border-sky-200' },
+  { value: 'DaTiepNhan', label: 'Đã tiếp nhận', badgeClass: 'bg-blue-100 text-blue-800 border-blue-200' },
+  { value: 'YeuCauBoSung', label: 'Yêu cầu bổ sung', badgeClass: 'bg-orange-100 text-orange-800 border-orange-200' },
+  { value: 'TuChoi', label: 'Từ chối', badgeClass: 'bg-red-100 text-red-800 border-red-200' },
+  { value: 'DangXacMinh', label: 'Đang xác minh', badgeClass: 'bg-amber-100 text-amber-800 border-amber-200' },
+  { value: 'DaXuLy', label: 'Đã xử lý', badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+];
+
 export const PRIORITY_OPTIONS: { value: IncidentPriority; label: string; badgeClass: string }[] = [
   { value: 'KhanCap', label: 'Cấp độ 1 — Khẩn cấp', badgeClass: 'bg-red-100 text-red-800' },
   { value: 'Cao', label: 'Cấp độ 2 — Cao', badgeClass: 'bg-amber-100 text-amber-800' },

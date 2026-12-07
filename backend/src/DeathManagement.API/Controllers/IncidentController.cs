@@ -36,6 +36,36 @@ public class IncidentController : ControllerBase
         _submitHandler = submitHandler;
     }
 
+    /// <summary>
+    /// Lấy danh sách tin báo cho cán bộ có lọc theo loại, nguồn tin, mức độ ưu tiên, trạng thái và từ khóa (Task 10.6).
+    /// GET /api/v1/incidents
+    /// </summary>
+    [HttpGet]
+    public async Task<ActionResult<IncidentPagedResultDto>> GetList([FromQuery] IncidentFilterRequest request)
+    {
+        try
+        {
+            var db = _db ?? Program.NewDb();
+            try
+            {
+                var result = await new TinBaoService(db).LayDanhSachTinBaoAsync(request);
+                return Ok(result);
+            }
+            finally
+            {
+                if (_db == null) await db.DisposeAsync();
+            }
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
+
     /// <summary>Tra cứu tiến trình tin báo bằng mã tra cứu hoặc số điện thoại người gửi.</summary>
     [HttpPost("track")]
     public async Task<IActionResult> Track([FromBody] TrackIncidentRequest request)

@@ -6,6 +6,8 @@ import type {
   TrackIncidentPayload,
   IncidentTrackingResult,
   ProcessIncidentPayload,
+  IncidentListFilterParams,
+  PagedIncidentResult,
 } from '../types/Incident';
 
 export const incidentService = {
@@ -14,6 +16,13 @@ export const incidentService = {
    */
   async getTypes(): Promise<IncidentType[]> {
     return await ApiClient.request<IncidentType[]>('/incidents/types');
+  },
+
+  /**
+   * Lấy danh sách tin báo cho cán bộ có phân trang & bộ lọc (Task 10.6)
+   */
+  async getIncidents(params?: IncidentListFilterParams): Promise<PagedIncidentResult> {
+    return await ApiClient.get<PagedIncidentResult>('/incidents', params);
   },
 
   /**

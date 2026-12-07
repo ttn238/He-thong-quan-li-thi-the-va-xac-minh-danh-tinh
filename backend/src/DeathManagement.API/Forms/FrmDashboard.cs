@@ -682,69 +682,7 @@ public class FrmDashboard : Form
             return;
 
         var isOwnOnly = AccessControl.ScopeOf(ResourceIncident, ActionView) == ScopeOwn;
-        ClearContent();
-        lblPageTitle.Text = isOwnOnly ? "Tin báo của tôi" : "Quản lý tin báo";
-
-        var card = CreateSectionCard(isOwnOnly ? "Danh sách tin báo bạn đã gửi (Scope: OWN)" : "Danh sách tin báo sự việc");
-
-        var pnlTop = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 48, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.White };
-        var btnThem = new Button
-        {
-            Text = "+ Thêm tin báo",
-            AutoSize = true,
-            MinimumSize = new Size(140, 34),
-            Padding = new Padding(12, 0, 12, 0),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = UITheme.Navy,
-            ForeColor = Color.White,
-            Font = UITheme.FontBold(9f),
-            Cursor = Cursors.Hand,
-            Visible = AccessControl.Can(ResourceIncident, ActionCreate)
-        };
-        btnThem.FlatAppearance.BorderSize = 0;
-
-        var btnSuaChuaCapNhat = new Button
-        {
-            Text = "Xử lý / Duyệt tin báo",
-            AutoSize = true,
-            MinimumSize = new Size(160, 34),
-            Padding = new Padding(10, 0, 10, 0),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = UITheme.Soft,
-            ForeColor = UITheme.Muted,
-            Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand,
-            Margin = new Padding(0, 0, 8, 0),
-            Visible = AccessControl.Can(ResourceIncident, ActionConfirm)
-        };
-        btnSuaChuaCapNhat.Click += (_, _) =>
-            MessageBox.Show(this, "Chức năng chưa được cập nhật.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-        pnlTop.Controls.Add(btnThem);
-        pnlTop.Controls.Add(btnSuaChuaCapNhat);
-
-        var dgv = CreateCleanGrid();
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "MaTin", HeaderText = "Mã tin báo", FillWeight = 75 });
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "HoTen", HeaderText = "Người báo", FillWeight = 110 });
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TieuDe", HeaderText = "Tiêu đề / Loại sự việc", FillWeight = 170 });
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "DiaDiem", HeaderText = "Địa điểm", FillWeight = 150 });
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = "Thời gian xảy ra", FillWeight = 95 });
-        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TrangThai", HeaderText = "Trạng thái", FillWeight = 85 });
-
-        btnThem.Click += async (_, _) =>
-        {
-            if (!PermissionUi.Check(this, ResourceIncident, ActionCreate)) return;
-            using var f = new FrmTiepNhanTinBao();
-            if (f.ShowDialog(this) == DialogResult.OK)
-                await LoadTinBaoAsync(dgv, isOwnOnly);
-        };
-
-        card.Controls.Add(dgv);
-        card.Controls.Add(pnlTop);
-        dgv.BringToFront();
-        pnlContent.Controls.Add(card);
-
-        _ = LoadTinBaoAsync(dgv, isOwnOnly);
+        EmbedForm(isOwnOnly ? "Tin báo của tôi" : "Quản lý tin báo", new FrmDanhSachTinBao());
     }
 
     private async Task LoadTinBaoAsync(DataGridView dgv, bool ownOnly)
