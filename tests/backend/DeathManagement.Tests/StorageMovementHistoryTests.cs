@@ -70,6 +70,10 @@ public class StorageMovementHistoryTests
         public Task<StorageLocationAvailabilityDto?> GetLocationAvailabilityAsync(int maViTri) => throw new NotSupportedException();
         public Task<List<AvailableStorageLocationDto>> GetAvailableLocationsForAssignmentAsync(string? khu = null, string? tu = null) => throw new NotSupportedException();
         public Task<AssignStorageLocationResultDto> AssignStorageLocationAsync(long maHoSoThiThe, int maViTri, long maTaiKhoan) => throw new NotSupportedException();
+        public Task<List<StorageLocationStatusDto>> GetLocationStatusesAsync() => throw new NotSupportedException();
+        public Task<List<StorageMapCompartmentDto>> GetCompartmentMapAsync() => throw new NotSupportedException();
+        public Task<StorageLocation?> GetCurrentLocationByBodyIdAsync(long maHoSoThiThe) => throw new NotSupportedException();
+        public Task MoveBodyToLocationAsync(long maHoSoThiThe, int maViTriMoi, long maTaiKhoan, string lyDoDiChuyen, StorageLocation? viTriCu, StorageLocation viTriMoi) => throw new NotSupportedException();
 
         public Task<List<StorageMovementHistoryDto>> GetMovementHistoryAsync(long maHoSoThiThe)
         {
