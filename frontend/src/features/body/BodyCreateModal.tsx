@@ -2,10 +2,27 @@ import React, { useEffect, useState } from 'react';
 import bodyService from '../../services/bodyService';
 import { BODY_GENDER_OPTIONS, type BodyGender, type BodyRecord } from '../../types/Body';
 
+export interface BodyCreatePrefill {
+  maTinBao?: number;
+  thoiGianPhatHien?: string;
+  diaDiem?: string;
+  dacDiemCoThe?: string;
+  inheritedImageCount?: number;
+}
+
 interface BodyCreateModalProps {
   open: boolean;
   onClose: () => void;
   onCreated: (created: BodyRecord) => void;
+  initialData?: BodyCreatePrefill | null;
+}
+
+function toLocalDateTimeInput(isoOrDate?: string): string {
+  if (!isoOrDate) return getDefaultLocalDateTime();
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return getDefaultLocalDateTime();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function getDefaultLocalDateTime(): string {
@@ -14,7 +31,12 @@ function getDefaultLocalDateTime(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }
 
-export const BodyCreateModal: React.FC<BodyCreateModalProps> = ({ open, onClose, onCreated }) => {
+export const BodyCreateModal: React.FC<BodyCreateModalProps> = ({
+  open,
+  onClose,
+  onCreated,
+  initialData = null,
+}) => {
   const [thoiGianPhatHien, setThoiGianPhatHien] = useState(getDefaultLocalDateTime);
   const [diaDiem, setDiaDiem] = useState('');
   const [gioiTinh, setGioiTinh] = useState<BodyGender>('KhongXacDinh');
@@ -27,15 +49,15 @@ export const BodyCreateModal: React.FC<BodyCreateModalProps> = ({ open, onClose,
 
   useEffect(() => {
     if (!open) return;
-    setThoiGianPhatHien(getDefaultLocalDateTime());
-    setDiaDiem('');
+    setThoiGianPhatHien(toLocalDateTimeInput(initialData?.thoiGianPhatHien));
+    setDiaDiem(initialData?.diaDiem ?? '');
     setGioiTinh('KhongXacDinh');
     setTuoiUocLuong('');
     setChieuCao('');
-    setMaTinBao('');
-    setDacDiemCoThe('');
+    setMaTinBao(initialData?.maTinBao ? String(initialData.maTinBao) : '');
+    setDacDiemCoThe(initialData?.dacDiemCoThe ?? '');
     setError(null);
-  }, [open]);
+  }, [open, initialData]);
 
   if (!open) return null;
 
@@ -137,6 +159,13 @@ export const BodyCreateModal: React.FC<BodyCreateModalProps> = ({ open, onClose,
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-6">
+          {initialData?.maTinBao && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-900">
+              Kế thừa từ tin báo <strong>#{initialData.maTinBao}</strong> (thời gian, địa điểm
+              {initialData.inheritedImageCount ? ` và ${initialData.inheritedImageCount} ảnh đính kèm` : ''}).
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
               {error}

@@ -8,6 +8,7 @@ import type {
   ProcessIncidentPayload,
   IncidentListFilterParams,
   PagedIncidentResult,
+  IncidentDetail,
 } from '../types/Incident';
 
 export const incidentService = {
@@ -23,6 +24,13 @@ export const incidentService = {
    */
   async getIncidents(params?: IncidentListFilterParams): Promise<PagedIncidentResult> {
     return await ApiClient.get<PagedIncidentResult>('/incidents', params);
+  },
+
+  /**
+   * Lấy chi tiết toàn văn tin báo, tệp/ảnh đính kèm và lịch sử xử lý (Task 10.7)
+   */
+  async getById(id: number): Promise<IncidentDetail> {
+    return await ApiClient.request<IncidentDetail>(`/incidents/${id}`);
   },
 
   /**

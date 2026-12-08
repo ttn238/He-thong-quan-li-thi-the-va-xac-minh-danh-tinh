@@ -111,6 +111,45 @@ export interface PagedIncidentResult {
   totalPages: number;
 }
 
+export interface IncidentAttachment {
+  maHinhAnh?: number | null;
+  maTep?: number | null;
+  tenFile: string;
+  duongDan: string;
+  loaiTep: string;
+  kichThuoc?: number | null;
+  moTa?: string | null;
+  thoiGianTaiLen: string;
+  laHinhAnh: boolean;
+}
+
+export interface IncidentDetail {
+  maTinBao: number;
+  maTin: string;
+  maLoaiTinBao: number;
+  tenLoaiTinBao: string;
+  tieuDe: string;
+  noiDung: string;
+  thoiGianXayRa: string;
+  diaDiem: string;
+  nguonTin: IncidentSource | string;
+  nhanNguonTin: string;
+  hoTenNguoiBao?: string | null;
+  soDienThoaiNguoiBao?: string | null;
+  emailNguoiBao?: string | null;
+  maTaiKhoanTiepNhan?: number | null;
+  mucDoUuTien: IncidentPriority | string;
+  nhanMucDoUuTien: string;
+  trangThai: IncidentStatus | string;
+  nhanTrangThai: string;
+  ghiChuXuLy?: string | null;
+  phanHoiNguoiBao?: string | null;
+  ngayTiepNhan: string;
+  ngayCapNhat: string;
+  tepDinhKem: IncidentAttachment[];
+  lichSu: IncidentTrackingHistory[];
+}
+
 export const INCIDENT_SOURCE_OPTIONS: { value: IncidentSource; label: string }[] = [
   { value: 'NguoiDan', label: 'Người dân' },
   { value: 'CanBo', label: 'Cán bộ' },

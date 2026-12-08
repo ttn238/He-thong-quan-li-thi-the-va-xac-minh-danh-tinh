@@ -351,6 +351,17 @@ public class FrmDanhSachTinBao : Form
             }
         };
 
+        grid.CellDoubleClick += async (_, e) =>
+        {
+            if (e.RowIndex < 0) return;
+            if (grid.Rows[e.RowIndex].DataBoundItem is IncidentListItemDto item)
+            {
+                using var frm = new FrmChiTietTinBao(item.MaTinBao);
+                frm.ShowDialog(this);
+                if (frm.HasChanges) await LoadDataAsync();
+            }
+        };
+
         FormClosed += (_, _) => _debounceTimer.Dispose();
     }
 

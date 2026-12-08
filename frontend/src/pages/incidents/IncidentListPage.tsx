@@ -257,11 +257,18 @@ export const IncidentListPage: React.FC = () => {
                   return (
                     <tr key={item.maTinBao} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-mono text-xs font-bold text-[#0f2b4d]">
-                        {item.maTin}
+                        <Link to={`/incidents/${item.maTinBao}`} className="hover:text-blue-600 hover:underline">
+                          {item.maTin}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{item.tenLoaiTinBao}</td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{item.tieuDe}</div>
+                        <Link
+                          to={`/incidents/${item.maTinBao}`}
+                          className="font-semibold text-slate-900 hover:text-blue-600 hover:underline block"
+                        >
+                          {item.tieuDe}
+                        </Link>
                         <div className="text-xs text-slate-500 truncate max-w-xs" title={item.diaDiem}>
                           {item.diaDiem}
                         </div>

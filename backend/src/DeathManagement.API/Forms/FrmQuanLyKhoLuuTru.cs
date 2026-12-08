@@ -132,6 +132,7 @@ public sealed class FrmQuanLyKhoLuuTru : Form
         var lblTitle = new Label
         {
             Text = "QUẢN LÝ KHO LƯU TRỮ & ĐIỀU PHỐI NGĂN LẠNH",
+            UseMnemonic = false,
             ForeColor = Color.White,
             Font = UITheme.FontBold(11.5f),
             AutoSize = true,
@@ -515,6 +516,9 @@ public sealed class FrmQuanLyKhoLuuTru : Form
             btnCellAssign.Enabled = false;
             btnCellMove.Enabled = false;
             btnCellHistory.Enabled = false;
+            ApplyDisabledStyle(btnCellAssign, UITheme.Navy, Color.White);
+            ApplyDisabledStyle(btnCellMove, UITheme.Blue, Color.White);
+            ApplyDisabledStyle(btnCellHistory, UITheme.Soft, UITheme.Navy);
             return;
         }
 
@@ -546,6 +550,16 @@ public sealed class FrmQuanLyKhoLuuTru : Form
         btnCellAssign.Enabled = canUpdate;
         btnCellMove.Enabled = canUpdate && cell.ThiTheDangLuuGiu.Count > 0;
         btnCellHistory.Enabled = cell.ThiTheDangLuuGiu.Count > 0;
+        ApplyDisabledStyle(btnCellAssign, UITheme.Navy, Color.White);
+        ApplyDisabledStyle(btnCellMove, UITheme.Blue, Color.White);
+        ApplyDisabledStyle(btnCellHistory, UITheme.Soft, UITheme.Navy);
+    }
+
+    private static void ApplyDisabledStyle(Button btn, Color enabledBg, Color enabledFg)
+    {
+        btn.BackColor = btn.Enabled ? enabledBg : UITheme.Soft;
+        btn.ForeColor = btn.Enabled ? enabledFg : UITheme.Muted;
+        btn.Cursor = btn.Enabled ? Cursors.Hand : Cursors.Default;
     }
 
     private void RenderListTable()

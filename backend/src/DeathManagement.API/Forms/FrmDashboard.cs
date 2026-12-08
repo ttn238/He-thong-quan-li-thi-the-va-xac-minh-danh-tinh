@@ -11,15 +11,14 @@ namespace DeathManagement.API.Forms;
 
 public class FrmDashboard : Form
 {
-    private static readonly Color SidebarBg = ColorTranslator.FromHtml("#0f2b4d");
-    private static readonly Color SidebarHover = ColorTranslator.FromHtml("#173b66");
-    private static readonly Color SidebarActive = ColorTranslator.FromHtml("#1565c0");
+    private static readonly Color SidebarBg = ColorTranslator.FromHtml("#14171C");
+    private static readonly Color SidebarHover = ColorTranslator.FromHtml("#22262E");
+    private static readonly Color SidebarActive = ColorTranslator.FromHtml("#2A2F3A");
 
     private readonly IMortuaryService _mortuaryService = new MortuaryService();
-    private readonly MortuaryKpiStrip _storageKpiStrip = new() { Dock = DockStyle.Fill };
-    private readonly Panel pnlContent = new() { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(20) };
-    private readonly Label lblPageTitle = new() { AutoSize = true, Font = UITheme.FontHeading(13.5f), ForeColor = UITheme.Navy, UseMnemonic = false };
-    private readonly Label lblDateTime = new() { AutoSize = true, Font = UITheme.FontRegular(8.5f), ForeColor = UITheme.Muted };
+    private readonly Panel pnlContent = new() { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(18), AutoScroll = true };
+    private readonly Label lblPageTitle = new() { AutoSize = true, Font = UITheme.FontHeading(11.5f), ForeColor = UITheme.Navy, UseMnemonic = false, AutoEllipsis = true };
+    private readonly Label lblDateTime = new() { AutoSize = true, Font = UITheme.FontMono(8.5f), ForeColor = UITheme.Muted };
 
     private readonly List<Button> _navButtons = new();
     private Button? _activeNav;
@@ -54,20 +53,28 @@ public class FrmDashboard : Form
         var isCitizen = IsCitizenRole();
         var isMorgue = string.Equals(AccessControl.RoleCode, RoleMorgue, StringComparison.OrdinalIgnoreCase);
 
-        // 1. Left Sidebar
-        var pnlSidebar = new Panel { Dock = DockStyle.Left, Width = 240, BackColor = SidebarBg };
+        // 1. Left Sidebar (Tủ hồ sơ Bureau Daylight)
+        var pnlSidebar = new Panel { Dock = DockStyle.Left, Width = 264, BackColor = SidebarBg };
 
-        var pnlBrand = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = ColorTranslator.FromHtml("#0b223d") };
+        var pnlBrand = new Panel { Dock = DockStyle.Top, Height = 70, BackColor = ColorTranslator.FromHtml("#0D0F13") };
+        pnlBrand.Paint += (_, e) =>
+        {
+            using var accent = new SolidBrush(UITheme.ControlRed);
+            e.Graphics.FillRectangle(accent, 0, 0, 5, pnlBrand.Height);
+            using var scan = new Pen(Color.FromArgb(20, 255, 255, 255));
+            for (int y = 2; y < pnlBrand.Height; y += 4)
+                e.Graphics.DrawLine(scan, 5, y, pnlBrand.Width, y);
+        };
         var pnlLogo = new Panel { Size = new Size(38, 38), Location = new Point(14, 15), BackColor = Color.Transparent };
         pnlLogo.Paint += DrawLogo;
         var lblBrand = new Label
         {
-            Text = "Hệ thống Quản lý\nThi thể && Xác minh",
+            Text = "BUREAU // QLTT\nHỒ SƠ & XÁC MINH",
             UseMnemonic = true,
-            Font = UITheme.FontBold(9.5f),
-            ForeColor = Color.White,
-            Location = new Point(60, 14),
-            Size = new Size(172, 40)
+            Font = UITheme.FontMono(9f, FontStyle.Bold),
+            ForeColor = UITheme.DeusGold,
+            Location = new Point(60, 15),
+            Size = new Size(176, 42)
         };
         pnlBrand.Controls.AddRange(new Control[] { pnlLogo, lblBrand });
 
@@ -81,12 +88,12 @@ public class FrmDashboard : Form
             BackColor = SidebarBg
         };
 
-        var pnlSidebarFooter = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = ColorTranslator.FromHtml("#0b223d") };
+        var pnlSidebarFooter = new Panel { Dock = DockStyle.Bottom, Height = 36, BackColor = ColorTranslator.FromHtml("#0D0F13") };
         pnlSidebarFooter.Controls.Add(new Label
         {
-            Text = "Phiên bản 1.0.0",
-            ForeColor = ColorTranslator.FromHtml("#94a3b8"),
-            Font = UITheme.FontRegular(8f),
+            Text = "[ARCHIVE VER 1.0.0]",
+            ForeColor = UITheme.Muted,
+            Font = UITheme.FontMono(8f),
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter
         });
@@ -115,15 +122,17 @@ public class FrmDashboard : Form
         pnlSidebar.Controls.Add(pnlSidebarFooter);
         pnlSidebar.Controls.Add(pnlBrand);
 
-        // 2. Top Header Bar (dùng AutoSize + Padding để không bao giờ bị cắt chữ ở mọi mức DPI)
-        var pnlTopBar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.White, Padding = new Padding(20, 0, 18, 0) };
+        // 2. Top Header Bar (Giấy hồ sơ Daylight + dải đỏ Control liền mạch)
+        var pnlTopBar = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = UITheme.PaperCard, Padding = new Padding(20, 3, 18, 0) };
+        var pnlTopAccent = new Panel { Dock = DockStyle.Top, Height = 3, BackColor = UITheme.ControlRed };
         pnlTopBar.Paint += (_, e) =>
         {
-            using var pen = new Pen(UITheme.Line);
+            using var pen = new Pen(UITheme.Line, 1.5f);
             e.Graphics.DrawLine(pen, 0, pnlTopBar.Height - 1, pnlTopBar.Width, pnlTopBar.Height - 1);
         };
+        pnlTopBar.Controls.Add(pnlTopAccent);
 
-        lblPageTitle.Location = new Point(20, 18);
+        lblPageTitle.Location = new Point(20, 19);
 
         var flowUser = new FlowLayoutPanel
         {
@@ -133,7 +142,7 @@ public class FrmDashboard : Form
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
             Padding = new Padding(0, 13, 0, 0),
-            BackColor = Color.White
+            BackColor = UITheme.PaperCard
         };
 
         var btnDangXuat = new Button
@@ -222,12 +231,12 @@ public class FrmDashboard : Form
         var btn = new Button
         {
             Text = "  " + text,
-            Size = new Size(218, 42),
-            Margin = new Padding(0, 0, 0, 5),
+            Size = new Size(240, 40),
+            Margin = new Padding(0, 0, 0, 4),
             FlatStyle = FlatStyle.Flat,
             BackColor = SidebarBg,
-            ForeColor = ColorTranslator.FromHtml("#e2e8f0"),
-            Font = UITheme.FontBold(9f),
+            ForeColor = ColorTranslator.FromHtml("#D6D0C4"),
+            Font = UITheme.FontRegular(9.5f),
             TextAlign = ContentAlignment.MiddleLeft,
             Cursor = Cursors.Hand,
             Visible = visible
@@ -252,7 +261,7 @@ public class FrmDashboard : Form
         foreach (var b in _navButtons)
         {
             b.BackColor = b == active ? SidebarActive : SidebarBg;
-            b.ForeColor = b == active ? Color.White : ColorTranslator.FromHtml("#e2e8f0");
+            b.ForeColor = b == active ? UITheme.DeusGold : ColorTranslator.FromHtml("#D6D0C4");
         }
     }
 
@@ -332,29 +341,30 @@ public class FrmDashboard : Form
         else
         {
             // 7 thẻ chỉ số từ view v_BangDieuKhien cho Cán bộ Công an / Quản trị viên (click chuyển hướng trực tiếp)
-            pnlCards.Height = 220;
+            pnlCards.Height = 196;
             pnlCards.RowCount = 2;
             pnlCards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
             pnlCards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
             pnlCards.ColumnCount = 4;
             for (int i = 0; i < 4; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
 
-            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo chờ tiếp nhận", lblCard1, "Mới tiếp nhận", UITheme.Blue, ShowQuanLyTinBao), 0, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang xử lý", lblCard2, "Chưa bàn giao / đóng", UITheme.Gold, ShowQuanLyThiThe), 1, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("👤 Mất tích đang tìm", lblCard3, "Đang tìm kiếm / nghi vấn", UITheme.Red, ShowQuanLyNguoiMatTich), 2, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("✅ Đã xác định danh tính", lblCard4, "Đã xác định / bàn giao", UITheme.Green, ShowQuanLyThiThe), 3, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo chờ tiếp nhận", lblCard1, "Mới tiếp nhận", UITheme.ControlRed, ShowQuanLyTinBao), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang xử lý", lblCard2, "Chưa bàn giao / đóng", UITheme.DeusGold, ShowQuanLyThiThe), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("👤 Mất tích đang tìm", lblCard3, "Đang tìm kiếm / nghi vấn", UITheme.ControlRed, ShowQuanLyNguoiMatTich), 2, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("✅ Đã xác định danh tính", lblCard4, "Đã xác định / bàn giao", UITheme.MagnusGreen, ShowQuanLyThiThe), 3, 0);
             pnlCards.Controls.Add(CreateOverviewCard("📁 Tổng số hồ sơ thi thể", lblCard5, "Toàn bộ trên hệ thống", UITheme.Navy, ShowQuanLyThiThe), 0, 1);
-            pnlCards.Controls.Add(CreateOverviewCard("🧊 Vị trí kho còn trống", lblCard6, "Ngăn lạnh sẵn sàng", UITheme.Green, ShowViTriLuuTru), 1, 1);
-            pnlCards.Controls.Add(CreateOverviewCard("⚖️ Xác minh chờ duyệt", lblCard7, "Chờ cấp trên phê duyệt", ColorTranslator.FromHtml("#7c3aed"), ShowDoiChieuXacMinh), 2, 1);
+            pnlCards.Controls.Add(CreateOverviewCard("🧊 Vị trí kho còn trống", lblCard6, "Ngăn lạnh sẵn sàng", UITheme.MagnusGreen, ShowViTriLuuTru), 1, 1);
+            pnlCards.Controls.Add(CreateOverviewCard("⚖️ Xác minh chờ duyệt", lblCard7, "Chờ cấp trên phê duyệt", UITheme.DeusGold, ShowDoiChieuXacMinh), 2, 1);
         }
 
         // Khu vực dưới: Bảng bên trái + Thông báo mới bên phải
         var tblBottom = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
+            MinimumSize = new Size(0, 260),
             ColumnCount = 2,
             RowCount = 1,
-            Padding = new Padding(0, 14, 0, 0),
+            Padding = new Padding(0, 12, 0, 0),
             BackColor = UITheme.Bg
         };
         tblBottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 64f));
@@ -443,7 +453,7 @@ public class FrmDashboard : Form
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             AutoScroll = true,
-            BackColor = Color.White,
+            BackColor = UITheme.PaperCard,
             Padding = new Padding(2, 4, 2, 4)
         };
         flowThongBao.Resize += (_, _) =>
@@ -462,13 +472,15 @@ public class FrmDashboard : Form
 
         // Tổng quan công suất kho lưu trữ (Task 7.3) - hiển thị cho vai trò có quyền STORAGE:VIEW (không áp dụng cho người dân)
         var showStorageKpi = !isCitizen && AccessControl.Can(ResourceStorage, ActionView);
+        MortuaryKpiStrip? storageKpiStrip = null;
         if (showStorageKpi)
         {
+            storageKpiStrip = new MortuaryKpiStrip { Dock = DockStyle.Fill };
             var pnlStorageKpi = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 140,
-                Padding = new Padding(0, 14, 0, 0),
+                Height = 122,
+                Padding = new Padding(0, 10, 0, 0),
                 BackColor = Color.Transparent
             };
             var lblStorageSection = new Label
@@ -479,7 +491,7 @@ public class FrmDashboard : Form
                 Font = UITheme.FontBold(8.5f),
                 ForeColor = UITheme.Navy
             };
-            pnlStorageKpi.Controls.Add(_storageKpiStrip);
+            pnlStorageKpi.Controls.Add(storageKpiStrip);
             pnlStorageKpi.Controls.Add(lblStorageSection);
             pnlContent.Controls.Add(pnlStorageKpi);
         }
@@ -520,26 +532,26 @@ public class FrmDashboard : Form
             }
 
             AddQuickAction("🗂️ Lập hồ sơ thi thể", UITheme.Navy, ShowQuanLyThiThe, AccessControl.Can(ResourceBody, ActionView));
-            AddQuickAction("📢 Tiếp nhận tin báo", UITheme.Blue, () =>
+            AddQuickAction("📢 Tiếp nhận tin báo", UITheme.ControlRed, () =>
             {
                 using var f = new FrmTiepNhanTinBao();
                 if (f.ShowDialog(this) == DialogResult.OK) ShowTrangChu();
             }, AccessControl.Can(ResourceIncident, ActionCreate));
-            AddQuickAction("🔍 Chạy đối sánh AI", ColorTranslator.FromHtml("#7c3aed"), ShowDoiChieuXacMinh,
+            AddQuickAction("🔍 Chạy đối sánh AI", ColorTranslator.FromHtml("#9A7418"), ShowDoiChieuXacMinh,
                 AccessControl.Can(ResourceMatching, ActionView) || AccessControl.Can(ResourceAiResult, ActionView));
-            AddQuickAction("🧊 Xem kho lưu trữ", UITheme.Green, ShowViTriLuuTru, AccessControl.Can(ResourceStorage, ActionView));
+            AddQuickAction("🧊 Xem kho lưu trữ", UITheme.MagnusGreen, ShowViTriLuuTru, AccessControl.Can(ResourceStorage, ActionView));
 
             pnlContent.Controls.Add(pnlQuickActions);
             pnlQuickActions.BringToFront();
             pnlCards.BringToFront();
         }
 
-        if (showStorageKpi) _ = LoadStorageOverviewAsync();
+        if (storageKpiStrip != null) _ = LoadStorageOverviewAsync(storageKpiStrip);
 
         _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, lblCard5, lblCard6, lblCard7, dgvHoSo, flowThongBao);
     }
 
-    private async Task LoadStorageOverviewAsync()
+    private async Task LoadStorageOverviewAsync(MortuaryKpiStrip strip)
     {
         if (!AccessControl.Can(ResourceStorage, ActionView))
             return;
@@ -547,11 +559,11 @@ public class FrmDashboard : Form
         try
         {
             var summary = await _mortuaryService.GetOverviewAsync();
-            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.Bind(summary);
+            if (!IsDisposed && !strip.IsDisposed) strip.Bind(summary);
         }
         catch
         {
-            if (!IsDisposed && !_storageKpiStrip.IsDisposed) _storageKpiStrip.SetError();
+            if (!IsDisposed && !strip.IsDisposed) strip.SetError();
         }
     }
     private async Task LoadOverviewDataAsync(
@@ -868,6 +880,7 @@ public class FrmDashboard : Form
         var btnMoAi = new Button
         {
             Text = "🤖  MỞ PHÂN TÍCH & KẾT QUẢ AI",
+            UseMnemonic = false,
             AutoSize = true,
             MinimumSize = new Size(250, 42),
             Padding = new Padding(14, 0, 14, 0),
@@ -905,15 +918,16 @@ public class FrmDashboard : Form
         var btnDoiSanh = new Button
         {
             Text = "🔍  CHẠY ĐỐI SÁNH & SO SÁNH HỒ SƠ",
+            UseMnemonic = false,
             AutoSize = true,
             MinimumSize = new Size(280, 42),
             Padding = new Padding(14, 0, 14, 0),
             Location = new Point(20, 120),
             FlatStyle = FlatStyle.Flat,
-            BackColor = UITheme.Navy,
-            ForeColor = Color.White,
+            BackColor = canRunMatching ? UITheme.Navy : UITheme.Soft,
+            ForeColor = canRunMatching ? Color.White : UITheme.Muted,
             Font = UITheme.FontBold(9.5f),
-            Cursor = Cursors.Hand,
+            Cursor = canRunMatching ? Cursors.Hand : Cursors.Default,
             Enabled = canRunMatching
         };
         btnDoiSanh.FlatAppearance.BorderSize = 0;
@@ -928,15 +942,16 @@ public class FrmDashboard : Form
         var btnLichSuXacMinh = new Button
         {
             Text = "📜  MỞ LỊCH SỬ XÁC MINH & PHÊ DUYỆT",
+            UseMnemonic = false,
             AutoSize = true,
             MinimumSize = new Size(280, 42),
             Padding = new Padding(14, 0, 14, 0),
             Location = new Point(20, 174),
             FlatStyle = FlatStyle.Flat,
-            BackColor = ColorTranslator.FromHtml("#0f766e"),
-            ForeColor = Color.White,
+            BackColor = canViewVerification ? UITheme.MagnusGreen : UITheme.Soft,
+            ForeColor = canViewVerification ? Color.White : UITheme.Muted,
             Font = UITheme.FontBold(9.5f),
-            Cursor = Cursors.Hand,
+            Cursor = canViewVerification ? Cursors.Hand : Cursors.Default,
             Enabled = canViewVerification
         };
         btnLichSuXacMinh.FlatAppearance.BorderSize = 0;
@@ -1013,15 +1028,15 @@ public class FrmDashboard : Form
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             RowHeadersVisible = false,
-            BackgroundColor = Color.White,
+            BackgroundColor = UITheme.PaperCard,
             BorderStyle = BorderStyle.None,
             GridColor = UITheme.Line,
             CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
             EnableHeadersVisualStyles = false
         };
-        g.ColumnHeadersDefaultCellStyle.BackColor = UITheme.Soft;
-        g.ColumnHeadersDefaultCellStyle.ForeColor = UITheme.Navy;
-        g.ColumnHeadersDefaultCellStyle.Font = UITheme.FontBold(9f);
+        g.ColumnHeadersDefaultCellStyle.BackColor = UITheme.Navy;
+        g.ColumnHeadersDefaultCellStyle.ForeColor = UITheme.DeusGold;
+        g.ColumnHeadersDefaultCellStyle.Font = UITheme.FontMono(8.5f, FontStyle.Bold);
         g.ColumnHeadersHeight = 36;
         g.RowTemplate.Height = 34;
         g.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#fafbfd");
@@ -1036,7 +1051,7 @@ public class FrmDashboard : Form
         {
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 0, 12, 8),
-            BackColor = Color.White,
+            BackColor = UITheme.PaperCard,
             Cursor = onClick != null ? Cursors.Hand : Cursors.Default
         };
         card.Paint += (_, e) =>
@@ -1046,8 +1061,10 @@ public class FrmDashboard : Form
             using var brush = new SolidBrush(accent);
             e.Graphics.FillRectangle(brush, 0, 0, 5, card.Height);
         };
-        var lblTitle = new Label { Text = title, Font = UITheme.FontBold(9f), ForeColor = UITheme.Muted, Location = new Point(16, 10), AutoSize = true };
-        lblValue.Location = new Point(16, 34);
+        card.Resize += (_, _) => card.Invalidate();
+        var lblTitle = new Label { Text = title.ToUpperInvariant(), Font = UITheme.FontMono(8.5f, FontStyle.Bold), ForeColor = UITheme.Muted, Location = new Point(16, 10), AutoSize = true };
+        lblValue.Location = new Point(16, 32);
+        lblValue.Font = UITheme.FontMono(18f, FontStyle.Bold);
         var lblSub = new Label { Text = sub, Font = UITheme.FontRegular(8f), ForeColor = UITheme.Muted, Location = new Point(16, 72), AutoSize = true };
         card.Controls.AddRange(new Control[] { lblTitle, lblValue, lblSub });
         if (onClick != null)
@@ -1062,19 +1079,23 @@ public class FrmDashboard : Form
 
     private static Panel CreateSectionCard(string title)
     {
-        var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(16), Margin = new Padding(0, 0, 12, 0) };
+        var card = new Panel { Dock = DockStyle.Fill, BackColor = UITheme.PaperCard, Padding = new Padding(16), Margin = new Padding(0, 0, 12, 0) };
         card.Paint += (_, e) =>
         {
             using var pen = new Pen(UITheme.Line);
             e.Graphics.DrawRectangle(pen, 0, 0, card.Width - 1, card.Height - 1);
+            using var accent = new SolidBrush(UITheme.Navy);
+            e.Graphics.FillRectangle(accent, 0, 0, card.Width, 3);
         };
+        card.Resize += (_, _) => card.Invalidate();
         var lbl = new Label
         {
-            Text = title,
+            Text = $"// {title.ToUpperInvariant()}",
             UseMnemonic = false,
+            AutoEllipsis = true,
             Dock = DockStyle.Top,
             Height = 34,
-            Font = UITheme.FontBold(10.5f),
+            Font = UITheme.FontMono(9.5f, FontStyle.Bold),
             ForeColor = UITheme.Navy
         };
         card.Controls.Add(lbl);

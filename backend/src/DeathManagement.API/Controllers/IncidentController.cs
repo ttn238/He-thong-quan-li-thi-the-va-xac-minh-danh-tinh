@@ -140,6 +140,125 @@ public class IncidentController : ControllerBase
             """).ToListAsync();
     }
 
+    /// <summary>Cán bộ xem chi tiết toàn văn tin báo, ảnh đính kèm và lịch sử xử lý (Task 10.7).</summary>
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<IncidentDetailDto>> GetById(int id)
+    {
+        AccessControl.Require(ResourceIncident, ActionView);
+        var scope = AccessControl.ScopeOf(ResourceIncident, ActionView);
+
+        var db = _db ?? Program.NewDb();
+        try
+        {
+            var row = await db.Database.SqlQuery<IncidentDetailRow>($"""
+                SELECT TOP (1)
+                    t.MaTinBao,
+                    ISNULL(t.MaTin, CONCAT('TB', RIGHT('000000' + CAST(t.MaTinBao AS VARCHAR(10)), 6))) AS MaTin,
+                    t.MaLoaiTinBao,
+                    l.TenLoaiTinBao,
+                    t.TieuDe,
+                    t.NoiDung,
+                    t.ThoiGianXayRa,
+                    t.DiaDiem,
+                    t.NguonTin,
+                    t.HoTenNguoiBao,
+                    t.SoDienThoaiNguoiBao,
+                    t.EmailNguoiBao,
+                    t.MaTaiKhoanTiepNhan,
+                    t.MucDoUuTien,
+                    t.TrangThai,
+                    t.GhiChuXuLy,
+                    t.PhanHoiNguoiBao,
+                    t.NgayTiepNhan,
+                    t.NgayCapNhat
+                FROM dbo.TinBao t
+                INNER JOIN dbo.LoaiTinBao l ON l.MaLoaiTinBao = t.MaLoaiTinBao
+                WHERE t.MaTinBao = {id}
+                """).FirstOrDefaultAsync();
+
+            if (row == null)
+                return NotFound(new { message = $"Không tìm thấy tin báo #{id}." });
+
+            if (string.Equals(scope, ScopeOwn, StringComparison.OrdinalIgnoreCase) &&
+                row.MaTaiKhoanTiepNhan != AccessControl.UserId)
+            {
+                return StatusCode(403, new { message = "Bạn không có quyền xem tin báo của người khác." });
+            }
+
+            var images = await db.Database.SqlQuery<IncidentImageRow>($"""
+                SELECT MaHinhAnh, TenGoc, TenFile, DuongDan, DinhDang, KichThuoc, MoTa, NgayTaiLen
+                FROM dbo.HinhAnh
+                WHERE MaTinBao = {id}
+                ORDER BY NgayTaiLen DESC
+                """).ToListAsync();
+
+            var files = await db.Database.SqlQuery<IncidentFileRow>($"""
+                SELECT MaTep, TenTep, DuongDan, LoaiTep, KichThuoc, ThoiGianTaiLen
+                FROM dbo.TepTinBao
+                WHERE MaTinBao = {id}
+                ORDER BY ThoiGianTaiLen DESC
+                """).ToListAsync();
+
+            var attachments = new List<IncidentAttachmentDto>();
+            foreach (var img in images)
+            {
+                attachments.Add(new IncidentAttachmentDto
+                {
+                    MaHinhAnh = img.MaHinhAnh,
+                    TenFile = string.IsNullOrWhiteSpace(img.TenGoc) ? img.TenFile : img.TenGoc,
+                    DuongDan = $"/api/v1/images/{img.MaHinhAnh}/content",
+                    LoaiTep = "IMAGE",
+                    KichThuoc = img.KichThuoc,
+                    MoTa = img.MoTa,
+                    ThoiGianTaiLen = img.NgayTaiLen
+                });
+            }
+            foreach (var f in files)
+            {
+                attachments.Add(new IncidentAttachmentDto
+                {
+                    MaTep = f.MaTep,
+                    TenFile = f.TenTep,
+                    DuongDan = f.DuongDan,
+                    LoaiTep = f.LoaiTep,
+                    KichThuoc = f.KichThuoc,
+                    ThoiGianTaiLen = f.ThoiGianTaiLen
+                });
+            }
+
+            var history = await LoadPublicHistoryAsync(db, row.MaTin, row.NgayTiepNhan, row.NgayCapNhat, row.TrangThai);
+
+            return Ok(new IncidentDetailDto
+            {
+                MaTinBao = row.MaTinBao,
+                MaTin = row.MaTin,
+                MaLoaiTinBao = row.MaLoaiTinBao,
+                TenLoaiTinBao = row.TenLoaiTinBao,
+                TieuDe = row.TieuDe,
+                NoiDung = row.NoiDung,
+                ThoiGianXayRa = row.ThoiGianXayRa,
+                DiaDiem = row.DiaDiem,
+                NguonTin = row.NguonTin,
+                HoTenNguoiBao = row.HoTenNguoiBao,
+                SoDienThoaiNguoiBao = row.SoDienThoaiNguoiBao,
+                EmailNguoiBao = row.EmailNguoiBao,
+                MaTaiKhoanTiepNhan = row.MaTaiKhoanTiepNhan,
+                MucDoUuTien = row.MucDoUuTien,
+                TrangThai = row.TrangThai,
+                GhiChuXuLy = row.GhiChuXuLy,
+                PhanHoiNguoiBao = row.PhanHoiNguoiBao,
+                NgayTiepNhan = row.NgayTiepNhan,
+                NgayCapNhat = row.NgayCapNhat,
+                TepDinhKem = attachments,
+                LichSu = history
+            });
+        }
+        finally
+        {
+            if (_db == null) await db.DisposeAsync();
+        }
+    }
+
     /// <summary>Cán bộ cập nhật trạng thái và/hoặc phản hồi công khai cho người gửi.</summary>
     [HttpPost("{id:int}/process")]
     public async Task<IActionResult> Process(int id, [FromBody] ProcessIncidentRequest request)
@@ -437,5 +556,50 @@ public class IncidentController : ControllerBase
 
         await using var db = Program.NewDb();
         return await new TinBaoService(db).GuiTinBaoAsync(normalized);
+    }
+
+    private sealed class IncidentDetailRow
+    {
+        public int MaTinBao { get; set; }
+        public string MaTin { get; set; } = string.Empty;
+        public int MaLoaiTinBao { get; set; }
+        public string TenLoaiTinBao { get; set; } = string.Empty;
+        public string TieuDe { get; set; } = string.Empty;
+        public string NoiDung { get; set; } = string.Empty;
+        public DateTime ThoiGianXayRa { get; set; }
+        public string DiaDiem { get; set; } = string.Empty;
+        public string NguonTin { get; set; } = string.Empty;
+        public string? HoTenNguoiBao { get; set; }
+        public string? SoDienThoaiNguoiBao { get; set; }
+        public string? EmailNguoiBao { get; set; }
+        public long? MaTaiKhoanTiepNhan { get; set; }
+        public string MucDoUuTien { get; set; } = string.Empty;
+        public string TrangThai { get; set; } = string.Empty;
+        public string? GhiChuXuLy { get; set; }
+        public string? PhanHoiNguoiBao { get; set; }
+        public DateTime NgayTiepNhan { get; set; }
+        public DateTime NgayCapNhat { get; set; }
+    }
+
+    private sealed class IncidentImageRow
+    {
+        public long MaHinhAnh { get; set; }
+        public string TenGoc { get; set; } = string.Empty;
+        public string TenFile { get; set; } = string.Empty;
+        public string DuongDan { get; set; } = string.Empty;
+        public string DinhDang { get; set; } = string.Empty;
+        public long KichThuoc { get; set; }
+        public string? MoTa { get; set; }
+        public DateTime NgayTaiLen { get; set; }
+    }
+
+    private sealed class IncidentFileRow
+    {
+        public int MaTep { get; set; }
+        public string TenTep { get; set; } = string.Empty;
+        public string DuongDan { get; set; } = string.Empty;
+        public string LoaiTep { get; set; } = string.Empty;
+        public long? KichThuoc { get; set; }
+        public DateTime ThoiGianTaiLen { get; set; }
     }
 }

@@ -38,7 +38,21 @@ public class BodyRepository(ApplicationDbContext db) : IBodyRepository
                 @MaHoSoThiThe      = {pMaHS} OUT
             """);
 
-        return (long)(pMaHS.Value ?? 0L);
+        var maHoSo = (long)(pMaHS.Value ?? 0L);
+
+        // Nếu lập hồ sơ thi thể từ một tin báo, tự động kế thừa ảnh đính kèm của tin báo sang hồ sơ thi thể (Task 10.7)
+        if (maHoSo > 0 && request.MaTinBao.HasValue && db.Database.IsRelational())
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.HinhAnh
+                   SET MaHoSoThiThe = {maHoSo},
+                       LaNhayCam = 1
+                 WHERE MaTinBao = {request.MaTinBao.Value}
+                   AND MaHoSoThiThe IS NULL;
+                """);
+        }
+
+        return maHoSo;
     }
 
     /// <inheritdoc />
