@@ -307,6 +307,9 @@ public class FrmDashboard : Form
         var lblCard2 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Green };
         var lblCard3 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Red };
         var lblCard4 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = ColorTranslator.FromHtml("#7c3aed") };
+        var lblCard5 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Navy };
+        var lblCard6 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = UITheme.Green };
+        var lblCard7 = new Label { Text = "0", AutoSize = true, Font = UITheme.FontHeading(18f), ForeColor = ColorTranslator.FromHtml("#7c3aed") };
 
         if (isCitizen)
         {
@@ -322,18 +325,27 @@ public class FrmDashboard : Form
             // Nhà xác chỉ xem dữ liệu lưu trữ và hồ sơ thi thể (PARTIAL)
             pnlCards.ColumnCount = 3;
             for (int i = 0; i < 3; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
-            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang lưu giữ", lblCard1, "Tại nhà xác / kho lạnh", UITheme.Navy), 0, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("🧊 Ngăn lạnh còn trống", lblCard2, "Sẵn sàng tiếp nhận", UITheme.Green), 1, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("🔍 Đang xác minh", lblCard3, "Chờ kết quả đối chiếu", ColorTranslator.FromHtml("#7c3aed")), 2, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang lưu giữ", lblCard1, "Tại nhà xác / kho lạnh", UITheme.Navy, ShowQuanLyThiThe), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🧊 Ngăn lạnh còn trống", lblCard2, "Sẵn sàng tiếp nhận", UITheme.Green, ShowViTriLuuTru), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🔍 Đang xác minh", lblCard3, "Chờ kết quả đối chiếu", ColorTranslator.FromHtml("#7c3aed"), ShowDoiChieuXacMinh), 2, 0);
         }
         else
         {
+            // 7 thẻ chỉ số từ view v_BangDieuKhien cho Cán bộ Công an / Quản trị viên (click chuyển hướng trực tiếp)
+            pnlCards.Height = 220;
+            pnlCards.RowCount = 2;
+            pnlCards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+            pnlCards.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
             pnlCards.ColumnCount = 4;
             for (int i = 0; i < 4; i++) pnlCards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo mới", lblCard1, "Chờ tiếp nhận / xử lý", UITheme.Blue), 0, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Hồ sơ thi thể", lblCard2, "Tổng số trên hệ thống", UITheme.Green), 1, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("👤 Người mất tích", lblCard3, "Hồ sơ đang theo dõi", UITheme.Red), 2, 0);
-            pnlCards.Controls.Add(CreateOverviewCard("🔍 Đang xác minh", lblCard4, "Hồ sơ thi thể đang xử lý", ColorTranslator.FromHtml("#7c3aed")), 3, 0);
+
+            pnlCards.Controls.Add(CreateOverviewCard("📢 Tin báo chờ tiếp nhận", lblCard1, "Mới tiếp nhận", UITheme.Blue, ShowQuanLyTinBao), 0, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("🗂️ Thi thể đang xử lý", lblCard2, "Chưa bàn giao / đóng", UITheme.Gold, ShowQuanLyThiThe), 1, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("👤 Mất tích đang tìm", lblCard3, "Đang tìm kiếm / nghi vấn", UITheme.Red, ShowQuanLyNguoiMatTich), 2, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("✅ Đã xác định danh tính", lblCard4, "Đã xác định / bàn giao", UITheme.Green, ShowQuanLyThiThe), 3, 0);
+            pnlCards.Controls.Add(CreateOverviewCard("📁 Tổng số hồ sơ thi thể", lblCard5, "Toàn bộ trên hệ thống", UITheme.Navy, ShowQuanLyThiThe), 0, 1);
+            pnlCards.Controls.Add(CreateOverviewCard("🧊 Vị trí kho còn trống", lblCard6, "Ngăn lạnh sẵn sàng", UITheme.Green, ShowViTriLuuTru), 1, 1);
+            pnlCards.Controls.Add(CreateOverviewCard("⚖️ Xác minh chờ duyệt", lblCard7, "Chờ cấp trên phê duyệt", ColorTranslator.FromHtml("#7c3aed"), ShowDoiChieuXacMinh), 2, 1);
         }
 
         // Khu vực dưới: Bảng bên trái + Thông báo mới bên phải
@@ -474,9 +486,57 @@ public class FrmDashboard : Form
 
         pnlContent.Controls.Add(pnlCards);
 
+        // Thanh lối tắt thao tác nhanh (Quick Actions) cho Cán bộ Công an / Quản trị viên (Task 10.5)
+        if (!isCitizen && !isMorgue)
+        {
+            var pnlQuickActions = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 46,
+                Padding = new Padding(0, 8, 0, 4),
+                BackColor = Color.Transparent,
+                WrapContents = false
+            };
+
+            void AddQuickAction(string text, Color bg, Action action, bool visible = true)
+            {
+                if (!visible) return;
+                var btn = new Button
+                {
+                    Text = text,
+                    AutoSize = true,
+                    MinimumSize = new Size(155, 34),
+                    Padding = new Padding(12, 0, 12, 0),
+                    Margin = new Padding(0, 0, 10, 0),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = bg,
+                    ForeColor = Color.White,
+                    Font = UITheme.FontBold(8.5f),
+                    Cursor = Cursors.Hand
+                };
+                btn.FlatAppearance.BorderSize = 0;
+                btn.Click += (_, _) => action();
+                pnlQuickActions.Controls.Add(btn);
+            }
+
+            AddQuickAction("🗂️ Lập hồ sơ thi thể", UITheme.Navy, ShowQuanLyThiThe, AccessControl.Can(ResourceBody, ActionView));
+            AddQuickAction("📢 Tiếp nhận tin báo", UITheme.Blue, () =>
+            {
+                using var f = new FrmTiepNhanTinBao();
+                if (f.ShowDialog(this) == DialogResult.OK) ShowTrangChu();
+            }, AccessControl.Can(ResourceIncident, ActionCreate));
+            AddQuickAction("🔍 Chạy đối sánh AI", ColorTranslator.FromHtml("#7c3aed"), ShowDoiChieuXacMinh,
+                AccessControl.Can(ResourceMatching, ActionView) || AccessControl.Can(ResourceAiResult, ActionView));
+            AddQuickAction("🧊 Xem kho lưu trữ", UITheme.Green, ShowViTriLuuTru, AccessControl.Can(ResourceStorage, ActionView));
+
+            pnlContent.Controls.Add(pnlQuickActions);
+            pnlQuickActions.BringToFront();
+            pnlCards.BringToFront();
+        }
+
         if (showStorageKpi) _ = LoadStorageOverviewAsync();
 
-        _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, dgvHoSo, flowThongBao);
+        _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, lblCard5, lblCard6, lblCard7, dgvHoSo, flowThongBao);
     }
 
     private async Task LoadStorageOverviewAsync()
@@ -497,6 +557,7 @@ public class FrmDashboard : Form
     private async Task LoadOverviewDataAsync(
         bool isCitizen, bool isMorgue,
         Label lblCard1, Label lblCard2, Label lblCard3, Label lblCard4,
+        Label lblCard5, Label lblCard6, Label lblCard7,
         DataGridView dgvHoSo, FlowLayoutPanel flowThongBao)
     {
         try
@@ -570,11 +631,15 @@ public class FrmDashboard : Form
             {
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = """
-                    SELECT
-                        (SELECT COUNT(*) FROM dbo.TinBao WHERE TrangThai = N'MoiTiepNhan') AS TinBaoMoi,
-                        (SELECT COUNT(*) FROM dbo.HoSoThiThe) AS TongThiThe,
-                        (SELECT COUNT(*) FROM dbo.HoSoNguoiMatTich) AS TongMatTich,
-                        (SELECT COUNT(*) FROM dbo.HoSoThiThe WHERE TrangThai = N'DangXacMinh') AS DangXacMinh
+                    SELECT TOP (1)
+                        ISNULL(TinBaoChoTiepNhan, 0),
+                        ISNULL(ThiTheDangXuLy, 0),
+                        ISNULL(MatTichDangTim, 0),
+                        ISNULL(ThiTheDaXacDinh, 0),
+                        ISNULL(TongThiThe, 0),
+                        ISNULL(ViTriTrong, 0),
+                        ISNULL(XacMinhChoDuyet, 0)
+                    FROM dbo.v_BangDieuKhien;
                     """;
                 using var r = await cmd.ExecuteReaderAsync();
                 if (await r.ReadAsync() && !IsDisposed)
@@ -583,6 +648,9 @@ public class FrmDashboard : Form
                     lblCard2.Text = r.GetInt32(1).ToString();
                     lblCard3.Text = r.GetInt32(2).ToString();
                     lblCard4.Text = r.GetInt32(3).ToString();
+                    lblCard5.Text = r.GetInt32(4).ToString();
+                    lblCard6.Text = r.GetInt32(5).ToString();
+                    lblCard7.Text = r.GetInt32(6).ToString();
                 }
             }
 
@@ -746,7 +814,7 @@ public class FrmDashboard : Form
     private void ShowViTriLuuTru()
     {
         if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
-        EmbedForm("Quản lý vị trí lưu trữ", new FrmQuanLyViTriLuuTru());
+        EmbedForm("Quản lý kho lưu trữ & điều phối ngăn lạnh", new FrmQuanLyKhoLuuTru());
     }
 
     private void ShowKhoHinhAnh()
@@ -962,9 +1030,15 @@ public class FrmDashboard : Form
         return g;
     }
 
-    private static Panel CreateOverviewCard(string title, Label lblValue, string sub, Color accent)
+    private static Panel CreateOverviewCard(string title, Label lblValue, string sub, Color accent, Action? onClick = null)
     {
-        var card = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 12, 0), BackColor = Color.White };
+        var card = new Panel
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 12, 8),
+            BackColor = Color.White,
+            Cursor = onClick != null ? Cursors.Hand : Cursors.Default
+        };
         card.Paint += (_, e) =>
         {
             using var pen = new Pen(UITheme.Line);
@@ -972,10 +1046,17 @@ public class FrmDashboard : Form
             using var brush = new SolidBrush(accent);
             e.Graphics.FillRectangle(brush, 0, 0, 5, card.Height);
         };
-        card.Controls.Add(new Label { Text = title, Font = UITheme.FontBold(9f), ForeColor = UITheme.Muted, Location = new Point(16, 12), AutoSize = true });
-        lblValue.Location = new Point(16, 38);
-        card.Controls.Add(lblValue);
-        card.Controls.Add(new Label { Text = sub, Font = UITheme.FontRegular(8f), ForeColor = UITheme.Muted, Location = new Point(16, 80), AutoSize = true });
+        var lblTitle = new Label { Text = title, Font = UITheme.FontBold(9f), ForeColor = UITheme.Muted, Location = new Point(16, 10), AutoSize = true };
+        lblValue.Location = new Point(16, 34);
+        var lblSub = new Label { Text = sub, Font = UITheme.FontRegular(8f), ForeColor = UITheme.Muted, Location = new Point(16, 72), AutoSize = true };
+        card.Controls.AddRange(new Control[] { lblTitle, lblValue, lblSub });
+        if (onClick != null)
+        {
+            card.Click += (_, _) => onClick();
+            lblTitle.Click += (_, _) => onClick();
+            lblValue.Click += (_, _) => onClick();
+            lblSub.Click += (_, _) => onClick();
+        }
         return card;
     }
 

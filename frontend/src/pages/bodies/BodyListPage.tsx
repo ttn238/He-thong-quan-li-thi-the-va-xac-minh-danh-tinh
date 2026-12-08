@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import bodyService from '../../services/bodyService';
 import authHelper from '../../features/auth/authHelper';
 import {
@@ -17,16 +17,17 @@ export const BodyListPage: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
-  const [filters, setFilters] = useState<BodyFilterParams>({
+  const [filters, setFilters] = useState<BodyFilterParams>(() => ({
     tuKhoa: '',
-    trangThai: '',
+    trangThai: searchParams.get('trangThai') || '',
     gioiTinh: '',
     tuNgay: '',
     denNgay: '',
     trang: 1,
     soLuong: 20,
-  });
+  }));
 
   const canCreate = authHelper.isAdmin() || authHelper.isOfficer() || authHelper.isApprover();
 

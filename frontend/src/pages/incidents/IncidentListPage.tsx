@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import incidentService from '../../services/incidentService';
 import {
   INCIDENT_FILTER_STATUS_OPTIONS,
@@ -19,11 +19,13 @@ export const IncidentListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [searchParams] = useSearchParams();
   const [keywordInput, setKeywordInput] = useState('');
-  const [filters, setFilters] = useState<IncidentListFilterParams>({
+  const [filters, setFilters] = useState<IncidentListFilterParams>(() => ({
+    trangThai: searchParams.get('trangThai') || undefined,
     page: 1,
     pageSize: PAGE_SIZE,
-  });
+  }));
 
   const requestSeqRef = useRef(0);
   const lastEmittedKeywordRef = useRef('');

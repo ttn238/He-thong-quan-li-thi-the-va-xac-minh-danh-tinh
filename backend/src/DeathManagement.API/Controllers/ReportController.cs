@@ -48,4 +48,30 @@ public class ReportController : ControllerBase
             return Unauthorized(new { message = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Lấy 7 chỉ số tổng quan từ v_BangDieuKhien và danh sách công việc cần xử lý ngay (Task 10.5).
+    /// GET /api/v1/reports/officer-dashboard
+    /// </summary>
+    [HttpGet("officer-dashboard")]
+    public async Task<ActionResult<OfficerDashboardSummaryDto>> GetOfficerDashboard()
+    {
+        try
+        {
+            var data = await _service.GetOfficerDashboardAsync();
+            return Ok(data);
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Không thể tải dữ liệu bàn làm việc công an.", detail = ex.Message });
+        }
+    }
 }
