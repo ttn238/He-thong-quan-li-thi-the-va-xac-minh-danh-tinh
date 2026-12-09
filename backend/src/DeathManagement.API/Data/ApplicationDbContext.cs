@@ -17,6 +17,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<MissingPerson> MissingPersons => Set<MissingPerson>();
     public DbSet<Relative> Relatives => Set<Relative>();
     public DbSet<StorageLocation> StorageLocations => Set<StorageLocation>();
+    public DbSet<Identification> Identifications => Set<Identification>();
     public DbSet<Handover> Handovers => Set<Handover>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

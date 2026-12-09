@@ -1,6 +1,9 @@
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Identification;
+using DeathManagement.API.Repositories.Interfaces;
 using DeathManagement.API.Security;
+using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -14,58 +17,58 @@ namespace DeathManagement.API.Controllers;
 [Authorize]
 [Route("api/v1/identification")]
 [Route("api/identification")]
-public sealed class IdentificationController(ApplicationDbContext db) : ControllerBase
+public sealed class IdentificationController : ControllerBase
 {
-    /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh.</summary>
+    private readonly IIdentificationService _service;
+    private readonly ApplicationDbContext? _db;
+
+    public IdentificationController(
+        IIdentificationService? service = null,
+        ApplicationDbContext? db = null)
+    {
+        _service = service ?? new IdentificationService();
+        _db = db;
+    }
+
+    /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh (Task 9.1).</summary>
     [HttpPost("match")]
     public async Task<ActionResult<IdentificationMatchResultDto>> RunMatch(
         [FromBody] IdentificationMatchRequest request)
     {
-        AccessControl.Require(ResourceMatching, ActionCreate);
-        AccessControl.Require(ResourceBody, ActionView);
-        AccessControl.Require(ResourceMissingPerson, ActionView);
-
-        if (request.MaHoSoThiThe <= 0)
-            return BadRequest(new { message = "Vui lòng chọn hồ sơ thi thể hợp lệ." });
-        if (request.DiemToiThieu is < 0 or > 100)
-            return BadRequest(new { message = "Ngưỡng điểm cần nằm trong khoảng 0–100." });
-
-        var bodyStatus = await db.Bodies.AsNoTracking()
-            .Where(x => x.MaHoSoThiThe == request.MaHoSoThiThe)
-            .Select(x => x.TrangThai)
-            .FirstOrDefaultAsync();
-        if (bodyStatus == null)
-            return NotFound(new { message = "Không tìm thấy hồ sơ thi thể đã chọn." });
-        if (bodyStatus is "DaXacDinh" or "DaBanGiao" or "DongHoSo")
-            return BadRequest(new { message = "Hồ sơ đã xác định hoặc đóng, không thể chạy đối sánh mới." });
-
-        var userId = AccessControl.UserId
-            ?? throw AccessControl.NotLoggedIn(ResourceMatching, ActionCreate);
-
-        var rows = await db.Database.SqlQuery<MatchProcedureRow>($"""
-            EXEC dbo.sp_ChayDoiSanh {request.MaHoSoThiThe}, {userId}, {request.DiemToiThieu}
-            """).ToListAsync();
-
-        return Ok(new IdentificationMatchResultDto
+        try
         {
-            MaHoSoThiThe = request.MaHoSoThiThe,
-            TongUngVien = rows.Count,
-            DiemToiThieu = request.DiemToiThieu,
-            ThoiGianChay = DateTime.Now,
-            UngVien = rows
-                .OrderByDescending(x => x.DiemDoiSanh ?? -1)
-                .Select(x => new IdentificationCandidateDto
-                {
-                    MaDoiSanh = x.MaDoiSanh,
-                    MaHoSoThiThe = request.MaHoSoThiThe,
-                    MaHoSoMatTich = x.MaHoSoMatTich,
-                    HoTen = x.HoTen,
-                    DiemDoiSanh = x.DiemDoiSanh,
-                    MucDoPhuHop = x.MucDoPhuHop,
-                    TrangThai = x.TrangThai,
-                    TieuChi = x.TieuChi
-                }).ToList()
-        });
+            var result = await _service.RunMatchingAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Tính trực tiếp 3 điểm thành phần (fn_DiemCoBan, fn_DiemDiaDiem, fn_DiemThoiGian) cho một cặp hồ sơ (Task 9.1).</summary>
+    [HttpGet("component-scores")]
+    public async Task<ActionResult<ComponentMatchScores>> GetComponentScores(
+        [FromQuery] long maHoSoThiThe,
+        [FromQuery] long maHoSoMatTich)
+    {
+        try
+        {
+            var scores = await _service.EvaluateComponentScoresAsync(maHoSoThiThe, maHoSoMatTich);
+            return Ok(scores);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Tạo phiên thẩm tra từ một ứng viên đối sánh.</summary>
@@ -77,6 +80,9 @@ public sealed class IdentificationController(ApplicationDbContext db) : Controll
         AccessControl.Require(ResourceVerification, ActionCreate);
         if (maDoiSanh <= 0)
             return BadRequest(new { message = "Mã ứng viên đối sánh không hợp lệ." });
+
+        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        var db = _db ?? ownedDb!;
 
         var match = await db.Database.SqlQuery<MatchLinkRow>($"""
             SELECT MaHoSoThiThe, MaHoSoMatTich, TrangThai

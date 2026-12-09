@@ -191,6 +191,16 @@ export default function MatchingPage() {
     }
   }
 
+  function resetFilters() {
+    setBodyQuery('');
+    setMinimumScore(50.01);
+    setSelectedBodyId(bodies.length ? String(bodies[0].maHoSoThiThe) : '');
+    setResult(null);
+    setSelectedCandidateId(null);
+    setComparison(null);
+    setError('');
+  }
+
   async function transferToVerification() {
     if (!selectedCandidate) return;
     setCreatingVerification(true);
@@ -226,9 +236,19 @@ export default function MatchingPage() {
           <option value={0}>Tất cả điểm (≥0%)</option><option value={50.01}>Có khả năng trở lên (&gt;50%)</option><option value={75.01}>Cần xác minh trở lên (&gt;75%)</option><option value={90.01}>Ưu tiên xác minh (&gt;90%)</option>
         </select>
       </label>
-      <button disabled={matching || loadingBodies || !selectedBodyId} className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
-        {matching ? 'Đang chạy đối sánh…' : 'Chạy đối sánh AI & dữ liệu'}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button disabled={matching || loadingBodies || !selectedBodyId} className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
+          {matching ? 'Đang chạy đối sánh…' : 'Chạy đối sánh AI & dữ liệu'}
+        </button>
+        <button
+          type="button"
+          onClick={resetFilters}
+          disabled={matching}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Đặt lại
+        </button>
+      </div>
       <p className="text-xs text-slate-500 md:col-span-3">Kết quả điểm số hiện dùng đối sánh dữ liệu hồ sơ từ thủ tục <code>sp_ChayDoiSanh</code>. Ảnh được tải riêng qua API có phân quyền để cán bộ tự đối chiếu; điểm AI khuôn mặt chưa được tính trong thủ tục này.</p>
     </form>
 

@@ -47,6 +47,8 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IMortuaryService, MortuaryService>();
         builder.Services.AddScoped<IHandoverRepository, HandoverRepository>();
         builder.Services.AddScoped<IHandoverService, HandoverService>();
+        builder.Services.AddScoped<IIdentificationRepository, IdentificationRepository>();
+        builder.Services.AddScoped<IIdentificationService, IdentificationService>();
         builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
         builder.Services.AddScoped<IVerificationService, VerificationService>();
         builder.Services.AddScoped<IReportService, ReportService>();
