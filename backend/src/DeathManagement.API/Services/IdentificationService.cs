@@ -94,4 +94,68 @@ public class IdentificationService : IIdentificationService
 
         return await _repository.GetComponentScoresAsync(maHoSoThiThe, maHoSoMatTich);
     }
+
+    public async Task<List<CandidateDetailDto>> GenerateCandidatesAsync(long maHoSoThiThe, decimal diemToiThieu = 50)
+    {
+        AccessControl.Require(ResourceMatching, ActionCreate);
+        AccessControl.Require(ResourceBody, ActionView);
+        AccessControl.Require(ResourceMissingPerson, ActionView);
+
+        if (maHoSoThiThe <= 0)
+            throw new ArgumentException("Vui lòng chọn hồ sơ thi thể hợp lệ.", nameof(maHoSoThiThe));
+
+        if (diemToiThieu is < 0 or > 100)
+            throw new ArgumentException("Ngưỡng điểm cần nằm trong khoảng 0–100.", nameof(diemToiThieu));
+
+        var bodyStatus = await _repository.GetBodyStatusAsync(maHoSoThiThe);
+        if (bodyStatus == null)
+            throw new KeyNotFoundException("Không tìm thấy hồ sơ thi thể đã chọn.");
+
+        if (bodyStatus is Body.StatusDaXacDinh or Body.StatusDaBanGiao or Body.StatusDongHoSo)
+            throw new InvalidOperationException("Hồ sơ đã xác định hoặc đóng, không thể tạo danh sách ứng viên mới.");
+
+        var userId = AccessControl.UserId
+            ?? throw AccessControl.NotLoggedIn(ResourceMatching, ActionCreate);
+
+        var procedureRows = await _repository.RunMatchingProcedureAsync(maHoSoThiThe, userId, diemToiThieu);
+        if (procedureRows.Count == 0)
+            return [];
+
+        var activeIds = procedureRows.Select(x => x.MaDoiSanh).ToHashSet();
+        var details = await _repository.GetCandidatesByBodyIdAsync(maHoSoThiThe, diemToiThieu);
+
+        return NormalizeCandidates(
+            details.Where(x => activeIds.Contains(x.MaDoiSanh)),
+            diemToiThieu);
+    }
+
+    public async Task<List<CandidateDetailDto>> GetCandidatesByBodyIdAsync(long maHoSoThiThe, decimal? diemToiThieu = null)
+    {
+        AccessControl.Require(ResourceMatching, ActionView);
+        AccessControl.Require(ResourceBody, ActionView);
+        AccessControl.Require(ResourceMissingPerson, ActionView);
+
+        if (maHoSoThiThe <= 0)
+            throw new ArgumentException("Mã hồ sơ thi thể không hợp lệ.", nameof(maHoSoThiThe));
+
+        if (diemToiThieu.HasValue && diemToiThieu.Value is < 0 or > 100)
+            throw new ArgumentException("Ngưỡng điểm cần nằm trong khoảng 0–100.", nameof(diemToiThieu));
+
+        if (await _repository.GetBodyStatusAsync(maHoSoThiThe) == null)
+            throw new KeyNotFoundException($"Không tìm thấy hồ sơ thi thể #{maHoSoThiThe}.");
+
+        var details = await _repository.GetCandidatesByBodyIdAsync(maHoSoThiThe, diemToiThieu);
+        return NormalizeCandidates(details, diemToiThieu);
+    }
+
+    private static List<CandidateDetailDto> NormalizeCandidates(
+        IEnumerable<CandidateDetailDto> candidates,
+        decimal? diemToiThieu) =>
+        candidates
+            .Where(x => !string.Equals(x.TrangThai, Identification.StatusLoaiBo, StringComparison.OrdinalIgnoreCase))
+            .Where(x => !diemToiThieu.HasValue || (x.DiemDoiSanh.HasValue && x.DiemDoiSanh.Value >= diemToiThieu.Value))
+            .OrderByDescending(x => x.DiemDoiSanh ?? -1)
+            .ThenByDescending(x => x.ThoiGianYeuCau)
+            .ThenByDescending(x => x.MaDoiSanh)
+            .ToList();
 }

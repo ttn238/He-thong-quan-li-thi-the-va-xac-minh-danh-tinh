@@ -53,9 +53,11 @@ public sealed class IdentificationMatchingTests : IDisposable
         public Dictionary<long, string> BodyStatuses { get; } = new();
         public HashSet<long> MissingPersonIds { get; } = [];
         public List<MatchProcedureRow> ProcedureRows { get; set; } = [];
+        public List<CandidateDetailDto> CandidateDetails { get; set; } = [];
         public ComponentMatchScores ComponentScores { get; set; } = new();
         public List<(long BodyId, long UserId, decimal MinScore)> RunCalls { get; } = [];
         public List<(long BodyId, long MissingId)> ComponentCalls { get; } = [];
+        public List<(long BodyId, decimal? MinScore)> CandidateQueryCalls { get; } = [];
 
         public Task<string?> GetBodyStatusAsync(long maHoSoThiThe) =>
             Task.FromResult(BodyStatuses.TryGetValue(maHoSoThiThe, out var status) ? status : null);
@@ -76,6 +78,14 @@ public sealed class IdentificationMatchingTests : IDisposable
         {
             ComponentCalls.Add((maHoSoThiThe, maHoSoMatTich));
             return Task.FromResult(ComponentScores);
+        }
+
+        public Task<List<CandidateDetailDto>> GetCandidatesByBodyIdAsync(
+            long maHoSoThiThe,
+            decimal? diemToiThieu = null)
+        {
+            CandidateQueryCalls.Add((maHoSoThiThe, diemToiThieu));
+            return Task.FromResult(CandidateDetails.Where(x => x.MaHoSoThiThe == maHoSoThiThe).ToList());
         }
     }
 
@@ -328,5 +338,164 @@ public sealed class IdentificationMatchingTests : IDisposable
             DiemToiThieu = 50
         });
         Assert.IsType<NotFoundObjectResult>(notFoundAction.Result);
+    }
+
+    [Fact]
+    public async Task GenerateCandidatesAsync_ValidBody_ExcludesRejectedAndLowScores_AndSortsDescending()
+    {
+        SetRole(AuthorizationPolicies.RoleOfficer, userId: 18);
+        var repo = new FakeIdentificationRepository
+        {
+            BodyStatuses = { [2] = Body.StatusMoiTiepNhan },
+            ProcedureRows =
+            [
+                new MatchProcedureRow { MaDoiSanh = 1, MaHoSoMatTich = 10, HoTen = "Ứng viên A", DiemDoiSanh = 62.5m, TrangThai = Identification.StatusChoXuLy },
+                new MatchProcedureRow { MaDoiSanh = 2, MaHoSoMatTich = 11, HoTen = "Ứng viên B", DiemDoiSanh = 88.0m, TrangThai = Identification.StatusChuyenXacMinh },
+                new MatchProcedureRow { MaDoiSanh = 3, MaHoSoMatTich = 12, HoTen = "Đã loại", DiemDoiSanh = 95.0m, TrangThai = Identification.StatusLoaiBo },
+                new MatchProcedureRow { MaDoiSanh = 4, MaHoSoMatTich = 13, HoTen = "Dưới ngưỡng", DiemDoiSanh = 40.0m, TrangThai = Identification.StatusChoXuLy }
+            ],
+            CandidateDetails =
+            [
+                new CandidateDetailDto
+                {
+                    MaDoiSanh = 1, MaHoSoThiThe = 2, MaHoSoMatTich = 10, HoTenNguoiMatTich = "Ứng viên A",
+                    DiemDoiSanh = 62.5m, MucDoPhuHop = Identification.LevelCoKhaNang, TrangThai = Identification.StatusChoXuLy,
+                    ThoiGianYeuCau = new DateTime(2026, 12, 9, 10, 0, 0), NguoiYeuCau = "Nguyễn Văn An"
+                },
+                new CandidateDetailDto
+                {
+                    MaDoiSanh = 2, MaHoSoThiThe = 2, MaHoSoMatTich = 11, HoTenNguoiMatTich = "Ứng viên B",
+                    DiemDoiSanh = 88.0m, MucDoPhuHop = Identification.LevelCanXacMinh, TrangThai = Identification.StatusChuyenXacMinh,
+                    ThoiGianYeuCau = new DateTime(2026, 12, 9, 10, 5, 0), NguoiYeuCau = "Nguyễn Văn An"
+                },
+                new CandidateDetailDto
+                {
+                    MaDoiSanh = 3, MaHoSoThiThe = 2, MaHoSoMatTich = 12, HoTenNguoiMatTich = "Đã loại",
+                    DiemDoiSanh = 95.0m, MucDoPhuHop = Identification.LevelUuTien, TrangThai = Identification.StatusLoaiBo,
+                    ThoiGianYeuCau = new DateTime(2026, 12, 9, 9, 0, 0), NguoiYeuCau = "Nguyễn Văn An"
+                },
+                new CandidateDetailDto
+                {
+                    MaDoiSanh = 4, MaHoSoThiThe = 2, MaHoSoMatTich = 13, HoTenNguoiMatTich = "Dưới ngưỡng",
+                    DiemDoiSanh = 40.0m, MucDoPhuHop = Identification.LevelThap, TrangThai = Identification.StatusChoXuLy,
+                    ThoiGianYeuCau = new DateTime(2026, 12, 9, 9, 30, 0), NguoiYeuCau = "Nguyễn Văn An"
+                }
+            ]
+        };
+        var service = new IdentificationService(repo);
+
+        var candidates = await service.GenerateCandidatesAsync(2, 50m);
+
+        Assert.Single(repo.RunCalls);
+        Assert.Equal((2L, 18L, 50m), repo.RunCalls[0]);
+        Assert.Single(repo.CandidateQueryCalls);
+        Assert.Equal((2L, 50m), repo.CandidateQueryCalls[0]);
+        Assert.Equal(2, candidates.Count);
+        Assert.Equal(2L, candidates[0].MaDoiSanh);
+        Assert.Equal("Ứng viên B", candidates[0].HoTenNguoiMatTich);
+        Assert.Equal("Cần xác minh", candidates[0].NhanMucDoPhuHop);
+        Assert.Equal("Đã chuyển xác minh", candidates[0].NhanTrangThai);
+        Assert.Equal(1L, candidates[1].MaDoiSanh);
+    }
+
+    [Fact]
+    public async Task GenerateCandidatesAsync_NoCandidatesMatch_ReturnsEmptyWithoutExtraViewQuery()
+    {
+        SetRole(AuthorizationPolicies.RoleApprover, userId: 3);
+        var repo = new FakeIdentificationRepository
+        {
+            BodyStatuses = { [2] = Body.StatusDangLuuGiu },
+            ProcedureRows = []
+        };
+        var service = new IdentificationService(repo);
+
+        var candidates = await service.GenerateCandidatesAsync(2, 90.01m);
+
+        Assert.Empty(candidates);
+        Assert.Single(repo.RunCalls);
+        Assert.Empty(repo.CandidateQueryCalls);
+    }
+
+    [Fact]
+    public async Task GetCandidatesByBodyIdAsync_FiltersLoaiBoAndThreshold_AndSortsDescending()
+    {
+        SetRole(AuthorizationPolicies.RoleOfficer);
+        var repo = new FakeIdentificationRepository
+        {
+            BodyStatuses = { [3] = Body.StatusDangXacMinh },
+            CandidateDetails =
+            [
+                new CandidateDetailDto { MaDoiSanh = 10, MaHoSoThiThe = 3, MaHoSoMatTich = 1, HoTenNguoiMatTich = "Thấp", DiemDoiSanh = 49.9m, TrangThai = Identification.StatusChoXuLy },
+                new CandidateDetailDto { MaDoiSanh = 11, MaHoSoThiThe = 3, MaHoSoMatTich = 2, HoTenNguoiMatTich = "Đạt 1", DiemDoiSanh = 55.0m, TrangThai = Identification.StatusChoXuLy },
+                new CandidateDetailDto { MaDoiSanh = 12, MaHoSoThiThe = 3, MaHoSoMatTich = 3, HoTenNguoiMatTich = "Loại", DiemDoiSanh = 99.0m, TrangThai = Identification.StatusLoaiBo },
+                new CandidateDetailDto { MaDoiSanh = 13, MaHoSoThiThe = 3, MaHoSoMatTich = 4, HoTenNguoiMatTich = "Đạt 2", DiemDoiSanh = 82.0m, TrangThai = Identification.StatusChoXuLy }
+            ]
+        };
+        var service = new IdentificationService(repo);
+
+        var result = await service.GetCandidatesByBodyIdAsync(3, 50m);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal(13L, result[0].MaDoiSanh);
+        Assert.Equal(11L, result[1].MaDoiSanh);
+    }
+
+    [Theory]
+    [InlineData(AuthorizationPolicies.RoleCitizen)]
+    [InlineData(AuthorizationPolicies.RoleMorgue)]
+    [InlineData(AuthorizationPolicies.RoleAdmin)]
+    public async Task CandidateOperations_RolesWithoutPermissions_ThrowForbidden(string role)
+    {
+        SetRole(role);
+        var service = new IdentificationService(new FakeIdentificationRepository());
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GenerateCandidatesAsync(1, 50));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GetCandidatesByBodyIdAsync(1, 50));
+    }
+
+    [Fact]
+    public async Task IdentificationController_CandidateEndpoints_ReturnExpectedHttpResults()
+    {
+        SetRole(AuthorizationPolicies.RoleOfficer, userId: 2);
+        var repo = new FakeIdentificationRepository
+        {
+            BodyStatuses = { [2] = Body.StatusMoiTiepNhan },
+            ProcedureRows =
+            [
+                new MatchProcedureRow { MaDoiSanh = 5, MaHoSoMatTich = 2, HoTen = "Trần Văn Cường", DiemDoiSanh = 70.00m, TrangThai = Identification.StatusChoXuLy }
+            ],
+            CandidateDetails =
+            [
+                new CandidateDetailDto
+                {
+                    MaDoiSanh = 5,
+                    MaHoSoThiThe = 2,
+                    MaHoSoMatTich = 2,
+                    HoTenNguoiMatTich = "Trần Văn Cường",
+                    DiemDoiSanh = 70.00m,
+                    MucDoPhuHop = Identification.LevelCoKhaNang,
+                    TrangThai = Identification.StatusChoXuLy,
+                    TieuChi = "CoBan=100.00; DiaDiem=0.00; ThoiGian=100.00",
+                    ThoiGianYeuCau = new DateTime(2026, 12, 9, 17, 0, 0),
+                    NguoiYeuCau = "Nguyễn Văn An"
+                }
+            ]
+        };
+        var controller = new IdentificationController(new IdentificationService(repo));
+
+        var postResult = await controller.GenerateCandidates(2, 50.01m);
+        var postOk = Assert.IsType<OkObjectResult>(postResult.Result);
+        var generated = Assert.IsType<List<CandidateDetailDto>>(postOk.Value);
+        Assert.Single(generated);
+        Assert.Equal("Trần Văn Cường", generated[0].HoTenNguoiMatTich);
+
+        var getResult = await controller.GetCandidatesByBodyId(2, 50.01m);
+        var getOk = Assert.IsType<OkObjectResult>(getResult.Result);
+        var fetched = Assert.IsType<List<CandidateDetailDto>>(getOk.Value);
+        Assert.Single(fetched);
+        Assert.Equal(70.00m, fetched[0].DiemDoiSanh);
+
+        var missingBodyResult = await controller.GetCandidatesByBodyId(999);
+        Assert.IsType<NotFoundObjectResult>(missingBodyResult.Result);
     }
 }

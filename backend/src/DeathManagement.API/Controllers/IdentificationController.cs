@@ -71,6 +71,48 @@ public sealed class IdentificationController : ControllerBase
         }
     }
 
+    /// <summary>Tạo/cập nhật danh sách ứng viên đối sánh cho một hồ sơ thi thể và truy vấn từ v_DoiSanhChiTiet (Task 9.3).</summary>
+    [HttpPost("bodies/{maHoSoThiThe:long}/candidates")]
+    public async Task<ActionResult<List<CandidateDetailDto>>> GenerateCandidates(
+        long maHoSoThiThe,
+        [FromQuery] decimal diemToiThieu = 50)
+    {
+        try
+        {
+            var candidates = await _service.GenerateCandidatesAsync(maHoSoThiThe, diemToiThieu);
+            return Ok(candidates);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Lấy danh sách ứng viên đối sánh của một hồ sơ thi thể từ v_DoiSanhChiTiet (Task 9.3).</summary>
+    [HttpGet("bodies/{maHoSoThiThe:long}/candidates")]
+    public async Task<ActionResult<List<CandidateDetailDto>>> GetCandidatesByBodyId(
+        long maHoSoThiThe,
+        [FromQuery] decimal? diemToiThieu = null)
+    {
+        try
+        {
+            var candidates = await _service.GetCandidatesByBodyIdAsync(maHoSoThiThe, diemToiThieu);
+            return Ok(candidates);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     /// <summary>Tạo phiên thẩm tra từ một ứng viên đối sánh.</summary>
     [HttpPost("matches/{maDoiSanh:long}/verification")]
     public async Task<ActionResult<CreateVerificationResultDto>> CreateVerification(

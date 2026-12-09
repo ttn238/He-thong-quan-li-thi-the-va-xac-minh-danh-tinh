@@ -66,6 +66,9 @@ dotnet test tests/backend/DeathManagement.Tests/DeathManagement.Tests.csproj --f
 - `POST /bodies/{id}/images`: Tải ảnh thi thể lên vùng lưu trữ an toàn.
 
 ### 2.5. Nhóm Tin báo (`/api/v1/incidents`)
+- `GET /incidents`: Danh sách tin báo có phân trang (`page`, `pageSize`) và lọc theo `keyword` (tìm theo `MaTin` hoặc `TieuDe`), `maLoaiTinBao`, `nguonTin` (`NguoiDan`/`CanBo`), `mucDoUuTien` (`Thap`/`BinhThuong`/`Cao`/`KhanCap`), `trangThai`; tự giới hạn theo phạm vi quyền (`ALL` với cán bộ, `OWN` với người dân).
+- `GET /incidents/types`: Lấy danh sách loại tin báo đang hoạt động (`LoaiTinBao`).
+- `POST /incidents` / `POST /incidents/with-images`: Gửi tin báo sự việc mới (tùy chọn đính kèm nhiều ảnh hiện trường).
 - `POST /incidents/track`: Tra cứu tiến trình bằng `maTin` (ví dụ `TB000123`) hoặc `soDienThoai`; người dân chỉ xem tin báo thuộc tài khoản của mình, cán bộ có phạm vi xem phù hợp có thể tra cứu toàn bộ. Phản hồi chỉ trả dữ liệu công khai, trạng thái và lịch sử đổi trạng thái; không trả nội dung, địa điểm, danh tính người báo hoặc ghi chú xử lý nội bộ.
 - `POST /incidents/{id}/process`: Cán bộ có quyền `INCIDENT:CONFIRM` cập nhật `trangThai` hợp lệ, `phanHoiNguoiBao` công khai, hoặc cả hai. Phản hồi công khai được lưu riêng trong `TinBao.PhanHoiNguoiBao`; ghi chú nội bộ `GhiChuXuLy` không được đưa vào màn tra cứu.
 

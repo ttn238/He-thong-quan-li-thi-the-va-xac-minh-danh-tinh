@@ -59,4 +59,52 @@ public class IdentificationRepository : IIdentificationRepository
                 """).ToListAsync();
             return rows.FirstOrDefault() ?? new ComponentMatchScores();
         });
+
+    public Task<List<CandidateDetailDto>> GetCandidatesByBodyIdAsync(
+        long maHoSoThiThe,
+        decimal? diemToiThieu = null) =>
+        WithDbAsync(db =>
+        {
+            if (diemToiThieu.HasValue)
+            {
+                var threshold = diemToiThieu.Value;
+                return db.Database.SqlQuery<CandidateDetailDto>($"""
+                    SELECT
+                        MaDoiSanh,
+                        MaHoSoThiThe,
+                        MaHoSoMatTich,
+                        HoTenNguoiMatTich,
+                        DiemDoiSanh,
+                        MucDoPhuHop,
+                        TrangThai,
+                        TieuChi,
+                        ThoiGianYeuCau,
+                        NguoiYeuCau
+                    FROM dbo.v_DoiSanhChiTiet
+                    WHERE MaHoSoThiThe = {maHoSoThiThe}
+                      AND TrangThai <> N'LoaiBo'
+                      AND DiemDoiSanh IS NOT NULL
+                      AND DiemDoiSanh >= {threshold}
+                    ORDER BY DiemDoiSanh DESC, ThoiGianYeuCau DESC, MaDoiSanh DESC
+                    """).ToListAsync();
+            }
+
+            return db.Database.SqlQuery<CandidateDetailDto>($"""
+                SELECT
+                    MaDoiSanh,
+                    MaHoSoThiThe,
+                    MaHoSoMatTich,
+                    HoTenNguoiMatTich,
+                    DiemDoiSanh,
+                    MucDoPhuHop,
+                    TrangThai,
+                    TieuChi,
+                    ThoiGianYeuCau,
+                    NguoiYeuCau
+                FROM dbo.v_DoiSanhChiTiet
+                WHERE MaHoSoThiThe = {maHoSoThiThe}
+                  AND TrangThai <> N'LoaiBo'
+                ORDER BY DiemDoiSanh DESC, ThoiGianYeuCau DESC, MaDoiSanh DESC
+                """).ToListAsync();
+        });
 }

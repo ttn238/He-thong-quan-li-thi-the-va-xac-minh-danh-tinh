@@ -35,4 +35,12 @@ public interface IIdentificationRepository
     /// dbo.fn_DiemCoBan, dbo.fn_DiemDiaDiem và dbo.fn_DiemThoiGian.
     /// </summary>
     Task<ComponentMatchScores> GetComponentScoresAsync(long maHoSoThiThe, long maHoSoMatTich);
+
+    /// <summary>
+    /// Truy vấn danh sách ứng viên từ view dbo.v_DoiSanhChiTiet theo mã hồ sơ thi thể,
+    /// bỏ qua các cặp đã loại bỏ (TrangThai = 'LoaiBo') và sắp xếp giảm dần theo DiemDoiSanh (Task 9.3).
+    /// </summary>
+    Task<List<CandidateDetailDto>> GetCandidatesByBodyIdAsync(
+        long maHoSoThiThe,
+        decimal? diemToiThieu = null);
 }
