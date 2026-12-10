@@ -32,3 +32,25 @@ export interface DashboardChartsData {
   phanBoTrangThaiThiThe: BodyStatusSlice[];
   congSuatTheoKhu: ZoneOccupancyBar[];
 }
+
+export interface DashboardPendingTask {
+  loai: 'XAC_MINH' | 'TIN_BAO' | 'THI_THE' | string;
+  tieuDe: string;
+  moTa: string;
+  trangThai: string;
+  mucDoUuTien: string;
+  thoiGian: string;
+  targetRoute: string;
+}
+
+export interface OfficerDashboardSummary {
+  tinBaoChoTiepNhan: number;
+  thiTheDangXuLy: number;
+  matTichDangTim: number;
+  thiTheDaXacDinh: number;
+  tongThiThe: number;
+  viTriTrong: number;
+  xacMinhChoDuyet: number;
+  thoiGianCapNhat: string;
+  congViecCanXuLy: DashboardPendingTask[];
+}

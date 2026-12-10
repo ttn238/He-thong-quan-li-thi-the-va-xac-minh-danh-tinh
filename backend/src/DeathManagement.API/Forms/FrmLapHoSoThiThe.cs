@@ -111,10 +111,24 @@ public sealed class FrmLapHoSoThiThe : Form
     private readonly Button btnLap  = TaoNut("LẬP HỒ SƠ", 150, UITheme.Navy, Color.White);
 
     // ───────────── Constructor ─────────────
+    private int? _prefillMaTinBao;
+
     public FrmLapHoSoThiThe()
     {
         KhoiTaoForm();
         GanSuKien();
+    }
+
+    /// <summary>
+    /// Điền sẵn dữ liệu từ Tin báo (Task 10.7: thời gian, địa điểm, đặc điểm và liên kết mã tin báo để kế thừa ảnh).
+    /// </summary>
+    public void PrefillFromIncident(int maTinBao, DateTime thoiGianXayRa, string diaDiem, string? dacDiemGoiY = null)
+    {
+        _prefillMaTinBao = maTinBao;
+        dtpThoiGian.Value = thoiGianXayRa > DateTime.Now ? DateTime.Now : thoiGianXayRa;
+        txtDiaDiem.Text = diaDiem;
+        if (!string.IsNullOrWhiteSpace(dacDiemGoiY))
+            txtDacDiem.Text = dacDiemGoiY;
     }
 
     // ───────────── Khởi tạo giao diện ─────────────
@@ -252,6 +266,11 @@ public sealed class FrmLapHoSoThiThe : Form
             cboTinBao.ValueMember = nameof(TinBaoOption.MaTinBao);
             cboTinBao.DataSource = options;
             if (options.Count == 1) cboTinBao.Enabled = false;
+            if (_prefillMaTinBao.HasValue)
+            {
+                var matched = options.FirstOrDefault(o => o.MaTinBao == _prefillMaTinBao.Value);
+                if (matched != null) cboTinBao.SelectedItem = matched;
+            }
         }
         catch (Exception ex)
         {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { MissingPerson, MissingPersonFilterParams, STATUS_OPTIONS, PagedMissingPersonResult } from '../../types/MissingPerson';
 import { missingPersonService } from '../../services/missingPersonService';
 import authHelper from '../../features/auth/authHelper';
@@ -55,10 +56,15 @@ function genderLabel(gioiTinh?: string): string {
 }
 
 const MissingPersonManagement: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const [result, setResult] = useState<PagedMissingPersonResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<MissingPersonFilterParams>({ page: 1, pageSize: PAGE_SIZE });
+  const [filters, setFilters] = useState<MissingPersonFilterParams>(() => ({
+    trangThai: searchParams.get('trangThai') || undefined,
+    page: 1,
+    pageSize: PAGE_SIZE,
+  }));
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailModalId, setDetailModalId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);

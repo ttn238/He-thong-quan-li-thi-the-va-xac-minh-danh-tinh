@@ -15,6 +15,19 @@ public class DashboardChartsTests
 {
     private sealed class FakeReportService : IReportService
     {
+        private readonly OfficerDashboardSummaryDto? _officerSummary;
+        public FakeReportService(OfficerDashboardSummaryDto? officerSummary = null)
+            => _officerSummary = officerSummary;
+
+        public Task<OfficerDashboardSummaryDto> GetOfficerDashboardAsync()
+        {
+            if (!AccessControl.IsAuthenticated)
+                throw AccessControl.NotLoggedIn(AuthorizationPolicies.ResourceReport, AuthorizationPolicies.ActionView);
+            if (string.Equals(AccessControl.RoleCode, AuthorizationPolicies.RoleCitizen, StringComparison.OrdinalIgnoreCase))
+                throw new ForbiddenException("Forbidden", AuthorizationPolicies.ResourceReport, AuthorizationPolicies.ActionView);
+            return Task.FromResult(_officerSummary ?? new OfficerDashboardSummaryDto());
+        }
+
         public Task<DashboardChartsDto> GetDashboardChartsAsync(int? year = null)
         {
             AccessControl.RequireAny(
@@ -147,5 +160,48 @@ public class DashboardChartsTests
         Assert.Equal(12, data.ThongKeTheoThang.Count);
         Assert.True(data.PhanBoTrangThaiThiThe.Count >= 4);
         Assert.NotNull(data.CongSuatTheoKhu);
+    }
+
+    [Fact]
+    public async Task OfficerDashboard_AllowsOfficerAndAdmin_DeniesCitizenAndAnonymous()
+    {
+        var controller = new ReportController(new FakeReportService(new OfficerDashboardSummaryDto
+        {
+            TinBaoChoTiepNhan = 3,
+            ThiTheDangXuLy = 4,
+            MatTichDangTim = 5,
+            ThiTheDaXacDinh = 2,
+            TongThiThe = 6,
+            ViTriTrong = 10,
+            XacMinhChoDuyet = 1
+        }));
+
+        using (WithPrincipal("CONG_AN", "BODY:VIEW:ALL"))
+        {
+            var ok = Assert.IsType<OkObjectResult>((await controller.GetOfficerDashboard()).Result);
+            var dto = Assert.IsType<OfficerDashboardSummaryDto>(ok.Value);
+            Assert.Equal(3, dto.TinBaoChoTiepNhan);
+            Assert.Equal(10, dto.ViTriTrong);
+            Assert.Equal(1, dto.XacMinhChoDuyet);
+        }
+
+        using (WithPrincipal("ADMIN", "REPORT:VIEW:ALL"))
+        {
+            Assert.IsType<OkObjectResult>((await controller.GetOfficerDashboard()).Result);
+        }
+
+        var realService = new ReportService();
+        using (WithPrincipal("NGUOI_DAN", "INCIDENT:CREATE:OWN"))
+        {
+            await Assert.ThrowsAsync<ForbiddenException>(() => realService.GetOfficerDashboardAsync());
+            var forbidden = Assert.IsType<ObjectResult>((await controller.GetOfficerDashboard()).Result);
+            Assert.Equal(403, forbidden.StatusCode);
+        }
+
+        using (WithPrincipal(null))
+        {
+            await Assert.ThrowsAsync<UnauthenticatedException>(() => realService.GetOfficerDashboardAsync());
+            Assert.IsType<UnauthorizedObjectResult>((await controller.GetOfficerDashboard()).Result);
+        }
     }
 }

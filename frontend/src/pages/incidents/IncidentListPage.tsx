@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import incidentService from '../../services/incidentService';
 import {
   INCIDENT_FILTER_STATUS_OPTIONS,
@@ -19,11 +19,13 @@ export const IncidentListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [searchParams] = useSearchParams();
   const [keywordInput, setKeywordInput] = useState('');
-  const [filters, setFilters] = useState<IncidentListFilterParams>({
+  const [filters, setFilters] = useState<IncidentListFilterParams>(() => ({
+    trangThai: searchParams.get('trangThai') || undefined,
     page: 1,
     pageSize: PAGE_SIZE,
-  });
+  }));
 
   const requestSeqRef = useRef(0);
   const lastEmittedKeywordRef = useRef('');
@@ -255,11 +257,18 @@ export const IncidentListPage: React.FC = () => {
                   return (
                     <tr key={item.maTinBao} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-mono text-xs font-bold text-[#0f2b4d]">
-                        {item.maTin}
+                        <Link to={`/incidents/${item.maTinBao}`} className="hover:text-blue-600 hover:underline">
+                          {item.maTin}
+                        </Link>
                       </td>
                       <td className="px-4 py-3 text-slate-700">{item.tenLoaiTinBao}</td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">{item.tieuDe}</div>
+                        <Link
+                          to={`/incidents/${item.maTinBao}`}
+                          className="font-semibold text-slate-900 hover:text-blue-600 hover:underline block"
+                        >
+                          {item.tieuDe}
+                        </Link>
                         <div className="text-xs text-slate-500 truncate max-w-xs" title={item.diaDiem}>
                           {item.diaDiem}
                         </div>

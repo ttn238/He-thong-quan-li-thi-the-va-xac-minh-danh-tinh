@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import type { StorageMap, StorageMapCompartment } from '../../types/StorageLocation';
+import StorageHistoryModal from './StorageHistoryModal';
 
 const LEVEL_STYLE: Record<StorageMapCompartment['mucDo'], { bg: string; border: string; text: string; label: string }> = {
   Trong: { bg: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-700', label: 'Trống' },
@@ -33,6 +34,7 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged, refre
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [historyBodyId, setHistoryBodyId] = useState<number | null>(null);
 
   const canModify = authHelper.isAdmin() || authHelper.isMorgue() || authHelper.isOfficer() || authHelper.isApprover();
 
@@ -241,24 +243,40 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged, refre
                 ) : (
                   <ul className="space-y-1.5">
                     {selected.thiTheDangLuuGiu.map((o) => (
-                      <li key={o.maHoSoThiThe} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                      <li key={o.maHoSoThiThe} className="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
                         <div>
                           <div className="font-semibold">Hồ sơ #{o.maHoSoThiThe}</div>
                           <div className="text-xs text-slate-500">Tiếp nhận: {new Date(o.thoiGianTiepNhan).toLocaleString('vi-VN')}</div>
                         </div>
-                        {canModify && (
+                        <div className="flex items-center gap-1.5">
                           <button
-                            onClick={() => startMode('move', o.maHoSoThiThe)}
-                            className="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md"
+                            type="button"
+                            onClick={() => setHistoryBodyId(o.maHoSoThiThe)}
+                            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-md"
                           >
-                            Chuyển ngăn
+                            Lịch sử
                           </button>
-                        )}
+                          {canModify && (
+                            <button
+                              type="button"
+                              onClick={() => startMode('move', o.maHoSoThiThe)}
+                              className="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md"
+                            >
+                              Chuyển ngăn
+                            </button>
+                          )}
+                        </div>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
+
+              {selected.conTrong <= 0 && (
+                <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3 py-2 rounded-lg font-medium">
+                  Cảnh báo: Ngăn này đã đầy sức chứa ({selected.dangChua}/{selected.sucChua}). Không thể xếp thêm thi thể mới — vui lòng chọn ngăn khác hoặc điều chuyển bớt thi thể.
+                </div>
+              )}
 
               {canModify && !mode && selected.conTrong > 0 && (
                 <button
@@ -291,7 +309,7 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged, refre
                       <option value="">-- Chọn ngăn đích (còn chỗ trống) --</option>
                       {freeTargets.map((c) => (
                         <option key={c.maViTri} value={c.maViTri}>
-                          Tủ {c.tu} - Ngăn {c.ngan} (trống {c.conTrong})
+                          Khu {c.khu} - Tủ {c.tu} - Ngăn {c.ngan} (trống {c.conTrong})
                         </option>
                       ))}
                     </select>
@@ -317,6 +335,8 @@ export const StorageGridMap: React.FC<StorageGridMapProps> = ({ onChanged, refre
           </div>
         </div>
       )}
+
+      <StorageHistoryModal bodyId={historyBodyId} onClose={() => setHistoryBodyId(null)} />
     </div>
   );
 };

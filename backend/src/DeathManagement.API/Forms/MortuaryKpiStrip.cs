@@ -102,7 +102,7 @@ public sealed class MortuaryKpiStrip : Panel
         var card = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = UITheme.PaperCard,
             Margin = margin
         };
 
@@ -113,6 +113,7 @@ public sealed class MortuaryKpiStrip : Panel
             using var brush = new SolidBrush(accentColor);
             e.Graphics.FillRectangle(brush, 0, 0, 4, card.Height);
         };
+        card.Resize += (_, _) => card.Invalidate();
 
         var lblTitle = new Label
         {
@@ -135,7 +136,7 @@ public sealed class MortuaryKpiStrip : Panel
         var card = new Panel
         {
             Dock = DockStyle.Fill,
-            BackColor = Color.White,
+            BackColor = UITheme.PaperCard,
             Margin = new Padding(4, 0, 0, 0)
         };
 
@@ -146,6 +147,7 @@ public sealed class MortuaryKpiStrip : Panel
             using var brush = new SolidBrush(_occupancyAccent);
             e.Graphics.FillRectangle(brush, 0, 0, 4, card.Height);
         };
+        card.Resize += (_, _) => card.Invalidate();
 
         var lblTitle = new Label
         {

@@ -17,6 +17,7 @@ public class ReportService : IReportService
 {
     private readonly ApplicationDbContext? _injectedDb;
     private readonly Func<int, Task<DashboardChartsDto>>? _customLoader;
+    private readonly Func<Task<OfficerDashboardSummaryDto>>? _customOfficerLoader;
 
     public ReportService(ApplicationDbContext? db = null)
     {
@@ -26,6 +27,32 @@ public class ReportService : IReportService
     internal ReportService(Func<int, Task<DashboardChartsDto>> customLoader)
     {
         _customLoader = customLoader;
+    }
+
+    internal ReportService(Func<Task<OfficerDashboardSummaryDto>> customOfficerLoader)
+    {
+        _customOfficerLoader = customOfficerLoader;
+    }
+
+    public async Task<OfficerDashboardSummaryDto> GetOfficerDashboardAsync()
+    {
+        if (!AccessControl.IsAuthenticated)
+            throw AccessControl.NotLoggedIn(ResourceReport, ActionView);
+
+        if (string.Equals(AccessControl.RoleCode, RoleCitizen, StringComparison.OrdinalIgnoreCase))
+            throw new ForbiddenException(
+                "Chức năng bàn làm việc điều hành chỉ dành cho Cán bộ và Quản trị viên.",
+                ResourceReport,
+                ActionView);
+
+        if (_customOfficerLoader != null)
+            return await _customOfficerLoader();
+
+        if (_injectedDb != null)
+            return await QueryOfficerDashboardAsync(_injectedDb);
+
+        await using var db = Program.NewDb();
+        return await QueryOfficerDashboardAsync(db);
     }
 
     public async Task<DashboardChartsDto> GetDashboardChartsAsync(int? year = null)
@@ -239,5 +266,148 @@ public class ReportService : IReportService
             cmd.Parameters.Add(p);
         }
         return cmd;
+    }
+
+    private static async Task<OfficerDashboardSummaryDto> QueryOfficerDashboardAsync(ApplicationDbContext db)
+    {
+        var result = new OfficerDashboardSummaryDto { ThoiGianCapNhat = DateTime.Now };
+        var conn = db.Database.GetDbConnection();
+        var shouldClose = conn.State != ConnectionState.Open;
+        if (shouldClose) await conn.OpenAsync();
+
+        try
+        {
+            var tx = db.Database.CurrentTransaction?.GetDbTransaction();
+
+            // 1. Đọc 7 chỉ số trực tiếp từ view dbo.v_BangDieuKhien
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TOP (1)
+                    ISNULL(TinBaoChoTiepNhan, 0),
+                    ISNULL(ThiTheDangXuLy, 0),
+                    ISNULL(MatTichDangTim, 0),
+                    ISNULL(ThiTheDaXacDinh, 0),
+                    ISNULL(TongThiThe, 0),
+                    ISNULL(ViTriTrong, 0),
+                    ISNULL(XacMinhChoDuyet, 0)
+                FROM dbo.v_BangDieuKhien;
+                """))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                if (await r.ReadAsync())
+                {
+                    result.TinBaoChoTiepNhan = r.GetInt32(0);
+                    result.ThiTheDangXuLy = r.GetInt32(1);
+                    result.MatTichDangTim = r.GetInt32(2);
+                    result.ThiTheDaXacDinh = r.GetInt32(3);
+                    result.TongThiThe = r.GetInt32(4);
+                    result.ViTriTrong = r.GetInt32(5);
+                    result.XacMinhChoDuyet = r.GetInt32(6);
+                }
+            }
+
+            // 2. Danh sách việc cần xử lý ngay: Phiên xác minh chờ duyệt
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TOP (5)
+                    xm.MaXacMinh,
+                    ds.MaHoSoThiThe,
+                    mt.HoTen,
+                    xm.PhuongPhapXacMinh,
+                    xm.ThoiGianXacMinh
+                FROM dbo.XacMinh xm
+                JOIN dbo.DoiSanh ds ON ds.MaDoiSanh = xm.MaDoiSanh
+                JOIN dbo.HoSoNguoiMatTich mt ON mt.MaHoSoMatTich = ds.MaHoSoMatTich
+                WHERE xm.TrangThai = N'ChoDuyet'
+                ORDER BY xm.ThoiGianXacMinh DESC;
+                """))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var maXm = r.GetInt64(0);
+                    var maThiThe = r.GetInt64(1);
+                    var hoTen = r.IsDBNull(2) ? "Chưa rõ" : r.GetString(2);
+                    var pp = r.IsDBNull(3) ? "Chưa rõ" : r.GetString(3);
+                    result.CongViecCanXuLy.Add(new DashboardPendingTaskDto
+                    {
+                        Loai = "XAC_MINH",
+                        TieuDe = $"Phê duyệt xác minh #{maXm}",
+                        MoTa = $"Thi thể #{maThiThe} ↔ {hoTen} ({pp})",
+                        TrangThai = "Chờ phê duyệt",
+                        MucDoUuTien = "KhanCap",
+                        ThoiGian = r.GetDateTime(4),
+                        TargetRoute = "/verifications/history?trangThai=ChoDuyet"
+                    });
+                }
+            }
+
+            // 3. Tin báo mới chờ tiếp nhận
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TOP (5)
+                    MaTinBao,
+                    ISNULL(MaTin, CONCAT('TB', MaTinBao)),
+                    TieuDe,
+                    MucDoUuTien,
+                    ThoiGianXayRa
+                FROM dbo.TinBao
+                WHERE TrangThai = N'MoiTiepNhan'
+                ORDER BY ThoiGianXayRa DESC;
+                """))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var maTin = r.GetString(1);
+                    var tieuDe = r.IsDBNull(2) ? "Tin báo mới" : r.GetString(2);
+                    result.CongViecCanXuLy.Add(new DashboardPendingTaskDto
+                    {
+                        Loai = "TIN_BAO",
+                        TieuDe = $"Tiếp nhận tin báo {maTin}",
+                        MoTa = tieuDe,
+                        TrangThai = "Mới tiếp nhận",
+                        MucDoUuTien = r.IsDBNull(3) ? "BinhThuong" : r.GetString(3),
+                        ThoiGian = r.GetDateTime(4),
+                        TargetRoute = "/incidents?trangThai=MoiTiepNhan"
+                    });
+                }
+            }
+
+            // 4. Hồ sơ thi thể cần xử lý
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TOP (5)
+                    MaHoSoThiThe,
+                    DiaDiem,
+                    TrangThai,
+                    ThoiGianPhatHien
+                FROM dbo.HoSoThiThe
+                WHERE TrangThai NOT IN (N'DaBanGiao', N'DongHoSo')
+                ORDER BY ThoiGianPhatHien DESC;
+                """))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var id = r.GetInt64(0);
+                    var diaDiem = r.IsDBNull(1) ? "Chưa cập nhật địa điểm" : r.GetString(1);
+                    var tt = r.GetString(2);
+                    result.CongViecCanXuLy.Add(new DashboardPendingTaskDto
+                    {
+                        Loai = "THI_THE",
+                        TieuDe = $"Xử lý hồ sơ thi thể #{id}",
+                        MoTa = diaDiem,
+                        TrangThai = tt,
+                        MucDoUuTien = tt == "MoiTiepNhan" ? "Cao" : "BinhThuong",
+                        ThoiGian = r.GetDateTime(3),
+                        TargetRoute = $"/bodies/{id}"
+                    });
+                }
+            }
+
+            return result;
+        }
+        finally
+        {
+            if (shouldClose && conn.State == ConnectionState.Open)
+                await conn.CloseAsync();
+        }
     }
 }

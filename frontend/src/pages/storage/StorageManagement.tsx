@@ -1,9 +1,17 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { MortuarySummary, StorageLocation, StorageLocationFilterParams } from '../../types/StorageLocation';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  MortuarySummary,
+  StorageLocation,
+  StorageLocationFilterParams,
+  StorageMapCompartment,
+} from '../../types/StorageLocation';
 import storageService from '../../services/storageService';
 import authHelper from '../../features/auth/authHelper';
 import MortuaryKpiPanel from '../../components/storage/MortuaryKpiPanel';
 import StorageGridMap from '../../components/storage/StorageGridMap';
+import MoveStorageModal from '../../components/storage/MoveStorageModal';
+import StorageHistoryModal from '../../components/storage/StorageHistoryModal';
 import StorageModal from './StorageModal';
 import AssignStorageModal from './AssignStorageModal';
 import ReceiveBodyModal from './ReceiveBodyModal';
@@ -23,9 +31,18 @@ export const StorageManagement: React.FC = () => {
   const [filters, setFilters] = useState<StorageLocationFilterParams>({
     keyword: '',
     khu: '',
+    tu: '',
     pageIndex: 1,
     pageSize: 10,
   });
+  const [searchParams] = useSearchParams();
+  const initialStatus = searchParams.get('trangThai');
+  const [statusFilter, setStatusFilter] = useState<'' | 'Trong' | 'DangLuuGiu' | 'DaDay'>(
+    initialStatus === 'Trong' || initialStatus === 'DangLuuGiu' || initialStatus === 'DaDay'
+      ? initialStatus
+      : ''
+  );
+  const [allCompartments, setAllCompartments] = useState<StorageMapCompartment[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [areas, setAreas] = useState<string[]>([]);
@@ -36,6 +53,10 @@ export const StorageManagement: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<StorageLocation | null>(null);
   const [assignModalOpen, setAssignModalOpen] = useState(false);
   const [receiveModalOpen, setReceiveModalOpen] = useState(false);
+  const [moveModalOpen, setMoveModalOpen] = useState(false);
+  const [moveInitialBodyId, setMoveInitialBodyId] = useState<number | null>(null);
+  const [moveInitialSourceId, setMoveInitialSourceId] = useState<number | null>(null);
+  const [historyBodyId, setHistoryBodyId] = useState<number | null>(null);
 
   // Delete state
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -69,6 +90,17 @@ export const StorageManagement: React.FC = () => {
     }
   }, []);
 
+  const fetchCompartmentStatuses = useCallback(async () => {
+    try {
+      const root = await storageService.getMap();
+      const zones = root.danhSachKhu ?? [];
+      const maps = await Promise.all(zones.map((k) => storageService.getMap(k)));
+      setAllCompartments(maps.flatMap((m) => m.danhSachNgan ?? []));
+    } catch {
+      // Bỏ qua lỗi phụ khi tải trạng thái chi tiết từng ngăn
+    }
+  }, []);
+
   const fetchLocations = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -87,11 +119,82 @@ export const StorageManagement: React.FC = () => {
   useEffect(() => {
     fetchOverview();
     fetchAreas();
-  }, [fetchOverview, fetchAreas]);
+    fetchCompartmentStatuses();
+  }, [fetchOverview, fetchAreas, fetchCompartmentStatuses]);
 
   useEffect(() => {
     fetchLocations();
   }, [fetchLocations]);
+
+  const compartmentById = useMemo(() => {
+    const map = new Map<number, StorageMapCompartment>();
+    allCompartments.forEach((c) => map.set(c.maViTri, c));
+    return map;
+  }, [allCompartments]);
+
+  const availableCabinets = useMemo(() => {
+    const selectedKhu = (filters.khu || '').trim().toLowerCase();
+    const set = new Set<string>();
+    allCompartments.forEach((c) => {
+      if (!selectedKhu || c.khu.trim().toLowerCase() === selectedKhu) {
+        if (c.tu) set.add(c.tu);
+      }
+    });
+    return Array.from(set).sort();
+  }, [allCompartments, filters.khu]);
+
+  const filteredByStatusRows = useMemo(() => {
+    if (!statusFilter) return null;
+    const kw = (filters.keyword || '').trim().toLowerCase();
+    const selectedKhu = (filters.khu || '').trim().toLowerCase();
+    const selectedTu = (filters.tu || '').trim().toLowerCase();
+
+    return allCompartments.filter((c) => {
+      if (selectedKhu && c.khu.trim().toLowerCase() !== selectedKhu) return false;
+      if (selectedTu && c.tu.trim().toLowerCase() !== selectedTu) return false;
+      if (kw) {
+        const matchText = `${c.khu} ${c.tu} ${c.ngan}`.toLowerCase();
+        if (!matchText.includes(kw)) return false;
+      }
+      if (statusFilter === 'Trong') return c.dangChua === 0;
+      if (statusFilter === 'DangLuuGiu') return c.dangChua > 0;
+      if (statusFilter === 'DaDay') return c.conTrong <= 0;
+      return true;
+    });
+  }, [allCompartments, filters.keyword, filters.khu, filters.tu, statusFilter]);
+
+  const displayedLocations: StorageLocation[] = useMemo(() => {
+    if (!filteredByStatusRows) return locations;
+    const pageIndex = filters.pageIndex || 1;
+    const pageSize = filters.pageSize || 10;
+    const start = (pageIndex - 1) * pageSize;
+    return filteredByStatusRows.slice(start, start + pageSize).map((c) => ({
+      maViTri: c.maViTri,
+      khu: c.khu,
+      tu: c.tu,
+      ngan: c.ngan,
+      sucChua: c.sucChua,
+    }));
+  }, [filteredByStatusRows, locations, filters.pageIndex, filters.pageSize]);
+
+  const effectiveTotalCount = filteredByStatusRows ? filteredByStatusRows.length : totalCount;
+  const effectiveTotalPages = filteredByStatusRows
+    ? Math.max(1, Math.ceil(filteredByStatusRows.length / (filters.pageSize || 10)))
+    : totalPages;
+
+  const refreshAll = useCallback(() => {
+    fetchOverview();
+    fetchLocations();
+    fetchAreas();
+    fetchCompartmentStatuses();
+    setGridRefresh((n) => n + 1);
+  }, [fetchOverview, fetchLocations, fetchAreas, fetchCompartmentStatuses]);
+
+  const handleOpenMove = (bodyId?: number | null, sourceLocationId?: number | null) => {
+    setMoveInitialBodyId(bodyId ?? null);
+    setMoveInitialSourceId(sourceLocationId ?? null);
+    setMoveModalOpen(true);
+  };
 
   const handleOpenCreate = () => {
     setSelectedLocation(null);
@@ -152,6 +255,12 @@ export const StorageManagement: React.FC = () => {
               >
                 Phân vị trí thi thể
               </button>
+              <button
+                onClick={() => handleOpenMove(null, null)}
+                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition"
+              >
+                Điều chuyển vị trí
+              </button>
             </>
           )}
           {canModify && (
@@ -187,7 +296,14 @@ export const StorageManagement: React.FC = () => {
 
       {/* Sơ đồ lưới ngăn lạnh (Grid Map) - tự làm mới khi KPI đổi */}
       <div className="mb-6">
-        <StorageGridMap refreshSignal={gridRefresh} onChanged={() => { fetchOverview(); fetchLocations(); }} />
+        <StorageGridMap
+          refreshSignal={gridRefresh}
+          onChanged={() => {
+            fetchOverview();
+            fetchLocations();
+            fetchCompartmentStatuses();
+          }}
+        />
       </div>
 
       {/* Toolbar lọc và tìm kiếm */}
@@ -200,7 +316,7 @@ export const StorageManagement: React.FC = () => {
               <select
                 value={filters.khu || ''}
                 onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, khu: e.target.value, pageIndex: 1 }))
+                  setFilters((prev) => ({ ...prev, khu: e.target.value, tu: '', pageIndex: 1 }))
                 }
                 className="text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
               >
@@ -210,6 +326,43 @@ export const StorageManagement: React.FC = () => {
                     Khu {a}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            {/* Lọc theo Tủ */}
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-600 whitespace-nowrap">Tủ:</label>
+              <select
+                value={filters.tu || ''}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, tu: e.target.value, pageIndex: 1 }))
+                }
+                className="text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+              >
+                <option value="">-- Tất cả Tủ --</option>
+                {availableCabinets.map((t) => (
+                  <option key={t} value={t}>
+                    Tủ {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Lọc theo Trạng thái */}
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-semibold text-slate-600 whitespace-nowrap">Trạng thái:</label>
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as '' | 'Trong' | 'DangLuuGiu' | 'DaDay');
+                  setFilters((prev) => ({ ...prev, pageIndex: 1 }));
+                }}
+                className="text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+              >
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="Trong">Trống</option>
+                <option value="DangLuuGiu">Đang lưu giữ</option>
+                <option value="DaDay">Đã đầy sức chứa</option>
               </select>
             </div>
 
@@ -267,28 +420,36 @@ export const StorageManagement: React.FC = () => {
                 <th className="py-3.5 px-4 font-semibold">Tủ lưu trữ</th>
                 <th className="py-3.5 px-4 font-semibold">Ngăn chứa</th>
                 <th className="py-3.5 px-4 font-semibold">Sức chứa</th>
-                <th className="py-3.5 px-4 font-semibold">Vị trí đầy đủ</th>
+                <th className="py-3.5 px-4 font-semibold">Trạng thái</th>
+                <th className="py-3.5 px-4 font-semibold">Thi thể đang chứa</th>
                 <th className="py-3.5 px-4 font-semibold text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     <div className="flex items-center justify-center gap-2">
                       <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin"></div>
                       <span>Đang nạp dữ liệu vị trí lưu trữ...</span>
                     </div>
                   </td>
                 </tr>
-              ) : locations.length === 0 ? (
+              ) : displayedLocations.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-slate-400">
                     Không tìm thấy vị trí lưu trữ nào phù hợp với bộ lọc.
                   </td>
                 </tr>
               ) : (
-                locations.map((item) => (
+                displayedLocations.map((item) => {
+                  const statusInfo = compartmentById.get(item.maViTri);
+                  const dangChua = statusInfo?.dangChua ?? 0;
+                  const conTrong = statusInfo?.conTrong ?? item.sucChua;
+                  const isFull = conTrong <= 0;
+                  const occupants = statusInfo?.thiTheDangLuuGiu ?? [];
+
+                  return (
                   <tr key={item.maViTri} className="hover:bg-slate-50/80 transition">
                     <td className="py-3.5 px-4 font-mono text-xs text-slate-500 font-semibold">
                       #{item.maViTri}
@@ -306,11 +467,57 @@ export const StorageManagement: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
-                        {item.sucChua} người
+                        {dangChua}/{item.sucChua}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
-                      {item.khu} - {item.tu} - {item.ngan}
+                    <td className="py-3.5 px-4">
+                      {isFull ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
+                          Đã đầy ({dangChua}/{item.sucChua})
+                        </span>
+                      ) : dangChua > 0 ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                          Đang lưu giữ (trống {conTrong})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                          Trống
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {occupants.length === 0 ? (
+                        <span className="text-xs text-slate-400 italic">Trống</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {occupants.map((o) => (
+                            <span
+                              key={o.maHoSoThiThe}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-xs font-semibold"
+                            >
+                              #{o.maHoSoThiThe}
+                              <button
+                                type="button"
+                                onClick={() => setHistoryBodyId(o.maHoSoThiThe)}
+                                title="Xem lịch sử di chuyển ngăn"
+                                className="text-blue-600 hover:underline font-medium"
+                              >
+                                Lịch sử
+                              </button>
+                              {canAssign && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenMove(o.maHoSoThiThe, item.maViTri)}
+                                  title="Điều chuyển sang ngăn khác"
+                                  className="text-amber-700 hover:underline font-medium"
+                                >
+                                  Chuyển
+                                </button>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       {canModify ? (
@@ -336,7 +543,8 @@ export const StorageManagement: React.FC = () => {
                       )}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -345,8 +553,8 @@ export const StorageManagement: React.FC = () => {
         {/* Phân trang */}
         <div className="bg-slate-50/50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div>
-            Hiển thị <span className="font-semibold text-slate-700">{locations.length}</span> / Tổng số{' '}
-            <span className="font-semibold text-slate-700">{totalCount}</span> ngăn lưu trữ
+            Hiển thị <span className="font-semibold text-slate-700">{displayedLocations.length}</span> / Tổng số{' '}
+            <span className="font-semibold text-slate-700">{effectiveTotalCount}</span> ngăn lưu trữ
           </div>
           <div className="flex items-center gap-1.5">
             <button
@@ -357,11 +565,11 @@ export const StorageManagement: React.FC = () => {
               &larr; Trước
             </button>
             <span className="px-3 py-1.5 font-medium text-slate-700">
-              Trang {filters.pageIndex || 1} / {totalPages}
+              Trang {filters.pageIndex || 1} / {effectiveTotalPages}
             </span>
             <button
               onClick={() => setFilters((p) => ({ ...p, pageIndex: (p.pageIndex || 1) + 1 }))}
-              disabled={(filters.pageIndex || 1) >= totalPages || loading}
+              disabled={(filters.pageIndex || 1) >= effectiveTotalPages || loading}
               className="px-3 py-1.5 border border-slate-300 rounded-md hover:bg-white disabled:opacity-40 transition"
             >
               Sau &rarr;
@@ -376,34 +584,34 @@ export const StorageManagement: React.FC = () => {
         mode={modalMode}
         initialData={selectedLocation}
         onClose={() => setModalOpen(false)}
-        onSuccess={() => {
-          fetchOverview();
-          fetchLocations();
-          fetchAreas();
-        }}
+        onSuccess={refreshAll}
       />
 
       {/* Modal Phân vị trí lưu trữ cho thi thể (Task 7.4) */}
       <AssignStorageModal
         isOpen={assignModalOpen}
         onClose={() => setAssignModalOpen(false)}
-        onSuccess={() => {
-          fetchLocations();
-          fetchOverview();
-          setGridRefresh((n) => n + 1);
-        }}
+        onSuccess={refreshAll}
       />
 
       {/* Modal Tiếp nhận thi thể vào nhà tang lễ (Task 7.9) */}
       <ReceiveBodyModal
         isOpen={receiveModalOpen}
         onClose={() => setReceiveModalOpen(false)}
-        onSuccess={() => {
-          fetchLocations();
-          fetchOverview();
-          setGridRefresh((n) => n + 1);
-        }}
+        onSuccess={refreshAll}
       />
+
+      {/* Modal Điều chuyển vị trí thi thể (Task 7.6 / 10.12) */}
+      <MoveStorageModal
+        isOpen={moveModalOpen}
+        onClose={() => setMoveModalOpen(false)}
+        onSuccess={refreshAll}
+        initialBodyId={moveInitialBodyId}
+        initialSourceLocationId={moveInitialSourceId}
+      />
+
+      {/* Modal Lịch sử di chuyển ngăn (Task 7.7 / 10.12) */}
+      <StorageHistoryModal bodyId={historyBodyId} onClose={() => setHistoryBodyId(null)} />
     </div>
   );
 };
