@@ -311,8 +311,8 @@ public sealed class FrmChiTietTinBao : Form
         {
             foreach (var att in _detail.TepDinhKem)
             {
-                var card = new Panel { Size = new Size(132, 118), Margin = new Padding(4), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
-                var pic = new PictureBox { Dock = DockStyle.Top, Height = 88, SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
+                var card = new Panel { Size = new Size(146, 148), Margin = new Padding(4), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
+                var pic = new PictureBox { Dock = DockStyle.Top, Height = 86, SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
                 if (File.Exists(att.DuongDan))
                 {
                     try { pic.Image = Image.FromFile(att.DuongDan); } catch { /* ignore unreadable image */ }
@@ -323,7 +323,22 @@ public sealed class FrmChiTietTinBao : Form
                         Process.Start(new ProcessStartInfo(att.DuongDan) { UseShellExecute = true });
                 };
                 var lbl = new Label { Text = att.TenFile, Dock = DockStyle.Fill, Font = MonoRegular(7.5f), TextAlign = ContentAlignment.MiddleCenter };
+                var btnAi = new Button
+                {
+                    Text = "🤖 Phân tích AI",
+                    Dock = DockStyle.Bottom,
+                    Height = 26,
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = BureauNoir,
+                    ForeColor = BureauGold,
+                    Font = MonoBold(7.5f),
+                    Cursor = Cursors.Hand
+                };
+                btnAi.FlatAppearance.BorderSize = 0;
+                btnAi.Visible = AccessControl.Can(ResourceAiResult, ActionView);
+                btnAi.Click += (_, _) => OpenAiAnalysisForImage(att.DuongDan);
                 card.Controls.Add(lbl);
+                card.Controls.Add(btnAi);
                 card.Controls.Add(pic);
                 flpImages.Controls.Add(card);
             }
@@ -352,6 +367,27 @@ public sealed class FrmChiTietTinBao : Form
         {
             MessageBox.Show(this, $"Không thể xử lý tin báo: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private void OpenAiAnalysisForImage(string filePath)
+    {
+        if (_detail == null) return;
+        if (!PermissionUi.Check(this, ResourceAiResult, ActionView)) return;
+
+        using var frmAi = new FrmKetQuaAI(File.Exists(filePath) ? filePath : null, _detail.MaTin);
+        frmAi.LocationApplied += loc =>
+        {
+            var text = string.Join(", ", new[] { loc.Name, loc.AdminArea }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (!string.IsNullOrWhiteSpace(text))
+                txtGhiChu.Text = string.IsNullOrWhiteSpace(txtGhiChu.Text) ? $"Địa điểm AI: {text}" : $"{txtGhiChu.Text.Trim()}\r\nĐịa điểm AI: {text}";
+        };
+        frmAi.ProfileApplied += payload =>
+        {
+            var summary = payload.BuildSummary();
+            if (!string.IsNullOrWhiteSpace(summary))
+                txtGhiChu.Text = string.IsNullOrWhiteSpace(txtGhiChu.Text) ? summary : $"{txtGhiChu.Text.Trim()}\r\n{summary}";
+        };
+        frmAi.ShowDialog(this);
     }
 
     private void OpenCreateBodyFromIncident()

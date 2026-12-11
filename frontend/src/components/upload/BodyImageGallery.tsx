@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { bodyService, dingDangKichThuocAnh } from '../../services/bodyService';
 import { NHAN_LOAI_ANH, type BodyImageItem } from '../../types/Body';
 
@@ -63,6 +64,12 @@ const AnhThuNho: React.FC<{ maHoSoThiThe: number; anh: BodyImageItem }> = ({ maH
                     {new Date(anh.thoiGianTaiLen).toLocaleString('vi-VN')}
                 </p>
                 {anh.moTa && <p className="m-0 text-[11px] text-slate-600">{anh.moTa}</p>}
+                <Link
+                    to={`/identification/ai-result?imageUrl=${encodeURIComponent(`/bodies/${maHoSoThiThe}/images/${anh.maHinhAnh}/content`)}&fileName=${encodeURIComponent(anh.tenGoc)}&bodyId=${maHoSoThiThe}`}
+                    className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded bg-[#0f2b4d] px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-800 transition"
+                >
+                    🤖 Phân tích AI
+                </Link>
             </figcaption>
         </figure>
     );

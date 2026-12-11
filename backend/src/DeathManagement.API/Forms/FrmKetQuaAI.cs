@@ -61,6 +61,23 @@ public class FrmKetQuaAI : Form
     /// <summary>Phát ra khi cán bộ bấm "Áp dụng vào hồ sơ" ở một địa điểm gợi ý (để form khác đăng ký nhận).</summary>
     public event Action<AiLocationItem>? LocationApplied;
 
+    /// <summary>Dữ liệu tổng hợp (đã cho phép cán bộ chỉnh sửa) khi bấm "Áp dụng vào hồ sơ".</summary>
+    public sealed record AiProfileApplyPayload(string DiaDiem, string BienSo, string OcrText, string VatThe)
+    {
+        public string BuildSummary()
+        {
+            var lines = new List<string>();
+            if (!string.IsNullOrWhiteSpace(DiaDiem)) lines.Add($"Địa điểm AI: {DiaDiem.Trim()}");
+            if (!string.IsNullOrWhiteSpace(BienSo)) lines.Add($"Biển số xe: {BienSo.Trim()}");
+            if (!string.IsNullOrWhiteSpace(OcrText)) lines.Add($"Thông tin OCR/Giấy tờ: {OcrText.Trim()}");
+            if (!string.IsNullOrWhiteSpace(VatThe)) lines.Add($"Vật thể nhận diện: {VatThe.Trim()}");
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    /// <summary>Phát ra khi cán bộ chỉnh sửa xong dữ liệu AI và bấm "Áp dụng vào hồ sơ".</summary>
+    public event Action<AiProfileApplyPayload>? ProfileApplied;
+
     // ===== Điều khiển =====
     private readonly Panel pnlBody = new() { Dock = DockStyle.Fill, AutoScroll = true, BackColor = CSurface };
     private readonly Label lblCrumb = new() { AutoSize = true, Font = B9, ForeColor = CText, Location = new Point(16, 21) };
@@ -68,6 +85,7 @@ public class FrmKetQuaAI : Form
     private readonly Label lblKetNoi = new() { Dock = DockStyle.Right, AutoSize = true, Font = B8, ForeColor = Color.Gold, Padding = new Padding(0, 15, 16, 0), Text = "● AI-SERVICE: ĐANG KIỂM TRA...", Cursor = Cursors.Hand };
     private readonly FlowLayoutPanel pnlSwitch = new() { BackColor = CChip, Height = 84, Padding = new Padding(10, 8, 10, 4), WrapContents = true };
     private readonly RadioButton[] rdoMau = new RadioButton[6];
+    private readonly Button btnApDungHoSo = NutHead("✓  Áp dụng vào hồ sơ", 175, true);
     private readonly Button btnLamMoi = NutHead("⟳  Làm mới (F5)", 130, true);
     private readonly Button btnIn = NutHead("🖨  In kết quả", 120, false);
     private readonly Button btnDong = NutHead("←  Đóng", 90, false);
@@ -152,7 +170,7 @@ public class FrmKetQuaAI : Form
             Padding = new Padding(0, 14, 16, 0),
             BackColor = Color.Transparent
         };
-        flowBtn.Controls.AddRange(new Control[] { btnDong, btnIn, btnLamMoi });
+        flowBtn.Controls.AddRange(new Control[] { btnDong, btnIn, btnLamMoi, btnApDungHoSo });
         pnlHead.Controls.Add(flowBtn);
         pnlHead.Controls.Add(lblCrumb);
         pnlHead.Paint += (s, e) => { using var p = new Pen(CLine); e.Graphics.DrawLine(p, 0, pnlHead.Height - 1, pnlHead.Width, pnlHead.Height - 1); };
@@ -161,6 +179,7 @@ public class FrmKetQuaAI : Form
         new ToolTip().SetToolTip(btnIn, "Chưa hỗ trợ in kết quả");
         btnDong.Click += (s, e) => Close();
         btnLamMoi.Click += (s, e) => Chay(LamMoiAsync);
+        btnApDungHoSo.Click += (s, e) => MoHopThoaiApDungHoSo();
         lblKetNoi.Click += (s, e) => Chay(KiemTraKetNoiAsync);
 
         // Banner khuyến cáo pháp lý
@@ -924,6 +943,82 @@ public class FrmKetQuaAI : Form
         _diaDiemChon = l;
         LocationApplied?.Invoke(l);
         pnlBody.Invalidate(true);
+    }
+
+    private void MoHopThoaiApDungHoSo()
+    {
+        if (_data == null)
+        {
+            MessageBox.Show(this, "Chưa có dữ liệu phân tích AI để áp dụng.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var topLoc = _diaDiemChon ?? _data.Locations.OrderBy(x => x.Rank).FirstOrDefault();
+        var defaultLoc = topLoc == null
+            ? string.Empty
+            : string.Join(", ", new[] { topLoc.Name, topLoc.AdminArea }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var defaultPlates = string.Join(", ", _data.Ocr.Where(x => string.Equals(x.Kind, "license_plate", StringComparison.OrdinalIgnoreCase)).Select(x => x.Text));
+        var defaultOcr = string.Join(" | ", _data.Ocr.Where(x => !string.Equals(x.Kind, "license_plate", StringComparison.OrdinalIgnoreCase)).Select(x => x.Text));
+        var defaultObj = string.Join(", ", _data.Objects.Select(x => $"{x.Label} ({x.Confidence:P0})"));
+
+        using var dlg = new Form
+        {
+            Text = "Chỉnh sửa & Áp dụng dữ liệu AI vào hồ sơ",
+            ClientSize = new Size(560, 380),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = UITheme.PaperCard
+        };
+
+        var txtDiaDiem = new TextBox { Left = 20, Top = 36, Width = 520, Text = defaultLoc };
+        var txtBienSo = new TextBox { Left = 20, Top = 90, Width = 520, Text = defaultPlates };
+        var txtOcr = new TextBox { Left = 20, Top = 144, Width = 520, Height = 72, Multiline = true, ScrollBars = ScrollBars.Vertical, Text = defaultOcr };
+        var txtVatThe = new TextBox { Left = 20, Top = 244, Width = 520, Height = 56, Multiline = true, ScrollBars = ScrollBars.Vertical, Text = defaultObj };
+
+        var btnXacNhan = new Button { Text = "✓ Xác nhận áp dụng", Left = 290, Top = 320, Width = 160, Height = 36, BackColor = UITheme.MagnusGreen, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9f) };
+        var btnHuy = new Button { Text = "Hủy", Left = 460, Top = 320, Width = 80, Height = 36 };
+        btnHuy.Click += (_, _) => dlg.Close();
+        btnXacNhan.Click += (_, _) =>
+        {
+            var payload = new AiProfileApplyPayload(txtDiaDiem.Text.Trim(), txtBienSo.Text.Trim(), txtOcr.Text.Trim(), txtVatThe.Text.Trim());
+            if (string.IsNullOrWhiteSpace(payload.BuildSummary()))
+            {
+                MessageBox.Show(dlg, "Vui lòng giữ lại ít nhất một thông tin để áp dụng.", "Thiếu thông tin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            ProfileApplied?.Invoke(payload);
+            dlg.DialogResult = DialogResult.OK;
+            dlg.Close();
+        };
+
+        dlg.Controls.AddRange(new Control[]
+        {
+            new Label { Text = "Địa điểm gợi ý / Chuẩn hóa:", Left = 20, Top = 16, AutoSize = true, Font = UITheme.FontBold(8.5f) },
+            txtDiaDiem,
+            new Label { Text = "Biển số xe (OCR):", Left = 20, Top = 70, AutoSize = true, Font = UITheme.FontBold(8.5f) },
+            txtBienSo,
+            new Label { Text = "Thông tin OCR giấy tờ (CCCD/CMND, Họ tên, Quê quán...):", Left = 20, Top = 124, AutoSize = true, Font = UITheme.FontBold(8.5f) },
+            txtOcr,
+            new Label { Text = "Vật thể / đặc điểm nhận diện (YOLO):", Left = 20, Top = 224, AutoSize = true, Font = UITheme.FontBold(8.5f) },
+            txtVatThe,
+            btnXacNhan,
+            btnHuy
+        });
+
+        if (dlg.ShowDialog(this) == DialogResult.OK)
+        {
+            if (ProfileApplied == null)
+            {
+                Clipboard.SetText(new AiProfileApplyPayload(txtDiaDiem.Text, txtBienSo.Text, txtOcr.Text, txtVatThe.Text).BuildSummary());
+                MessageBox.Show(this, "Đã sao chép dữ liệu AI đã chỉnh sửa vào clipboard.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show(this, "Đã áp dụng kết quả AI vào hồ sơ!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
     }
 
     // ---------- Biên bản thẩm định của cán bộ ----------

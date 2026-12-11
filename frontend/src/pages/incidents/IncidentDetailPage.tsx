@@ -256,11 +256,19 @@ export const IncidentDetailPage: React.FC = () => {
                         📄 {att.loaiTep}
                       </div>
                     )}
-                    <div className="p-2 text-xs space-y-1">
+                    <div className="p-2 text-xs space-y-1.5">
                       <div className="font-semibold text-slate-800 truncate" title={att.tenFile}>
                         {att.tenFile}
                       </div>
                       {att.moTa && <div className="text-slate-500 truncate">{att.moTa}</div>}
+                      {att.laHinhAnh && (
+                        <Link
+                          to={`/identification/ai-result?imageUrl=${encodeURIComponent(att.duongDan)}&fileName=${encodeURIComponent(att.tenFile)}&incidentId=${detail.maTinBao}`}
+                          className="inline-flex w-full items-center justify-center gap-1 rounded bg-[#0f2b4d] px-2 py-1 text-[11px] font-semibold text-white hover:bg-slate-800 transition"
+                        >
+                          🤖 Phân tích AI
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ))}

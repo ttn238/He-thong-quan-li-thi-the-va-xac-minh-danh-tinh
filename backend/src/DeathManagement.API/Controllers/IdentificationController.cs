@@ -1,6 +1,8 @@
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Identification;
 using DeathManagement.API.Security;
+using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -14,8 +16,9 @@ namespace DeathManagement.API.Controllers;
 [Authorize]
 [Route("api/v1/identification")]
 [Route("api/identification")]
-public sealed class IdentificationController(ApplicationDbContext db) : ControllerBase
+public sealed class IdentificationController(ApplicationDbContext db, IIdentificationService? identificationService = null) : ControllerBase
 {
+    private readonly IIdentificationService _service = identificationService ?? new IdentificationService(db);
     /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh.</summary>
     [HttpPost("match")]
     public async Task<ActionResult<IdentificationMatchResultDto>> RunMatch(
@@ -42,6 +45,7 @@ public sealed class IdentificationController(ApplicationDbContext db) : Controll
         var userId = AccessControl.UserId
             ?? throw AccessControl.NotLoggedIn(ResourceMatching, ActionCreate);
 
+        var parameters = await _service.GetMatchingParametersAsync();
         var rows = await db.Database.SqlQuery<MatchProcedureRow>($"""
             EXEC dbo.sp_ChayDoiSanh {request.MaHoSoThiThe}, {userId}, {request.DiemToiThieu}
             """).ToListAsync();
@@ -52,6 +56,7 @@ public sealed class IdentificationController(ApplicationDbContext db) : Controll
             TongUngVien = rows.Count,
             DiemToiThieu = request.DiemToiThieu,
             ThoiGianChay = DateTime.Now,
+            ThamSoApDung = parameters,
             UngVien = rows
                 .OrderByDescending(x => x.DiemDoiSanh ?? -1)
                 .Select(x => new IdentificationCandidateDto
@@ -63,9 +68,30 @@ public sealed class IdentificationController(ApplicationDbContext db) : Controll
                     DiemDoiSanh = x.DiemDoiSanh,
                     MucDoPhuHop = x.MucDoPhuHop,
                     TrangThai = x.TrangThai,
-                    TieuChi = x.TieuChi
+                    TieuChi = x.TieuChi,
+                    PhanRaDiem = _service.BuildBreakdownFromTieuChi(x.TieuChi, x.DiemDoiSanh, x.MucDoPhuHop, parameters)
                 }).ToList()
         });
+    }
+
+    /// <summary>Tính và phân rã điểm tương đồng theo trọng số động trong ThamSoHeThong (Task 9.2).</summary>
+    [HttpPost("similarity-score")]
+    public async Task<ActionResult<SimilarityBreakdownDto>> CalculateSimilarityScore(
+        [FromBody] SimilarityScoreRequest request)
+    {
+        AccessControl.Require(ResourceMatching, ActionView);
+        try
+        {
+            var result = await _service.CalculateSimilarityScoreAsync(
+                request.DiemCoBan,
+                request.DiemDiaDiem,
+                request.DiemThoiGian);
+            return Ok(result);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Tạo phiên thẩm tra từ một ứng viên đối sánh.</summary>
