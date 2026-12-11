@@ -23,13 +23,13 @@ public sealed class FrmBieuDoDashboard : Form
     };
     private readonly Button btnTaiLai = new()
     {
-        Text = "🔄 Tải lại",
+        Text = "Tải lại",
         AutoSize = true,
         FlatStyle = FlatStyle.Flat,
         BackColor = UITheme.Navy,
         ForeColor = Color.White,
         Font = UITheme.FontBold(8.5f),
-        Padding = new Padding(10, 2, 10, 2),
+        Padding = new Padding(12, 2, 12, 2),
         Cursor = Cursors.Hand
     };
     private readonly Label lblKpi = new()
@@ -93,7 +93,7 @@ public sealed class FrmBieuDoDashboard : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 52f));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 48f));
 
-        var cardMonthly = WrapCard("Biểu đồ 1: Tin báo, Thi thể tiếp nhận & Xác minh thành công theo từng tháng", _monthlyChart);
+        var cardMonthly = WrapCard("Biểu đồ 1: Tin báo, Thi thể tiếp nhận && Xác minh thành công theo từng tháng", _monthlyChart);
         var cardPie = WrapCard("Biểu đồ 2: Tỷ lệ phân bổ trạng thái hồ sơ thi thể", _pieChart);
         var cardZone = WrapCard("Biểu đồ 3: Tỷ lệ lấp đầy công suất kho lưu trữ theo từng Khu vực", _zoneChart);
 
@@ -227,7 +227,6 @@ public sealed class FrmBieuDoDashboard : Form
             int chartH = bottom - top;
             int maxVal = Math.Max(1, _data.Max(x => Math.Max(x.SoTinBao, Math.Max(x.SoThiTheTiepNhan, x.SoXacMinhThanhCong))));
             int gridSteps = Math.Min(5, maxVal);
-            if (gridSteps < 2) gridSteps = 2;
 
             using var gridPen = new Pen(ColorTranslator.FromHtml("#e2e8f0"));
             using var axisFont = UITheme.FontRegular(8f);

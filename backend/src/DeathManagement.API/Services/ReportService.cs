@@ -140,12 +140,13 @@ public class ReportService : IReportService
                 }
             }
 
-            // 2. Phân bổ trạng thái hồ sơ thi thể
+            // 2. Phân bổ trạng thái hồ sơ thi thể theo năm thống kê
             await using (var cmd = CreateCmd(conn, tx, """
                 SELECT TrangThai, COUNT(*) AS SoLuong
                 FROM dbo.HoSoThiThe
+                WHERE YEAR(ThoiGianPhatHien) = @Year
                 GROUP BY TrangThai;
-                """))
+                """, year))
             await using (var r = await cmd.ExecuteReaderAsync())
             {
                 while (await r.ReadAsync())
@@ -155,17 +156,39 @@ public class ReportService : IReportService
                 }
             }
 
-            // 3. Tỷ lệ lấp đầy công suất kho lưu trữ theo từng Khu vực (v_TinhTrangViTri)
+            // 3. Tỷ lệ lấp đầy công suất kho lưu trữ theo từng Khu vực trong năm thống kê
             await using (var cmd = CreateCmd(conn, tx, """
+                WITH LatestInYear AS (
+                    SELECT
+                        ls.MaHoSoThiThe,
+                        ls.MaViTri,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY ls.MaHoSoThiThe
+                            ORDER BY ls.ThoiGian DESC, ls.MaLichSu DESC
+                        ) AS rn
+                    FROM dbo.LichSuLuuTru ls
+                    INNER JOIN dbo.HoSoThiThe tt ON tt.MaHoSoThiThe = ls.MaHoSoThiThe
+                    WHERE YEAR(ls.ThoiGian) = @Year
+                      AND tt.TrangThai NOT IN (N'DaBanGiao', N'DongHoSo')
+                )
                 SELECT
-                    Khu,
-                    SUM(SucChua) AS TongSucChua,
-                    SUM(DangChua) AS DangChua,
-                    SUM(ConTrong) AS ConTrong
-                FROM dbo.v_TinhTrangViTri
-                GROUP BY Khu
-                ORDER BY Khu;
-                """))
+                    v.Khu,
+                    SUM(v.SucChua) AS TongSucChua,
+                    ISNULL(SUM(occ.SoLuong), 0) AS DangChua,
+                    CASE
+                        WHEN SUM(v.SucChua) - ISNULL(SUM(occ.SoLuong), 0) < 0 THEN 0
+                        ELSE SUM(v.SucChua) - ISNULL(SUM(occ.SoLuong), 0)
+                    END AS ConTrong
+                FROM dbo.ViTriLuuTru v
+                LEFT JOIN (
+                    SELECT MaViTri, COUNT(*) AS SoLuong
+                    FROM LatestInYear
+                    WHERE rn = 1
+                    GROUP BY MaViTri
+                ) occ ON occ.MaViTri = v.MaViTri
+                GROUP BY v.Khu
+                ORDER BY v.Khu;
+                """, year))
             await using (var r = await cmd.ExecuteReaderAsync())
             {
                 while (await r.ReadAsync())

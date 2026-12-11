@@ -61,7 +61,7 @@ const DashboardChartsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-slate-900">
-            📊 Biểu đồ Thống kê &amp; Chỉ đạo Điều hành
+            Biểu đồ Thống kê &amp; Chỉ đạo Điều hành
           </h3>
           <p className="text-xs text-slate-500">
             Số liệu truy vấn trực tiếp từ CSDL — rê chuột vào từng cột, lát tròn hoặc thanh ngang để xem chi tiết
@@ -85,16 +85,16 @@ const DashboardChartsPanel: React.FC = () => {
             type="button"
             onClick={() => loadData(year)}
             disabled={loading}
-            className="rounded-lg bg-[#0f2b4d] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173d6d] disabled:opacity-50"
+            className="rounded-lg bg-[#0f2b4d] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173d6d] disabled:opacity-50 whitespace-nowrap"
           >
-            🔄 Làm mới
+            Làm mới
           </button>
         </div>
       </div>
 
       {error && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          ⚠️ {error}
+          {error}
         </div>
       )}
 
@@ -109,22 +109,22 @@ const DashboardChartsPanel: React.FC = () => {
           {/* KPI Strip */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="text-xs text-slate-500">Tin báo năm {data.nam}</p>
-              <p className="mt-1 text-2xl font-bold text-blue-600">{data.tongTinBaoNam}</p>
+              <p className="text-xs font-medium text-slate-500">Tin báo năm {data.nam}</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-blue-600">{data.tongTinBaoNam}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="text-xs text-slate-500">Thi thể tiếp nhận ({data.nam})</p>
-              <p className="mt-1 text-2xl font-bold text-amber-600">{data.tongThiTheNam}</p>
+              <p className="text-xs font-medium text-slate-500">Thi thể tiếp nhận ({data.nam})</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-amber-600">{data.tongThiTheNam}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="text-xs text-slate-500">Xác minh thành công ({data.nam})</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-600">
+              <p className="text-xs font-medium text-slate-500">Xác minh thành công ({data.nam})</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-emerald-600">
                 {data.tongXacMinhThanhCongNam}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-              <p className="text-xs text-slate-500">Tổng hồ sơ thi thể</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900">{data.tongHoSoThiThe}</p>
+              <p className="text-xs font-medium text-slate-500">Tổng hồ sơ thi thể</p>
+              <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">{data.tongHoSoThiThe}</p>
             </div>
           </div>
 

@@ -246,8 +246,10 @@ const ReportIncident: React.FC = () => {
     return (
       <div className="mx-auto max-w-2xl p-6">
         <div className="rounded-2xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl">
-            ✅
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
           </div>
           <h1 className="text-2xl font-bold text-slate-900">Gửi tin báo thành công!</h1>
           <p className="mt-2 text-sm text-slate-600">{result.thongBao}</p>
@@ -297,7 +299,7 @@ const ReportIncident: React.FC = () => {
   return (
     <div className="mx-auto max-w-4xl p-6">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">📢 Gửi Tin Báo Sự Việc / Hiện Trường</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Gửi Tin Báo Sự Việc / Hiện Trường</h1>
         <p className="mt-1 text-sm text-slate-500">
           Khai báo thông tin sự việc phát hiện tại hiện trường kèm hình ảnh đính kèm.
           Các trường có dấu <span className="font-semibold text-red-600">*</span> là bắt buộc.
@@ -309,7 +311,7 @@ const ReportIncident: React.FC = () => {
           role="alert"
           className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          ⚠️ {submitError}
+          {submitError}
         </div>
       )}
 
@@ -547,7 +549,7 @@ const ReportIncident: React.FC = () => {
             </label>
           </div>
 
-          {errors.files && <p className="text-xs text-red-600">⚠️ {errors.files}</p>}
+          {errors.files && <p className="text-xs text-red-600">{errors.files}</p>}
 
           {attachments.length === 0 ? (
             <div className="rounded-xl border-2 border-dashed border-slate-200 py-8 text-center text-xs text-slate-500">
