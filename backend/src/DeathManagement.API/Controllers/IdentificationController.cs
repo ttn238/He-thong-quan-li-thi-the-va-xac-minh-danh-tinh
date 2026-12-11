@@ -94,6 +94,25 @@ public sealed class IdentificationController(ApplicationDbContext db, IIdentific
         }
     }
 
+    /// <summary>
+    /// Kết hợp điểm dữ liệu SQL + điểm hình ảnh AI theo tỷ trọng chuẩn 30/25/20/15/10 và cập nhật bảng DoiSanh (Task 9.7).
+    /// </summary>
+    [HttpPost("combined-score")]
+    public async Task<ActionResult<CombinedMatchScoreDto>> CalculateCombinedScore(
+        [FromBody] CombinedMatchScoreRequest request)
+    {
+        AccessControl.Require(ResourceMatching, ActionCreate);
+        try
+        {
+            var result = await _service.CalculateCombinedMatchScoreAsync(request);
+            return Ok(result);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     /// <summary>Tạo phiên thẩm tra từ một ứng viên đối sánh.</summary>
     [HttpPost("matches/{maDoiSanh:long}/verification")]
     public async Task<ActionResult<CreateVerificationResultDto>> CreateVerification(

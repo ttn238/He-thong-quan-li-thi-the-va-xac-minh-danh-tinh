@@ -961,7 +961,29 @@ public class FrmDashboard : Form
             using var f = new FrmLichSuXacMinh();
             f.ShowDialog(this);
         };
-        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnDoiSanh, btnLichSuXacMinh });
+        var btnPhienXacMinh = new Button
+        {
+            Text = "⚖️  MỞ PHIÊN THẨM TRA & PHÊ DUYỆT",
+            UseMnemonic = false,
+            AutoSize = true,
+            MinimumSize = new Size(280, 42),
+            Padding = new Padding(14, 0, 14, 0),
+            Location = new Point(20, 228),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = canViewVerification ? UITheme.Navy : UITheme.Soft,
+            ForeColor = canViewVerification ? UITheme.DeusGold : UITheme.Muted,
+            Font = UITheme.FontBold(9.5f),
+            Cursor = canViewVerification ? Cursors.Hand : Cursors.Default,
+            Enabled = canViewVerification
+        };
+        btnPhienXacMinh.FlatAppearance.BorderSize = 0;
+        btnPhienXacMinh.Click += (_, _) =>
+        {
+            if (!canViewVerification) return;
+            using var f = new FrmXacMinhDanhTinh();
+            f.ShowDialog(this);
+        };
+        cardMatch.Controls.AddRange(new Control[] { lblMatchDesc, btnDoiSanh, btnLichSuXacMinh, btnPhienXacMinh });
 
         pnlSplit.Controls.Add(cardAi, 0, 0);
         pnlSplit.Controls.Add(cardMatch, 1, 0);

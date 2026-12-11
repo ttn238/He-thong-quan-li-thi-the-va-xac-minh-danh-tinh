@@ -35,4 +35,11 @@ public interface IIdentificationService
         decimal? diemCoBan,
         decimal? diemDiaDiem,
         decimal? diemThoiGian);
+
+    /// <summary>
+    /// Kết hợp điểm đối sánh dữ liệu từ SQL với điểm tương đồng hình ảnh từ AI Service (Task 9.7)
+    /// theo tỷ trọng chuẩn: Thông tin cá nhân 30%, Hình ảnh 25%, Đặc điểm nhận dạng 20%, Địa điểm 15%, Thời gian 10%,
+    /// và cập nhật vào bảng DoiSanh (DiemDoiSanh, TieuChi, MucDoPhuHop).
+    /// </summary>
+    Task<CombinedMatchScoreDto> CalculateCombinedMatchScoreAsync(CombinedMatchScoreRequest request);
 }

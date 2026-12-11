@@ -55,6 +55,59 @@ public sealed class SimilarityScoreRequest
     public decimal? DiemThoiGian { get; set; }
 }
 
+/// <summary>
+/// Yêu cầu tính điểm kết hợp dữ liệu SQL + hình ảnh AI theo tỷ trọng chuẩn dự án (Task 9.7):
+/// Thông tin cá nhân 30%, Hình ảnh 25%, Đặc điểm nhận dạng 20%, Địa điểm 15%, Thời gian 10%.
+/// </summary>
+public sealed class CombinedMatchScoreRequest
+{
+    public long? MaDoiSanh { get; set; }
+    public long? MaHoSoThiThe { get; set; }
+    public long? MaHoSoMatTich { get; set; }
+
+    public decimal? DiemThongTinCaNhan { get; set; }
+    public decimal? DiemHinhAnh { get; set; }
+    public decimal? DiemDacDiemNhanDang { get; set; }
+    public decimal? DiemDiaDiem { get; set; }
+    public decimal? DiemThoiGian { get; set; }
+    public bool CapNhatDb { get; set; } = true;
+}
+
+public sealed class CombinedMatchScoreDto
+{
+    public long? MaDoiSanh { get; set; }
+    public long? MaHoSoThiThe { get; set; }
+    public long? MaHoSoMatTich { get; set; }
+
+    public decimal? DiemThongTinCaNhan { get; set; }
+    public decimal? DiemHinhAnh { get; set; }
+    public decimal? DiemDacDiemNhanDang { get; set; }
+    public decimal? DiemDiaDiem { get; set; }
+    public decimal? DiemThoiGian { get; set; }
+
+    // Tỷ trọng chuẩn dự án: 30% / 25% / 20% / 15% / 10%
+    public decimal TyTrongThongTinCaNhan { get; set; } = 30m;
+    public decimal TyTrongHinhAnh { get; set; } = 25m;
+    public decimal TyTrongDacDiemNhanDang { get; set; } = 20m;
+    public decimal TyTrongDiaDiem { get; set; } = 15m;
+    public decimal TyTrongThoiGian { get; set; } = 10m;
+
+    public decimal TongMauSoHieuLuc { get; set; }
+    public decimal? DiemDoiSanh { get; set; }
+    public string? MucDoPhuHop { get; set; }
+    public string TieuChi { get; set; } = string.Empty;
+    public bool DaCapNhatDoiSanh { get; set; }
+
+    public string NhanMucDoPhuHop => MucDoPhuHop switch
+    {
+        "UuTien" => "Ưu tiên xác minh",
+        "CanXacMinh" => "Cần xác minh",
+        "CoKhaNang" => "Có khả năng",
+        "Thap" => "Độ phù hợp thấp",
+        _ => "Chưa có điểm"
+    };
+}
+
 public sealed class IdentificationMatchResultDto
 {
     public long MaHoSoThiThe { get; set; }
