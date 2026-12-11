@@ -104,11 +104,21 @@ public sealed class FrmXacMinhDanhTinh : Form
         var split = new SplitContainer
         {
             Dock = DockStyle.Fill,
-            SplitterDistance = 430,
-            Panel1MinSize = 320,
-            Panel2MinSize = 480,
             BackColor = UITheme.Bg,
             Padding = new Padding(12)
+        };
+        Shown += (_, _) =>
+        {
+            if (split.Width >= 840)
+            {
+                split.Panel1MinSize = 320;
+                split.Panel2MinSize = 480;
+                split.SplitterDistance = Math.Clamp(430, split.Panel1MinSize, split.Width - split.Panel2MinSize);
+            }
+            else if (split.Width > 200)
+            {
+                split.SplitterDistance = Math.Clamp(split.Width * 40 / 100, split.Panel1MinSize, split.Width - split.Panel2MinSize);
+            }
         };
 
         // Left: Danh sách phiên xác minh

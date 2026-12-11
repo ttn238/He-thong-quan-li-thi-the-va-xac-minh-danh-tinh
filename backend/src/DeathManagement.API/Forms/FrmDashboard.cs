@@ -111,6 +111,9 @@ public class FrmDashboard : Form
             !isCitizen && AccessControl.Can(ResourceObject, ActionView),
             () => ShowChuaCapNhat("Quản lý đồ vật", "Phân hệ quản lý đồ vật, tư trang kèm theo thi thể."));
         AddNavButton(pnlNavList, "🧊  Vị trí lưu trữ", AccessControl.Can(ResourceStorage, ActionView), ShowViTriLuuTru);
+        AddNavButton(pnlNavList, "🤝  Bàn giao thi thể",
+            !isCitizen && (AccessControl.Can(ResourceHandover, ActionView) || AccessControl.Can(ResourceHandover, ActionCreate)),
+            ShowBanGiaoThiThe);
         AddNavButton(pnlNavList, "🖼️  Kho hình ảnh",
             !isCitizen && AccessControl.Can(ResourceFile, ActionView), ShowKhoHinhAnh);
         AddNavButton(pnlNavList, "📊  Báo cáo - Thống kê",
@@ -827,6 +830,12 @@ public class FrmDashboard : Form
     {
         if (!PermissionUi.Check(this, ResourceStorage, ActionView)) return;
         EmbedForm("Quản lý kho lưu trữ & điều phối ngăn lạnh", new FrmQuanLyKhoLuuTru());
+    }
+
+    private void ShowBanGiaoThiThe()
+    {
+        if (!PermissionUi.Check(this, ResourceHandover, ActionView)) return;
+        EmbedForm("Quản lý bàn giao thi thể & đóng hồ sơ", new FrmBanGiaoThiThe());
     }
 
     private void ShowKhoHinhAnh()

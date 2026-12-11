@@ -9,7 +9,7 @@
     --color-brand-hover: #174c8c;
     --color-sidebar-hover: #173b66;
     --color-sidebar-active: #1565c0;
-    --color-muted: #7a8699;
+    --color-muted: #5b667a;
     --color-line: #d9e0ea;
     --color-bg: #eef2f7;
     --color-soft: #f6f8fb;
@@ -25,7 +25,7 @@
     --blue-hover: #174c8c;
     --sidebar-hover: #173b66;
     --sidebar-active: #1565c0;
-    --muted: #7a8699;
+    --muted: #5b667a;
     --line: #d9e0ea;
     --bg: #eef2f7;
     --soft: #f6f8fb;
@@ -39,8 +39,10 @@
     box-sizing: border-box
 }
 
+html,
 body {
     margin: 0;
+    overflow-x: clip;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     background: var(--bg);
     color: var(--dark-text);

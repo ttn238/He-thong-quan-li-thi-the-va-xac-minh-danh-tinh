@@ -16,6 +16,7 @@ import ReportIncident from '../pages/incidents/ReportIncident';
 import TrackIncidentPage from '../pages/incidents/TrackIncidentPage';
 import VerificationHistoryPage from '../pages/verification/VerificationHistoryPage';
 import VerificationSessionPage from '../pages/verification/VerificationSessionPage';
+import HandoverPage from '../pages/handover/HandoverPage';
 import UserManagement from '../pages/users/UserManagement';
 import { authService } from '../services/authService';
 
@@ -65,6 +66,7 @@ export default function AppRoutes() {
                 <Route path="/verifications" element={<VerificationSessionPage />} />
                 <Route path="/verifications/:maXacMinh" element={<VerificationSessionPage />} />
                 <Route path="/verifications/history" element={<VerificationHistoryPage />} />
+                <Route path="/handover" element={<HandoverPage />} />
             </Route>
 
             {/* Khu vực Quản trị hệ thống (ADMIN) */}

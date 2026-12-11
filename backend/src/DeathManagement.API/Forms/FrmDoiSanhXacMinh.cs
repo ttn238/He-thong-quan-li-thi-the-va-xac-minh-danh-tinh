@@ -67,7 +67,7 @@ public sealed class FrmDoiSanhXacMinh : Form
         header.Controls.Add(new Label { Text = "ĐỐI SÁNH HỒ SƠ THI THỂ", Font = UITheme.FontHeading(13), ForeColor = Color.White, AutoSize = true, Location = new Point(18, 10) });
         header.Controls.Add(new Label { Text = "Điểm số là gợi ý; cán bộ đối chiếu hồ sơ và quyết định việc thẩm tra.", Font = UITheme.FontRegular(9), ForeColor = UITheme.Gold, AutoSize = true, Location = new Point(20, 42) });
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(14, 12, 14, 8), BackColor = Color.White, WrapContents = false };
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(14, 10, 14, 8), BackColor = Color.White, WrapContents = true };
         toolbar.Controls.Add(new Label { Text = "Hồ sơ thi thể", AutoSize = true, Margin = new Padding(2, 8, 6, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(cboThiThe);
         toolbar.Controls.Add(new Label { Text = "Điểm tối thiểu", AutoSize = true, Margin = new Padding(12, 8, 5, 0), Font = UITheme.FontBold(9) });
@@ -78,7 +78,12 @@ public sealed class FrmDoiSanhXacMinh : Form
         toolbar.Controls.Add(btnThamTra);
         toolbar.Controls.Add(lblStatus);
 
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 370, BackColor = UITheme.Bg, Padding = new Padding(10) };
+        var split = new SplitContainer { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(10) };
+        Shown += (_, _) =>
+        {
+            if (split.Width > 100)
+                split.SplitterDistance = Math.Clamp(370, split.Panel1MinSize, split.Width - split.Panel2MinSize);
+        };
         var candidateCard = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(10) };
         var title = new Label { Text = "ỨNG VIÊN TIỀM NĂNG", Dock = DockStyle.Top, Height = 32, Font = UITheme.FontBold(10), ForeColor = UITheme.Navy };
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Rank", HeaderText = "#", FillWeight = 30 });
