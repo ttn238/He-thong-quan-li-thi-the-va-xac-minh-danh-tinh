@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     detector_min_confidence: float = Field(0.35, ge=0, le=1)
     detector_max_objects: int = Field(50, ge=1)
 
+    # --- CLIP / Image & Face Embedding (Task 9.5) ---
+    embedding_backend: Literal["auto", "clip", "hybrid"] = "auto"
+    clip_model_name: str = "ViT-B-32"
+    clip_pretrained: str = "laion2b_s34b_b79k"
+    embedding_dim: int = Field(512, ge=64, le=2048)
+    face_match_threshold: float = Field(75.0, ge=0, le=100)
+
     # --- Tra cuu dia diem (Nominatim/OpenStreetMap, mien phi) ---
     # Chinh sach Nominatim cong cong: <= 1 yeu cau/giay, User-Agent dinh danh (nen kem lien he), phai cache,
     # khong gui du lieu ca nhan/mat. Dat geocoder_enabled=false de tat; doi geocoder_base_url de dung may chu rieng.

@@ -193,6 +193,67 @@ public static class AiResultClient
         };
     }
 
+    /// <summary>Trích xuất vector đặc trưng (CLIP / Image Embedding) từ ảnh (Task 9.5).</summary>
+    public static async Task<FaceEmbeddingDto> ExtractEmbeddingAsync(
+        byte[] imageBytes, string fileName = "image.jpg", bool preferFace = true, CancellationToken ct = default)
+    {
+        const string path = "/api/v1/face/embedding";
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent(imageBytes);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue(MimeOf(fileName));
+        form.Add(fileContent, "file", Path.GetFileName(fileName));
+        form.Add(new StringContent(preferFace ? "true" : "false"), "prefer_face");
+
+        var node = await SendAsync(() => Http.Value.PostAsync(BaseUrl + path, form, ct), path, ct);
+        var data = node["data"] ?? node;
+        return new FaceEmbeddingDto
+        {
+            Dimension = data["dimension"]?.GetValue<int>() ?? 512,
+            EmbeddingBase64 = Str(data, "embedding_base64") ?? "",
+            FaceDetected = data["face_detected"]?.GetValue<bool>() ?? false,
+            ModelName = Str(data, "model_name") ?? ""
+        };
+    }
+
+    /// <summary>So sánh 2 ảnh khuôn mặt / đặc điểm bằng AI Embedding (Task 9.5 & 9.6).</summary>
+    public static async Task<FaceCompareResultDto> CompareFacesAsync(
+        byte[] bytesA, string fileNameA,
+        byte[] bytesB, string fileNameB,
+        double threshold = 75.0,
+        bool preferFace = true,
+        CancellationToken ct = default)
+    {
+        const string path = "/api/v1/face/compare";
+        using var form = new MultipartFormDataContent();
+
+        var partA = new ByteArrayContent(bytesA);
+        partA.Headers.ContentType = new MediaTypeHeaderValue(MimeOf(fileNameA));
+        form.Add(partA, "file_a", Path.GetFileName(fileNameA));
+
+        var partB = new ByteArrayContent(bytesB);
+        partB.Headers.ContentType = new MediaTypeHeaderValue(MimeOf(fileNameB));
+        form.Add(partB, "file_b", Path.GetFileName(fileNameB));
+
+        form.Add(new StringContent(threshold.ToString(System.Globalization.CultureInfo.InvariantCulture)), "threshold");
+        form.Add(new StringContent(preferFace ? "true" : "false"), "prefer_face");
+
+        var node = await SendAsync(() => Http.Value.PostAsync(BaseUrl + path, form, ct), path, ct);
+        var data = node["data"] ?? node;
+        return new FaceCompareResultDto
+        {
+            SimilarityScore = data["similarity_score"]?.GetValue<double>() ?? 0,
+            CosineSimilarity = data["cosine_similarity"]?.GetValue<double>() ?? 0,
+            EuclideanDistance = data["euclidean_distance"]?.GetValue<double>() ?? 0,
+            IsMatch = data["is_match"]?.GetValue<bool>() ?? false,
+            Confidence = data["confidence"]?.GetValue<double>() ?? 0,
+            MatchLevel = Str(data, "match_level") ?? "Thap",
+            FaceDetectedA = data["face_detected_a"]?.GetValue<bool>() ?? false,
+            FaceDetectedB = data["face_detected_b"]?.GetValue<bool>() ?? false,
+            EmbeddingDim = data["embedding_dim"]?.GetValue<int>() ?? 512,
+            ModelName = Str(data, "model_name") ?? ""
+        };
+    }
+
     // ===== Nội bộ =====
     private static async Task<JsonNode> SendAsync(Func<Task<HttpResponseMessage>> send, string path, CancellationToken ct)
     {

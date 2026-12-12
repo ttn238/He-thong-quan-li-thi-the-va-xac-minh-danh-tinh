@@ -11,6 +11,7 @@ from fastapi import File, Form, Request, UploadFile
 from app.core.config import Settings, get_settings
 from app.core.errors import ImageTooLargeError, ProcessingTimeoutError
 from app.schemas.prediction_schema import ApiResponse
+from app.services.feature_extraction import ImageEmbeddingExtractor
 from app.services.geocoding_provider import GeocodingProvider, NominatimProvider
 from app.services.object_detection import ObjectDetector, YoloDetector
 from app.services.ocr_service import OcrEngine, RapidOcrEngine
@@ -66,6 +67,17 @@ def get_geocoder() -> GeocodingProvider:
 def get_detector() -> ObjectDetector:
     s = get_settings()
     return YoloDetector(s.detector_weights, s.detector_min_confidence, s.detector_max_objects)
+
+
+@lru_cache
+def get_embedding_extractor() -> ImageEmbeddingExtractor:
+    s = get_settings()
+    return ImageEmbeddingExtractor(
+        backend=s.embedding_backend,
+        clip_model_name=s.clip_model_name,
+        clip_pretrained=s.clip_pretrained,
+        embedding_dim=s.embedding_dim,
+    )
 
 
 async def read_image_bytes(
