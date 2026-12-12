@@ -51,6 +51,8 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IIdentificationService, IdentificationService>();
         builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
         builder.Services.AddScoped<IVerificationService, VerificationService>();
+        builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        builder.Services.AddScoped<IAuditLogService, AuditLogService>();
         builder.Services.AddScoped<IReportService, ReportService>();
         builder.Services.AddControllers().AddJsonOptions(options =>
             options.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);

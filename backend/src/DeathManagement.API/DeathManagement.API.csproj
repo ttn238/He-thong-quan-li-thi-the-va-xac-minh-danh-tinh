@@ -16,6 +16,7 @@
 	<ItemGroup>
 		<!-- Chỉ biên dịch các Controller đã triển khai cho Web API host -->
 		<Compile Remove="Controllers\**" />
+		<Compile Include="Controllers\AuditLogController.cs" />
 		<Compile Include="Controllers\AuthController.cs" />
 		<Compile Include="Controllers\BodyController.cs" />
 		<Compile Include="Controllers\HandoverController.cs" />
