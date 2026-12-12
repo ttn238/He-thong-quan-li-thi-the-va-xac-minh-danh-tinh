@@ -230,11 +230,11 @@ export const IncidentListPage: React.FC = () => {
                 <th className="px-4 py-3">Mã tin</th>
                 <th className="px-4 py-3">Loại tin</th>
                 <th className="px-4 py-3">Tiêu đề &amp; Địa điểm</th>
-                <th className="px-4 py-3">Nguồn tin</th>
-                <th className="px-4 py-3">Người báo</th>
-                <th className="px-4 py-3">Thời gian xảy ra</th>
-                <th className="px-4 py-3">Ưu tiên</th>
-                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3 whitespace-nowrap">Nguồn tin</th>
+                <th className="px-4 py-3 whitespace-nowrap">Người báo</th>
+                <th className="px-4 py-3 whitespace-nowrap">Thời gian xảy ra</th>
+                <th className="px-4 py-3 whitespace-nowrap">Ưu tiên</th>
+                <th className="px-4 py-3 whitespace-nowrap">Trạng thái</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -288,18 +288,18 @@ export const IncidentListPage: React.FC = () => {
                           timeStyle: 'short',
                         })}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                             prioMeta?.badgeClass ?? 'bg-slate-100 text-slate-700'
                           }`}
                         >
                           {item.nhanMucDoUuTien}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                          className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                             statusMeta?.badgeClass ?? 'bg-slate-100 text-slate-700 border-slate-200'
                           }`}
                         >

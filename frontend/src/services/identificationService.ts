@@ -1,5 +1,5 @@
 import { ApiClient } from './api';
-import type { CreateVerificationResult, MatchRunRequest, MatchRunResult } from '../types/Identification';
+import type { CompareProfileImagesResult, CreateVerificationResult, MatchRunRequest, MatchRunResult } from '../types/Identification';
 
 export const identificationService = {
   async runMatch(request: MatchRunRequest): Promise<MatchRunResult> {
@@ -11,6 +11,13 @@ export const identificationService = {
       `/identification/matches/${maDoiSanh}/verification`,
       { phuongPhap: 'Đối chiếu hồ sơ và hình ảnh' },
     );
+  },
+
+  async compareImages(maHoSoThiThe: number, maHoSoMatTich: number): Promise<CompareProfileImagesResult> {
+    return ApiClient.post<CompareProfileImagesResult>('/identification/compare-images', {
+      maHoSoThiThe,
+      maHoSoMatTich,
+    });
   },
 };
 

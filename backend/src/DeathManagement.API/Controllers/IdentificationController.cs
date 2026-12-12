@@ -1,5 +1,6 @@
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Identification;
+using DeathManagement.API.Repositories.Interfaces;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
@@ -16,62 +17,100 @@ namespace DeathManagement.API.Controllers;
 [Authorize]
 [Route("api/v1/identification")]
 [Route("api/identification")]
-public sealed class IdentificationController(ApplicationDbContext db, IIdentificationService? identificationService = null) : ControllerBase
+public sealed class IdentificationController : ControllerBase
 {
-    private readonly IIdentificationService _service = identificationService ?? new IdentificationService(db);
-    /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh.</summary>
+    private readonly IIdentificationService _service;
+    private readonly ApplicationDbContext? _db;
+
+    public IdentificationController(
+        IIdentificationService? service = null,
+        ApplicationDbContext? db = null)
+    {
+        _service = service ?? new IdentificationService(repository: null, db: db);
+        _db = db;
+    }
+
+    /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh (Task 9.1).</summary>
     [HttpPost("match")]
     public async Task<ActionResult<IdentificationMatchResultDto>> RunMatch(
         [FromBody] IdentificationMatchRequest request)
     {
-        AccessControl.Require(ResourceMatching, ActionCreate);
-        AccessControl.Require(ResourceBody, ActionView);
-        AccessControl.Require(ResourceMissingPerson, ActionView);
-
-        if (request.MaHoSoThiThe <= 0)
-            return BadRequest(new { message = "Vui lòng chọn hồ sơ thi thể hợp lệ." });
-        if (request.DiemToiThieu is < 0 or > 100)
-            return BadRequest(new { message = "Ngưỡng điểm cần nằm trong khoảng 0–100." });
-
-        var bodyStatus = await db.Bodies.AsNoTracking()
-            .Where(x => x.MaHoSoThiThe == request.MaHoSoThiThe)
-            .Select(x => x.TrangThai)
-            .FirstOrDefaultAsync();
-        if (bodyStatus == null)
-            return NotFound(new { message = "Không tìm thấy hồ sơ thi thể đã chọn." });
-        if (bodyStatus is "DaXacDinh" or "DaBanGiao" or "DongHoSo")
-            return BadRequest(new { message = "Hồ sơ đã xác định hoặc đóng, không thể chạy đối sánh mới." });
-
-        var userId = AccessControl.UserId
-            ?? throw AccessControl.NotLoggedIn(ResourceMatching, ActionCreate);
-
-        var parameters = await _service.GetMatchingParametersAsync();
-        var rows = await db.Database.SqlQuery<MatchProcedureRow>($"""
-            EXEC dbo.sp_ChayDoiSanh {request.MaHoSoThiThe}, {userId}, {request.DiemToiThieu}
-            """).ToListAsync();
-
-        return Ok(new IdentificationMatchResultDto
+        try
         {
-            MaHoSoThiThe = request.MaHoSoThiThe,
-            TongUngVien = rows.Count,
-            DiemToiThieu = request.DiemToiThieu,
-            ThoiGianChay = DateTime.Now,
-            ThamSoApDung = parameters,
-            UngVien = rows
-                .OrderByDescending(x => x.DiemDoiSanh ?? -1)
-                .Select(x => new IdentificationCandidateDto
-                {
-                    MaDoiSanh = x.MaDoiSanh,
-                    MaHoSoThiThe = request.MaHoSoThiThe,
-                    MaHoSoMatTich = x.MaHoSoMatTich,
-                    HoTen = x.HoTen,
-                    DiemDoiSanh = x.DiemDoiSanh,
-                    MucDoPhuHop = x.MucDoPhuHop,
-                    TrangThai = x.TrangThai,
-                    TieuChi = x.TieuChi,
-                    PhanRaDiem = _service.BuildBreakdownFromTieuChi(x.TieuChi, x.DiemDoiSanh, x.MucDoPhuHop, parameters)
-                }).ToList()
-        });
+            var result = await _service.RunMatchingAsync(request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Tính trực tiếp 3 điểm thành phần (fn_DiemCoBan, fn_DiemDiaDiem, fn_DiemThoiGian) cho một cặp hồ sơ (Task 9.1).</summary>
+    [HttpGet("component-scores")]
+    public async Task<ActionResult<ComponentMatchScores>> GetComponentScores(
+        [FromQuery] long maHoSoThiThe,
+        [FromQuery] long maHoSoMatTich)
+    {
+        try
+        {
+            var scores = await _service.EvaluateComponentScoresAsync(maHoSoThiThe, maHoSoMatTich);
+            return Ok(scores);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Tạo/cập nhật danh sách ứng viên đối sánh cho một hồ sơ thi thể và truy vấn từ v_DoiSanhChiTiet (Task 9.3).</summary>
+    [HttpPost("bodies/{maHoSoThiThe:long}/candidates")]
+    public async Task<ActionResult<List<CandidateDetailDto>>> GenerateCandidates(
+        long maHoSoThiThe,
+        [FromQuery] decimal diemToiThieu = 50)
+    {
+        try
+        {
+            var candidates = await _service.GenerateCandidatesAsync(maHoSoThiThe, diemToiThieu);
+            return Ok(candidates);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Lấy danh sách ứng viên đối sánh của một hồ sơ thi thể từ v_DoiSanhChiTiet (Task 9.3).</summary>
+    [HttpGet("bodies/{maHoSoThiThe:long}/candidates")]
+    public async Task<ActionResult<List<CandidateDetailDto>>> GetCandidatesByBodyId(
+        long maHoSoThiThe,
+        [FromQuery] decimal? diemToiThieu = null)
+    {
+        try
+        {
+            var candidates = await _service.GetCandidatesByBodyIdAsync(maHoSoThiThe, diemToiThieu);
+            return Ok(candidates);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Tính và phân rã điểm tương đồng theo trọng số động trong ThamSoHeThong (Task 9.2).</summary>
@@ -123,6 +162,9 @@ public sealed class IdentificationController(ApplicationDbContext db, IIdentific
         if (maDoiSanh <= 0)
             return BadRequest(new { message = "Mã ứng viên đối sánh không hợp lệ." });
 
+        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        var db = _db ?? ownedDb!;
+
         var match = await db.Database.SqlQuery<MatchLinkRow>($"""
             SELECT MaHoSoThiThe, MaHoSoMatTich, TrangThai
             FROM dbo.DoiSanh
@@ -162,4 +204,86 @@ public sealed class IdentificationController(ApplicationDbContext db, IIdentific
         };
         return Created($"/api/v1/verifications/history?maHoSoThiThe={match.MaHoSoThiThe}&maHoSoMatTich={match.MaHoSoMatTich}", created);
     }
+
+    /// <summary>So sánh trực tiếp ảnh thi thể và ảnh người mất tích qua AI CLIP/Embedding (Task 9.4 & 9.5).</summary>
+    [HttpPost("compare-images")]
+    public async Task<ActionResult<object>> CompareImages(
+        [FromBody] CompareProfileImagesRequest request,
+        CancellationToken ct = default)
+    {
+        AccessControl.RequireAny((ResourceMatching, ActionView), (ResourceMatching, ActionCreate));
+        if (request.MaHoSoThiThe <= 0 || request.MaHoSoMatTich <= 0)
+            return BadRequest(new { message = "Mã hồ sơ thi thể và người mất tích phải hợp lệ." });
+
+        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        var db = _db ?? ownedDb!;
+
+        var bodyImgId = await db.Images
+            .Where(x => x.MaHoSoThiThe == request.MaHoSoThiThe && x.TrangThai == "HoatDong")
+            .OrderByDescending(x => x.ThoiGianTaiLen)
+            .Select(x => (long?)x.MaHinhAnh)
+            .FirstOrDefaultAsync(ct);
+
+        var missingImgId = await db.Images
+            .Where(x => x.MaHoSoMatTich == request.MaHoSoMatTich && x.TrangThai == "HoatDong")
+            .OrderByDescending(x => x.ThoiGianTaiLen)
+            .Select(x => (long?)x.MaHinhAnh)
+            .FirstOrDefaultAsync(ct);
+
+        if (!bodyImgId.HasValue || !missingImgId.HasValue)
+        {
+            return BadRequest(new
+            {
+                message = !bodyImgId.HasValue && !missingImgId.HasValue
+                    ? "Cả hai hồ sơ đều chưa có hình ảnh để đối sánh AI."
+                    : !bodyImgId.HasValue
+                        ? "Hồ sơ thi thể chưa có hình ảnh để đối sánh AI."
+                        : "Hồ sơ người mất tích chưa có hình ảnh để đối sánh AI."
+            });
+        }
+
+        var imageService = new ImageService(db);
+        var bytesA = await imageService.DocDuLieuHinhAnhAsync(bodyImgId.Value, coQuyenXemNhayCam: true);
+        var bytesB = await imageService.DocDuLieuHinhAnhAsync(missingImgId.Value, coQuyenXemNhayCam: true);
+        if (bytesA == null || bytesB == null)
+            return NotFound(new { message = "Không đọc được tệp ảnh từ kho lưu trữ." });
+
+        try
+        {
+            var aiRes = await AiResultClient.CompareFacesAsync(
+                bytesA, $"body_{bodyImgId.Value}.jpg",
+                bytesB, $"missing_{missingImgId.Value}.jpg",
+                threshold: 75.0,
+                preferFace: true,
+                ct: ct);
+
+            return Ok(new
+            {
+                maHoSoThiThe = request.MaHoSoThiThe,
+                maHoSoMatTich = request.MaHoSoMatTich,
+                bodyImageId = bodyImgId.Value,
+                missingImageId = missingImgId.Value,
+                aiRes.SimilarityScore,
+                aiRes.CosineSimilarity,
+                aiRes.EuclideanDistance,
+                aiRes.IsMatch,
+                aiRes.Confidence,
+                aiRes.MatchLevel,
+                aiRes.FaceDetectedA,
+                aiRes.FaceDetectedB,
+                aiRes.EmbeddingDim,
+                aiRes.ModelName
+            });
+        }
+        catch (AiServiceException ex)
+        {
+            return StatusCode(503, new { message = ex.Message, code = ex.Code });
+        }
+    }
+}
+
+public sealed class CompareProfileImagesRequest
+{
+    public long MaHoSoThiThe { get; set; }
+    public long MaHoSoMatTich { get; set; }
 }

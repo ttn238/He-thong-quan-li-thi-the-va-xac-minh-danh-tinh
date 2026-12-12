@@ -31,6 +31,12 @@ export default function AdminLayout({ children, pageTitle }: AdminLayoutProps) {
             matchPrefixes: ['/roles', '/admin/roles'],
         },
         {
+            to: '/audit-logs',
+            label: 'Nhật ký hệ thống',
+            icon: 'audit',
+            matchPrefixes: ['/audit-logs', '/admin/audit-logs'],
+        },
+        {
             to: '/storage',
             label: 'Vị trí lưu trữ',
             icon: 'storage',

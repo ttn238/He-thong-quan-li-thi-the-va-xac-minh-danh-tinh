@@ -1,13 +1,9 @@
-using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Verification;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
-using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -69,110 +65,121 @@ public class VerificationController : ControllerBase
         => GetHistory(maHoSoThiThe: null, maHoSoMatTich: maHoSoMatTich);
 
     /// <summary>
-    /// Cán bộ thẩm tra ra kết luận Khớp / Không khớp cho phiên xác minh (sp_KetLuanXacMinh - Task 9.8).
-    /// POST /api/v1/verifications/{maXacMinh}/conclude
+    /// Lấy chi tiết một phiên xác minh theo mã (Task 9.9).
+    /// GET /api/v1/verifications/{id}
     /// </summary>
-    [HttpPost("{maXacMinh:long}/conclude")]
-    public async Task<IActionResult> Conclude(long maXacMinh, [FromBody] ConcludeVerificationRequest request)
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<VerificationDto>> GetById(long id)
     {
-        AccessControl.Require(ResourceVerification, ActionConfirm);
-        if (maXacMinh <= 0)
-            return BadRequest(new { message = "Mã phiên xác minh không hợp lệ." });
-        if (request.KetLuan is not ("Khop" or "KhongKhop"))
-            return BadRequest(new { message = "Kết luận phải là 'Khop' hoặc 'KhongKhop'." });
-        if (request.MucDoChacChan is < 0 or > 100)
-            return BadRequest(new { message = "Mức độ chắc chắn phải nằm trong khoảng 0 - 100%." });
-
-        var userId = AccessControl.UserId
-            ?? throw AccessControl.NotLoggedIn(ResourceVerification, ActionConfirm);
-
-        await using var db = Program.NewDb();
         try
         {
-            if (!string.IsNullOrWhiteSpace(request.PhuongPhap))
-            {
-                await db.Database.ExecuteSqlInterpolatedAsync($"""
-                    UPDATE dbo.XacMinh
-                       SET PhuongPhap = {request.PhuongPhap.Trim()}
-                     WHERE MaXacMinh = {maXacMinh};
-                    """);
-            }
+            var item = await _service.GetByIdAsync(id);
+            if (item == null)
+                return NotFound(new { message = $"Không tìm thấy phiên xác minh #{id}." });
 
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                EXEC dbo.sp_KetLuanXacMinh
-                    @MaXacMinh = {maXacMinh},
-                    @MaTaiKhoan = {userId},
-                    @KetLuan = {request.KetLuan},
-                    @NhanXet = {request.NhanXet?.Trim()},
-                    @MucDoChacChan = {request.MucDoChacChan},
-                    @BangChung = {request.BangChung?.Trim()};
-                """);
-
-            return Ok(new { message = "Đã ghi nhận kết luận xác minh và chuyển trình phê duyệt." });
+            return Ok(item);
         }
-        catch (SqlException ex)
+        catch (ArgumentException ex)
         {
-            return ex.Number switch
-            {
-                50403 => StatusCode(403, new { message = ex.Message }),
-                50404 => NotFound(new { message = ex.Message }),
-                _ => BadRequest(new { message = ex.Message })
-            };
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
         }
     }
 
     /// <summary>
-    /// Cấp chỉ huy phê duyệt hoặc từ chối kết luận xác minh (sp_DuyetKetLuan - Task 9.8).
-    /// POST /api/v1/verifications/{maXacMinh}/approve
+    /// Bước 1: Tạo phiên xác minh từ một cặp đối sánh qua sp_TaoXacMinh (Task 9.9).
+    /// POST /api/v1/verifications
     /// </summary>
-    [HttpPost("{maXacMinh:long}/approve")]
-    public async Task<IActionResult> Approve(long maXacMinh, [FromBody] ApproveVerificationRequest request)
+    [HttpPost]
+    public async Task<ActionResult<VerificationDto>> Create([FromBody] CreateVerificationRequest request)
     {
-        AccessControl.Require(ResourceVerification, ActionApprove);
-        if (maXacMinh <= 0)
-            return BadRequest(new { message = "Mã phiên xác minh không hợp lệ." });
-        if (request.QuyetDinh is not ("Duyet" or "TuChoi"))
-            return BadRequest(new { message = "Quyết định phê duyệt phải là 'Duyet' hoặc 'TuChoi'." });
-
-        var userId = AccessControl.UserId
-            ?? throw AccessControl.NotLoggedIn(ResourceVerification, ActionApprove);
-
-        await using var db = Program.NewDb();
         try
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                EXEC dbo.sp_DuyetKetLuan
-                    @MaXacMinh = {maXacMinh},
-                    @MaNguoiDuyet = {userId},
-                    @QuyetDinh = {request.QuyetDinh},
-                    @YKien = {request.YKien?.Trim()};
-                """);
-
-            return Ok(new { message = request.QuyetDinh == "Duyet" ? "Đã phê duyệt kết luận xác minh." : "Đã từ chối kết luận xác minh." });
+            var created = await _service.CreateVerificationAsync(request);
+            return CreatedAtAction(nameof(GetById), new { id = created.MaXacMinh }, created);
         }
-        catch (SqlException ex)
+        catch (KeyNotFoundException ex)
         {
-            return ex.Number switch
-            {
-                50403 => StatusCode(403, new { message = ex.Message }),
-                50404 => NotFound(new { message = ex.Message }),
-                _ => BadRequest(new { message = ex.Message })
-            };
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
         }
     }
-}
 
-public sealed class ConcludeVerificationRequest
-{
-    public string KetLuan { get; set; } = string.Empty;
-    public string? PhuongPhap { get; set; }
-    public decimal? MucDoChacChan { get; set; }
-    public string? NhanXet { get; set; }
-    public string? BangChung { get; set; }
-}
+    /// <summary>
+    /// Bước 2: Cán bộ thực hiện ra kết luận Khop hoặc KhongKhop qua sp_KetLuanXacMinh (Task 9.9).
+    /// POST /api/v1/verifications/{id}/conclude
+    /// </summary>
+    [HttpPost("{id:long}/conclude")]
+    public async Task<ActionResult<VerificationDto>> Conclude(long id, [FromBody] ConcludeVerificationRequest request)
+    {
+        try
+        {
+            var updated = await _service.ConcludeVerificationAsync(id, request);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
 
-public sealed class ApproveVerificationRequest
-{
-    public string QuyetDinh { get; set; } = string.Empty;
-    public string? YKien { get; set; }
+    /// <summary>
+    /// Bước 3: Cấp chỉ huy có thẩm quyền duyệt hoặc từ chối kết luận qua sp_DuyetKetLuan (Task 9.9).
+    /// POST /api/v1/verifications/{id}/approve
+    /// </summary>
+    [HttpPost("{id:long}/approve")]
+    public async Task<ActionResult<VerificationDto>> Approve(long id, [FromBody] ApproveVerificationRequest request)
+    {
+        try
+        {
+            var updated = await _service.ApproveVerificationAsync(id, request);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
 }

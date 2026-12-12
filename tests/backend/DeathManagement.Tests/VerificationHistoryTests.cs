@@ -111,6 +111,12 @@ public class VerificationHistoryTests
                 NhatKyLienQuan = logs
             });
         }
+
+        public Task<VerificationDto?> GetByIdAsync(long maXacMinh) => throw new NotSupportedException();
+        public Task<(long MaHoSoThiThe, long MaHoSoMatTich, string TrangThai)?> GetMatchPairAsync(long maDoiSanh) => throw new NotSupportedException();
+        public Task<long> CreateVerificationAsync(long maDoiSanh, long maTaiKhoan, string? phuongPhap) => throw new NotSupportedException();
+        public Task ConcludeVerificationAsync(long maXacMinh, long maTaiKhoan, string ketLuan, string? nhanXet, decimal? mucDoChacChan, string? bangChung) => throw new NotSupportedException();
+        public Task ApproveVerificationAsync(long maXacMinh, long maNguoiDuyet, string quyetDinh, string? yKien) => throw new NotSupportedException();
     }
 
     private static IDisposable WithPrincipal(string? role, params string[] perms)

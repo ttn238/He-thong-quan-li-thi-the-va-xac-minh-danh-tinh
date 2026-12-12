@@ -4,7 +4,7 @@ import LogoutButton from '../components/common/LogoutButton';
 import authHelper from '../features/auth/authHelper';
 import { useAuth } from '../hooks/useAuth';
 
-export type NavIconKey = 'home' | 'storage' | 'ai' | 'users' | 'shield';
+export type NavIconKey = 'home' | 'storage' | 'ai' | 'users' | 'shield' | 'audit';
 
 export interface AppNavItem {
     to: string;
@@ -63,6 +63,14 @@ function NavIcon({ name }: { name: NavIconKey }) {
                     <path d="m9 12 2 2 4-4" />
                 </svg>
             );
+        case 'audit':
+            return (
+                <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                    <rect x="9" y="3" width="6" height="4" rx="1" />
+                    <path d="M9 12h6M9 16h4" />
+                </svg>
+            );
     }
 }
 
@@ -83,6 +91,8 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
     { prefix: '/admin/users', title: 'Quản trị người dùng' },
     { prefix: '/roles', title: 'Vai trò & phân quyền RBAC' },
     { prefix: '/admin/roles', title: 'Vai trò & phân quyền RBAC' },
+    { prefix: '/audit-logs', title: 'Nhật ký hoạt động hệ thống' },
+    { prefix: '/admin/audit-logs', title: 'Nhật ký hoạt động hệ thống' },
 ];
 
 function resolveRouteTitle(pathname: string, explicitTitle?: string): string {
@@ -199,6 +209,13 @@ export function buildDefaultNavItems(): AppNavItem[] {
             label: 'Vai trò & RBAC',
             icon: 'shield',
             matchPrefixes: ['/roles', '/admin/roles'],
+            visible: isAdmin,
+        },
+        {
+            to: '/audit-logs',
+            label: 'Nhật ký hệ thống',
+            icon: 'audit',
+            matchPrefixes: ['/audit-logs', '/admin/audit-logs'],
             visible: isAdmin,
         },
     ];

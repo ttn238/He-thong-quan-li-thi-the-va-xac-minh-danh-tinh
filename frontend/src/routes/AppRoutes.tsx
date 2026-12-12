@@ -7,6 +7,7 @@ import UserDashboard from '../pages/dashboard/UserDashboard';
 import AiResultPage from '../pages/identification/AiResultPage';
 import MatchingPage from '../pages/identification/MatchingPage';
 import RoleManagement from '../pages/roles/RoleManagement';
+import AuditLogPage from '../pages/audit/AuditLogPage';
 import StorageManagement from '../pages/storage/StorageManagement';
 import { BodyDetailPage, BodyListPage } from '../pages/bodies';
 import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
@@ -75,6 +76,8 @@ export default function AppRoutes() {
                 <Route path="/admin/users" element={<UserManagement />} />
                 <Route path="/roles" element={<RoleManagement />} />
                 <Route path="/admin/roles" element={<RoleManagement />} />
+                <Route path="/audit-logs" element={<AuditLogPage />} />
+                <Route path="/admin/audit-logs" element={<AuditLogPage />} />
             </Route>
         </Routes>
     );

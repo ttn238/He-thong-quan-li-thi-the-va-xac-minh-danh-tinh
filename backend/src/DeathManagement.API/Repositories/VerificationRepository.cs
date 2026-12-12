@@ -2,6 +2,7 @@ using System.Data;
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Verification;
 using DeathManagement.API.Repositories.Interfaces;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -27,6 +28,176 @@ public class VerificationRepository : IVerificationRepository
         await using var db = Program.NewDb();
         return await action(db);
     }
+
+    private async Task WithDbAsync(Func<ApplicationDbContext, Task> action)
+    {
+        if (_injectedDb != null)
+        {
+            await action(_injectedDb);
+            return;
+        }
+
+        await using var db = Program.NewDb();
+        await action(db);
+    }
+
+    private sealed class MatchPairRow
+    {
+        public long MaHoSoThiThe { get; set; }
+        public long MaHoSoMatTich { get; set; }
+        public string TrangThai { get; set; } = string.Empty;
+    }
+
+    public Task<VerificationDto?> GetByIdAsync(long maXacMinh) =>
+        WithDbAsync(async db =>
+        {
+            var conn = db.Database.GetDbConnection();
+            var shouldClose = conn.State != ConnectionState.Open;
+            if (shouldClose) await conn.OpenAsync();
+
+            try
+            {
+                await using var cmd = conn.CreateCommand();
+                cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
+                cmd.CommandText = """
+                    SELECT
+                        xm.MaXacMinh,
+                        xm.MaDoiSanh,
+                        ds.MaHoSoThiThe,
+                        ds.MaHoSoMatTich,
+                        mt.HoTen AS HoTenNguoiMatTich,
+                        ds.DiemDoiSanh,
+                        ds.MucDoPhuHop,
+                        xm.PhuongPhap,
+                        xm.ThoiGian,
+                        xm.TrangThai,
+                        xm.KetQua,
+                        xm.NhanXet,
+                        xm.MucDoChacChan,
+                        xm.BangChung,
+                        xm.MaTaiKhoanThucHien,
+                        tkTH.HoTen AS HoTenThucHien,
+                        tkTH.TenDangNhap AS TenDangNhapThucHien,
+                        pd.MaPheDuyet,
+                        pd.TrangThai AS TrangThaiPheDuyet,
+                        pd.YKien AS YKienPheDuyet,
+                        pd.ThoiGian AS ThoiGianPheDuyet,
+                        pd.MaNguoiDuyet,
+                        tkD.HoTen AS HoTenNguoiDuyet,
+                        tkD.TenDangNhap AS TenDangNhapNguoiDuyet
+                    FROM dbo.XacMinh xm
+                    INNER JOIN dbo.DoiSanh ds ON ds.MaDoiSanh = xm.MaDoiSanh
+                    INNER JOIN dbo.HoSoNguoiMatTich mt ON mt.MaHoSoMatTich = ds.MaHoSoMatTich
+                    INNER JOIN dbo.TaiKhoanNguoiDung tkTH ON tkTH.MaTaiKhoan = xm.MaTaiKhoanThucHien
+                    LEFT JOIN dbo.PheDuyet pd ON pd.MaXacMinh = xm.MaXacMinh
+                    LEFT JOIN dbo.TaiKhoanNguoiDung tkD ON tkD.MaTaiKhoan = pd.MaNguoiDuyet
+                    WHERE xm.MaXacMinh = @MaXacMinh;
+                    """;
+                AddParam(cmd, "@MaXacMinh", maXacMinh);
+
+                await using var reader = await cmd.ExecuteReaderAsync();
+                if (!await reader.ReadAsync()) return null;
+
+                var hoTenTH = reader.IsDBNull(15) ? null : reader.GetString(15);
+                var userTH = reader.IsDBNull(16) ? null : reader.GetString(16);
+                var maTH = reader.GetInt64(14);
+                var maDuyet = reader.IsDBNull(21) ? (long?)null : reader.GetInt64(21);
+                var hoTenD = reader.IsDBNull(22) ? null : reader.GetString(22);
+                var userD = reader.IsDBNull(23) ? null : reader.GetString(23);
+
+                return new VerificationDto
+                {
+                    MaXacMinh          = reader.GetInt64(0),
+                    MaDoiSanh          = reader.GetInt64(1),
+                    MaHoSoThiThe       = reader.GetInt64(2),
+                    MaHoSoMatTich      = reader.GetInt64(3),
+                    HoTenNguoiMatTich  = reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                    DiemDoiSanh        = reader.IsDBNull(5) ? null : reader.GetDecimal(5),
+                    MucDoPhuHop        = reader.IsDBNull(6) ? null : reader.GetString(6),
+                    PhuongPhap         = reader.IsDBNull(7) ? null : reader.GetString(7),
+                    ThoiGian           = reader.GetDateTime(8),
+                    TrangThai          = reader.IsDBNull(9) ? string.Empty : reader.GetString(9),
+                    KetQua             = reader.IsDBNull(10) ? null : reader.GetString(10),
+                    NhanXet            = reader.IsDBNull(11) ? null : reader.GetString(11),
+                    MucDoChacChan      = reader.IsDBNull(12) ? null : reader.GetDecimal(12),
+                    BangChung          = reader.IsDBNull(13) ? null : reader.GetString(13),
+                    MaTaiKhoanThucHien = maTH,
+                    NguoiThucHien      = FormatUserLabel(hoTenTH, userTH, maTH),
+                    MaPheDuyet         = reader.IsDBNull(17) ? null : reader.GetInt64(17),
+                    TrangThaiPheDuyet  = reader.IsDBNull(18) ? null : reader.GetString(18),
+                    YKienPheDuyet      = reader.IsDBNull(19) ? null : reader.GetString(19),
+                    ThoiGianPheDuyet   = reader.IsDBNull(20) ? null : reader.GetDateTime(20),
+                    MaNguoiDuyet       = maDuyet,
+                    NguoiDuyet         = maDuyet.HasValue ? FormatUserLabel(hoTenD, userD, maDuyet.Value) : null
+                };
+            }
+            finally
+            {
+                if (shouldClose && conn.State == ConnectionState.Open)
+                    await conn.CloseAsync();
+            }
+        });
+
+    public Task<(long MaHoSoThiThe, long MaHoSoMatTich, string TrangThai)?> GetMatchPairAsync(long maDoiSanh) =>
+        WithDbAsync(async db =>
+        {
+            var row = (await db.Database.SqlQuery<MatchPairRow>($"""
+                SELECT MaHoSoThiThe, MaHoSoMatTich, TrangThai
+                FROM dbo.DoiSanh
+                WHERE MaDoiSanh = {maDoiSanh}
+                """).ToListAsync()).FirstOrDefault();
+
+            return row == null
+                ? ((long, long, string)?)null
+                : (row.MaHoSoThiThe, row.MaHoSoMatTich, row.TrangThai);
+        });
+
+    public Task<long> CreateVerificationAsync(long maDoiSanh, long maTaiKhoan, string? phuongPhap) =>
+        WithDbAsync(async db =>
+        {
+            var output = new SqlParameter("@MaXacMinh", SqlDbType.BigInt)
+            {
+                Direction = ParameterDirection.Output
+            };
+
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                EXEC dbo.sp_TaoXacMinh
+                    @MaDoiSanh = {maDoiSanh},
+                    @MaTaiKhoan = {maTaiKhoan},
+                    @PhuongPhap = {phuongPhap},
+                    @MaXacMinh = {output} OUT
+                """);
+
+            return Convert.ToInt64(output.Value);
+        });
+
+    public Task ConcludeVerificationAsync(
+        long maXacMinh,
+        long maTaiKhoan,
+        string ketLuan,
+        string? nhanXet,
+        decimal? mucDoChacChan,
+        string? bangChung) =>
+        WithDbAsync(db =>
+            db.Database.ExecuteSqlInterpolatedAsync($"""
+                EXEC dbo.sp_KetLuanXacMinh
+                    @MaXacMinh = {maXacMinh},
+                    @MaTaiKhoan = {maTaiKhoan},
+                    @KetLuan = {ketLuan},
+                    @NhanXet = {nhanXet},
+                    @MucDoChacChan = {mucDoChacChan},
+                    @BangChung = {bangChung}
+                """));
+
+    public Task ApproveVerificationAsync(long maXacMinh, long maNguoiDuyet, string quyetDinh, string? yKien) =>
+        WithDbAsync(db =>
+            db.Database.ExecuteSqlInterpolatedAsync($"""
+                EXEC dbo.sp_DuyetKetLuan
+                    @MaXacMinh = {maXacMinh},
+                    @MaNguoiDuyet = {maNguoiDuyet},
+                    @QuyetDinh = {quyetDinh},
+                    @YKien = {yKien}
+                """));
 
     public Task<VerificationHistoryDto> GetVerificationHistoryAsync(
         long? maHoSoThiThe = null,
