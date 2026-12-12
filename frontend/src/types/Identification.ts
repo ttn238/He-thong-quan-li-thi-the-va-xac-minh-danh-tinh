@@ -30,3 +30,20 @@ export interface CreateVerificationResult {
   maHoSoMatTich: number;
   message: string;
 }
+
+export interface CompareProfileImagesResult {
+  maHoSoThiThe: number;
+  maHoSoMatTich: number;
+  bodyImageId: number;
+  missingImageId: number;
+  similarityScore: number;
+  cosineSimilarity: number;
+  euclideanDistance: number;
+  isMatch: boolean;
+  confidence: number;
+  matchLevel: string;
+  faceDetectedA: boolean;
+  faceDetectedB: boolean;
+  embeddingDim: number;
+  modelName: string;
+}

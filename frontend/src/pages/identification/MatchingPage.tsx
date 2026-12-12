@@ -7,7 +7,47 @@ import missingPersonService from '../../services/missingPersonService';
 import { authService } from '../../services/authService';
 import type { BodyDetail, BodyRecord } from '../../types/Body';
 import type { MissingPersonDetail } from '../../types/MissingPerson';
-import type { MatchCandidate, MatchRunResult } from '../../types/Identification';
+import type { CompareProfileImagesResult, MatchCandidate, MatchRunResult } from '../../types/Identification';
+
+interface CriteriaScores {
+  CoBan?: number;
+  DiaDiem?: number;
+  ThoiGian?: number;
+  HinhAnh?: number;
+}
+
+function parseCriteriaScores(raw?: string | null): CriteriaScores {
+  if (!raw) return {};
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const obj = JSON.parse(trimmed) as Record<string, unknown>;
+      const pick = (k: string) => (typeof obj[k] === 'number' ? obj[k] as number : undefined);
+      return { CoBan: pick('CoBan'), DiaDiem: pick('DiaDiem'), ThoiGian: pick('ThoiGian'), HinhAnh: pick('HinhAnh') };
+    } catch { /* fallback regex */ }
+  }
+  const out: CriteriaScores = {};
+  const regex = /(CoBan|DiaDiem|ThoiGian|HinhAnh)\s*[:=]\s*(\d+(?:[.,]\d+)?)/gi;
+  for (const m of trimmed.matchAll(regex)) {
+    const num = Number(m[2].replace(',', '.'));
+    if (!Number.isNaN(num)) {
+      const key = m[1].toLowerCase();
+      if (key === 'coban') out.CoBan = num;
+      else if (key === 'diadiem') out.DiaDiem = num;
+      else if (key === 'thoigian') out.ThoiGian = num;
+      else if (key === 'hinhanh') out.HinhAnh = num;
+    }
+  }
+  return out;
+}
+
+function barColorClass(score?: number | null) {
+  if (score == null) return 'bg-slate-300';
+  if (score > 90) return 'bg-red-500';
+  if (score > 75) return 'bg-amber-500';
+  if (score > 50) return 'bg-emerald-500';
+  return 'bg-slate-400';
+}
 
 function scoreBadge(score?: number | null) {
   if (score == null) return 'border-slate-200 bg-slate-100 text-slate-700';
@@ -129,6 +169,9 @@ export default function MatchingPage() {
   const [matching, setMatching] = useState(false);
   const [loadingComparison, setLoadingComparison] = useState(false);
   const [creatingVerification, setCreatingVerification] = useState(false);
+  const [comparingAi, setComparingAi] = useState(false);
+  const [aiCompareResult, setAiCompareResult] = useState<CompareProfileImagesResult | null>(null);
+  const [aiCompareError, setAiCompareError] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -155,9 +198,11 @@ export default function MatchingPage() {
   const canStartVerification = session?.user.maVaiTro === 2 || session?.user.maVaiTro === 3;
 
   useEffect(() => {
-    if (!selectedCandidate) { setComparison(null); return; }
+    if (!selectedCandidate) { setComparison(null); setAiCompareResult(null); setAiCompareError(''); return; }
     let active = true;
     setLoadingComparison(true);
+    setAiCompareResult(null);
+    setAiCompareError('');
     setError('');
     Promise.all([
       bodyService.getDetail(selectedCandidate.maHoSoThiThe),
@@ -199,6 +244,20 @@ export default function MatchingPage() {
     setSelectedCandidateId(null);
     setComparison(null);
     setError('');
+  }
+
+  async function runAiImageCompare() {
+    if (!selectedCandidate) return;
+    setComparingAi(true);
+    setAiCompareError('');
+    try {
+      const res = await identificationService.compareImages(selectedCandidate.maHoSoThiThe, selectedCandidate.maHoSoMatTich);
+      setAiCompareResult(res);
+    } catch (err) {
+      setAiCompareError(err instanceof ApiError ? err.message : 'Không thể so sánh ảnh bằng AI Service.');
+    } finally {
+      setComparingAi(false);
+    }
   }
 
   async function transferToVerification() {
@@ -273,9 +332,53 @@ export default function MatchingPage() {
       <div className="space-y-4">
         {loadingComparison && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Đang tải hai hồ sơ và ảnh được phép xem…</div>}
         {!loadingComparison && comparison && <>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div><h2 className="font-bold text-slate-900">So sánh song song</h2><p className="mt-0.5 text-xs text-slate-500">Thi thể bên trái · người mất tích bên phải</p></div>
-            {selectedCandidate && <span className={`rounded-full border px-3 py-1.5 text-sm font-bold ${scoreBadge(selectedCandidate.diemDoiSanh)}`}>{selectedCandidate.diemDoiSanh?.toFixed(1) ?? '—'}% · {scoreLabel(selectedCandidate.diemDoiSanh)}</span>}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-bold text-slate-900">So sánh song song</h2>
+                <p className="mt-0.5 text-xs text-slate-500">Thi thể bên trái · người mất tích bên phải</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={comparingAi}
+                  onClick={() => void runAiImageCompare()}
+                  className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                >
+                  {comparingAi ? 'Đang so sánh ảnh AI…' : '🤖 So sánh ảnh AI (CLIP)'}
+                </button>
+                {selectedCandidate && <span className={`rounded-full border px-3 py-1.5 text-sm font-bold ${scoreBadge(selectedCandidate.diemDoiSanh)}`}>{selectedCandidate.diemDoiSanh?.toFixed(1) ?? '—'}% · {scoreLabel(selectedCandidate.diemDoiSanh)}</span>}
+              </div>
+            </div>
+
+            {selectedCandidate && (() => {
+              const parsed = parseCriteriaScores(selectedCandidate.tieuChi);
+              const imgScore = aiCompareResult ? aiCompareResult.similarityScore : parsed.HinhAnh;
+              const criteriaList = [
+                { key: 'CoBan', label: 'Cơ bản (Giới tính, Tuổi)', val: parsed.CoBan },
+                { key: 'DiaDiem', label: 'Địa điểm', val: parsed.DiaDiem },
+                { key: 'ThoiGian', label: 'Thời gian', val: parsed.ThoiGian },
+                { key: 'HinhAnh', label: 'Hình ảnh (AI CLIP)', val: imgScore },
+              ];
+              return <div className="border-t border-slate-100 pt-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {criteriaList.map((c) => <div key={c.key} className="rounded-lg bg-slate-50 p-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate-600">{c.label}</span>
+                      <span className="font-bold text-slate-900">{c.val != null ? `${c.val.toFixed(1)}%` : '—'}</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                      <div className={`h-full rounded-full ${barColorClass(c.val)}`} style={{ width: `${Math.min(100, Math.max(0, c.val ?? 0))}%` }} />
+                    </div>
+                  </div>)}
+                </div>
+                {selectedCandidate.tieuChi && <p className="mt-2 text-xs text-slate-500">Chi tiết tiêu chí: <code>{selectedCandidate.tieuChi}</code></p>}
+                {aiCompareResult && <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-900">
+                  <strong>Kết quả AI Embedding ({aiCompareResult.modelName}):</strong> Tương đồng <strong>{aiCompareResult.similarityScore.toFixed(2)}%</strong> · Cosine={aiCompareResult.cosineSimilarity.toFixed(4)} · {aiCompareResult.faceDetectedA || aiCompareResult.faceDetectedB ? 'Có phát hiện khuôn mặt' : 'So khớp toàn ảnh'}.
+                </p>}
+                {aiCompareError && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{aiCompareError}</p>}
+              </div>;
+            })()}
           </div>
           <ProfileCompare body={comparison.body} missing={comparison.missing} />
           {canStartVerification && selectedCandidate && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">

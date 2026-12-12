@@ -114,3 +114,27 @@ public static class AiViewHelper
         return data.MissingFields.Any(f => f.Status != "done") ? AiViewState.Partial : AiViewState.Success;
     }
 }
+
+/// <summary>Kết quả trích xuất vector đặc trưng hình ảnh / khuôn mặt (Task 9.5).</summary>
+public class FaceEmbeddingDto
+{
+    public int Dimension { get; set; }
+    public string EmbeddingBase64 { get; set; } = "";
+    public bool FaceDetected { get; set; }
+    public string ModelName { get; set; } = "";
+}
+
+/// <summary>Kết quả so sánh 2 ảnh / 2 vector từ AI Service (Task 9.5 &amp; 9.6).</summary>
+public class FaceCompareResultDto
+{
+    public double SimilarityScore { get; set; }
+    public double CosineSimilarity { get; set; }
+    public double EuclideanDistance { get; set; }
+    public bool IsMatch { get; set; }
+    public double Confidence { get; set; }
+    public string MatchLevel { get; set; } = "Thap";
+    public bool FaceDetectedA { get; set; }
+    public bool FaceDetectedB { get; set; }
+    public int EmbeddingDim { get; set; }
+    public string ModelName { get; set; } = "";
+}

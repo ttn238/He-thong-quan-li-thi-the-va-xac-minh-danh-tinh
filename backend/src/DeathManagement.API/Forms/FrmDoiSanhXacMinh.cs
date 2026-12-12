@@ -1,5 +1,7 @@
 using System.Data;
 using System.Drawing.Drawing2D;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using Microsoft.Data.SqlClient;
@@ -8,14 +10,20 @@ using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Forms;
 
-/// <summary>Màn hình chạy đối sánh, xem ứng viên và mở phiên thẩm tra xác minh.</summary>
+/// <summary>
+/// Màn hình chạy đối sánh, hiển thị kết quả matching (Progress Bar, Huy hiệu mức độ,
+/// Chi tiết điểm từng tiêu chí CoBan/DiaDiem/ThoiGian/HinhAnh, Side-by-Side &amp; AI Face Compare)
+/// (Task 9.4 &amp; Task 10.11).
+/// </summary>
 public sealed class FrmDoiSanhXacMinh : Form
 {
-    private readonly ComboBox cboThiThe = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 430 };
-    private readonly NumericUpDown nudNguong = new() { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Increment = 0.01m, Value = 50.01m, Width = 95 };
-    private readonly Button btnChay = new() { Text = "CHẠY ĐỐI SÁNH", AutoSize = true, Padding = new Padding(14, 6, 14, 6), BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
-    private readonly Button btnThamTra = new() { Text = "CHUYỂN SANG THẨM TRA", AutoSize = true, Padding = new Padding(14, 6, 14, 6), BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Enabled = false };
+    private readonly ComboBox cboThiThe = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 400 };
+    private readonly NumericUpDown nudNguong = new() { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Increment = 0.01m, Value = 50.01m, Width = 90 };
+    private readonly Button btnChay = new() { Text = "CHẠY ĐỐI SÁNH", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+    private readonly Button btnCompareAi = new() { Text = "🤖 SO SÁNH ẢNH AI", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = ColorTranslator.FromHtml("#0f766e"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Enabled = false, Cursor = Cursors.Hand };
+    private readonly Button btnThamTra = new() { Text = "CHUYỂN SANG THẨM TRA", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Enabled = false, Cursor = Cursors.Hand };
     private readonly Label lblStatus = new() { AutoSize = true, ForeColor = UITheme.Muted, Padding = new Padding(8, 7, 0, 0) };
+
     private readonly DataGridView grid = new()
     {
         Dock = DockStyle.Fill,
@@ -30,11 +38,32 @@ public sealed class FrmDoiSanhXacMinh : Form
         BackgroundColor = Color.White,
         BorderStyle = BorderStyle.None
     };
+
+    // Panel tóm tắt điểm & chuỗi tiêu chí (Task 9.4)
+    private readonly Panel pnlBreakdown = new() { Dock = DockStyle.Top, Height = 108, BackColor = Color.White, Padding = new Padding(14, 10, 14, 10) };
+    private readonly Label lblTotalBadge = new() { AutoSize = true, Font = UITheme.FontBold(10), Padding = new Padding(8, 3, 8, 3) };
+    private readonly Label lblLevelBadge = new() { AutoSize = true, Font = UITheme.FontBold(9), Padding = new Padding(8, 3, 8, 3) };
+    private readonly Panel pnlTotalBar = new() { Height = 12, Dock = DockStyle.Top, BackColor = ColorTranslator.FromHtml("#e2e8f0") };
+    private readonly Label lblCriteriaRaw = new() { AutoSize = true, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8.5f) };
+    private readonly Label lblAiFaceResult = new() { AutoSize = true, ForeColor = ColorTranslator.FromHtml("#0f766e"), Font = UITheme.FontBold(8.5f) };
+
+    private decimal _currentScore = 0;
+    private readonly (string Key, string Title, Label LblVal, Panel Bar)[] _criteriaBars =
+    [
+        ("CoBan", "Cơ bản", new Label { AutoSize = true, Font = UITheme.FontBold(8.5f) }, new Panel { Height = 6, BackColor = ColorTranslator.FromHtml("#e2e8f0") }),
+        ("DiaDiem", "Địa điểm", new Label { AutoSize = true, Font = UITheme.FontBold(8.5f) }, new Panel { Height = 6, BackColor = ColorTranslator.FromHtml("#e2e8f0") }),
+        ("ThoiGian", "Thời gian", new Label { AutoSize = true, Font = UITheme.FontBold(8.5f) }, new Panel { Height = 6, BackColor = ColorTranslator.FromHtml("#e2e8f0") }),
+        ("HinhAnh", "Hình ảnh AI", new Label { AutoSize = true, Font = UITheme.FontBold(8.5f) }, new Panel { Height = 6, BackColor = ColorTranslator.FromHtml("#e2e8f0") }),
+    ];
+    private readonly Dictionary<string, decimal?> _criteriaValues = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly PictureBox picBody = CreatePicture();
     private readonly PictureBox picMissing = CreatePicture();
     private readonly Label lblBody = CreateDetailsLabel();
     private readonly Label lblMissing = CreateDetailsLabel();
     private readonly List<MatchOption> matches = [];
+    private byte[]? _lastBodyBytes;
+    private byte[]? _lastMissingBytes;
 
     private sealed record BodyOption(long Id, string Label)
     {
@@ -42,14 +71,12 @@ public sealed class FrmDoiSanhXacMinh : Form
     }
 
     private sealed record MatchOption(long Id, long BodyId, long MissingId, string Name, decimal? Score, string? Level, string Status, string? Criteria);
-    private sealed record BodyProfile(string? Location, DateTime FoundAt, string? Gender, short? Age, decimal? Height, string? Characteristics);
-    private sealed record MissingProfile(string Name, DateTime? BirthDate, string? Gender, DateTime? MissingAt, string? Location, decimal? Height, string? Characteristics);
 
     public FrmDoiSanhXacMinh()
     {
-        Text = "Đối sánh hồ sơ thi thể & người mất tích";
-        Size = new Size(1280, 820);
-        MinimumSize = new Size(1024, 680);
+        Text = "Đối sánh hồ sơ thi thể & người mất tích (Task 9.4 & 10.11)";
+        Size = new Size(1340, 860);
+        MinimumSize = new Size(1040, 700);
         StartPosition = FormStartPosition.CenterParent;
         BackColor = UITheme.Bg;
         Font = UITheme.FontRegular(9.5f);
@@ -57,56 +84,161 @@ public sealed class FrmDoiSanhXacMinh : Form
         BuildUi();
         Shown += async (_, _) => await LoadBodiesAsync();
         btnChay.Click += async (_, _) => await RunMatchAsync();
+        btnCompareAi.Click += async (_, _) => await CompareSelectedImagesWithAiAsync();
         btnThamTra.Click += async (_, _) => await CreateVerificationAsync();
         grid.SelectionChanged += async (_, _) => await LoadComparisonAsync();
     }
 
     private void BuildUi()
     {
-        var header = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = UITheme.Navy, Padding = new Padding(18, 10, 18, 8) };
-        header.Controls.Add(new Label { Text = "ĐỐI SÁNH HỒ SƠ THI THỂ", Font = UITheme.FontHeading(13), ForeColor = Color.White, AutoSize = true, Location = new Point(18, 10) });
-        header.Controls.Add(new Label { Text = "Điểm số là gợi ý; cán bộ đối chiếu hồ sơ và quyết định việc thẩm tra.", Font = UITheme.FontRegular(9), ForeColor = UITheme.Gold, AutoSize = true, Location = new Point(20, 42) });
+        var header = new Panel { Dock = DockStyle.Top, Height = 74, BackColor = UITheme.Navy, Padding = new Padding(18, 10, 18, 8) };
+        header.Controls.Add(new Label { Text = "ĐỐI SÁNH HỒ SƠ THI THỂ & HIỂN THỊ KẾT QUẢ MATCHING", Font = UITheme.FontHeading(12.5f), ForeColor = Color.White, AutoSize = true, Location = new Point(18, 10) });
+        header.Controls.Add(new Label { Text = "Điểm số là gợi ý từ dữ liệu & AI CLIP/Embedding; cán bộ đối chiếu song song và quyết định thẩm tra.", Font = UITheme.FontRegular(9), ForeColor = UITheme.Gold, AutoSize = true, Location = new Point(20, 40) });
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(14, 12, 14, 8), BackColor = Color.White, WrapContents = false };
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 62, Padding = new Padding(14, 12, 14, 8), BackColor = Color.White, WrapContents = true };
         toolbar.Controls.Add(new Label { Text = "Hồ sơ thi thể", AutoSize = true, Margin = new Padding(2, 8, 6, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(cboThiThe);
-        toolbar.Controls.Add(new Label { Text = "Điểm tối thiểu", AutoSize = true, Margin = new Padding(12, 8, 5, 0), Font = UITheme.FontBold(9) });
+        toolbar.Controls.Add(new Label { Text = "Điểm tối thiểu", AutoSize = true, Margin = new Padding(10, 8, 5, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(nudNguong);
         btnChay.FlatAppearance.BorderSize = 0;
-        toolbar.Controls.Add(btnChay);
+        btnCompareAi.FlatAppearance.BorderSize = 0;
         btnThamTra.FlatAppearance.BorderSize = 0;
+        toolbar.Controls.Add(btnChay);
+        toolbar.Controls.Add(btnCompareAi);
         toolbar.Controls.Add(btnThamTra);
         toolbar.Controls.Add(lblStatus);
 
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 370, BackColor = UITheme.Bg, Padding = new Padding(10) };
+        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 420, BackColor = UITheme.Bg, Padding = new Padding(10) };
+
+        // Left: Candidate list with custom progress bar rendering
         var candidateCard = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(10) };
-        var title = new Label { Text = "ỨNG VIÊN TIỀM NĂNG", Dock = DockStyle.Top, Height = 32, Font = UITheme.FontBold(10), ForeColor = UITheme.Navy };
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Rank", HeaderText = "#", FillWeight = 30 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Người mất tích", FillWeight = 115 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Score", HeaderText = "Điểm", FillWeight = 48 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Level", HeaderText = "Mức độ", FillWeight = 82 });
+        var title = new Label { Text = "ỨNG VIÊN TIỀM NĂNG (XẾP HẠNG)", Dock = DockStyle.Top, Height = 30, Font = UITheme.FontBold(10), ForeColor = UITheme.Navy };
+        grid.RowTemplate.Height = 34;
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Rank", HeaderText = "#", FillWeight = 22 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Người mất tích", FillWeight = 95 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Score", HeaderText = "Điểm %", FillWeight = 62 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Level", HeaderText = "Mức độ", FillWeight = 78 });
+
         grid.CellFormatting += (_, e) =>
         {
             if (e.RowIndex < 0 || grid.Rows[e.RowIndex].Tag is not MatchOption item) return;
-            var score = item.Score ?? 0;
-            var color = score > 90 ? ColorTranslator.FromHtml("#b91c1c") : score > 75 ? ColorTranslator.FromHtml("#b45309") : score > 50 ? ColorTranslator.FromHtml("#047857") : UITheme.Muted;
+            var color = ColorForScore(item.Score);
             e.CellStyle!.ForeColor = color;
-            if (grid.Columns[e.ColumnIndex].Name == "Score") e.CellStyle.Font = UITheme.FontBold(9);
+            if (grid.Columns[e.ColumnIndex].Name is "Score" or "Level")
+                e.CellStyle.Font = UITheme.FontBold(8.8f);
         };
+
+        // Vẽ thanh progress bar trực quan ở cột Score
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (grid.Columns[e.ColumnIndex].Name != "Score") return;
+            if (grid.Rows[e.RowIndex].Tag is not MatchOption item) return;
+
+            e.PaintBackground(e.CellBounds, true);
+            var pct = Math.Clamp((double)(item.Score ?? 0), 0, 100);
+            var barColor = ColorForScore(item.Score);
+            var barRect = new Rectangle(e.CellBounds.X + 6, e.CellBounds.Bottom - 9, Math.Max(4, e.CellBounds.Width - 12), 5);
+            using (var bgBrush = new SolidBrush(ColorTranslator.FromHtml("#e2e8f0")))
+                e.Graphics!.FillRectangle(bgBrush, barRect);
+
+            var fillW = (int)(barRect.Width * (pct / 100.0));
+            if (fillW > 0)
+            {
+                using var fgBrush = new SolidBrush(barColor);
+                e.Graphics!.FillRectangle(fgBrush, barRect.X, barRect.Y, fillW, barRect.Height);
+            }
+
+            var textRect = new Rectangle(e.CellBounds.X + 4, e.CellBounds.Y + 2, e.CellBounds.Width - 8, e.CellBounds.Height - 11);
+            TextRenderer.DrawText(e.Graphics!, e.FormattedValue?.ToString() ?? "—", UITheme.FontBold(8.8f), textRect, barColor, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            e.Handled = true;
+        };
+
         candidateCard.Controls.Add(grid);
         candidateCard.Controls.Add(title);
         split.Panel1.Controls.Add(candidateCard);
 
+        // Right: Breakdown bar + Side-by-Side Comparison
+        BuildBreakdownPanel();
+
         var compare = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(4), BackColor = UITheme.Bg };
         compare.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         compare.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        compare.Controls.Add(CreateProfileCard("THI THỂ", picBody, lblBody), 0, 0);
-        compare.Controls.Add(CreateProfileCard("NGƯỜI MẤT TÍCH", picMissing, lblMissing), 1, 0);
+        compare.Controls.Add(CreateProfileCard("THI THỂ (HỒ SƠ GỐC)", picBody, lblBody), 0, 0);
+        compare.Controls.Add(CreateProfileCard("NGƯỜI MẤT TÍCH (ỨNG VIÊN)", picMissing, lblMissing), 1, 0);
+
         split.Panel2.Controls.Add(compare);
+        split.Panel2.Controls.Add(pnlBreakdown);
 
         Controls.Add(split);
         Controls.Add(toolbar);
         Controls.Add(header);
+    }
+
+    private void BuildBreakdownPanel()
+    {
+        pnlBreakdown.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Line);
+            e.Graphics.DrawRectangle(pen, 0, 0, pnlBreakdown.Width - 1, pnlBreakdown.Height - 1);
+        };
+
+        var topRow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 30, WrapContents = false };
+        topRow.Controls.Add(new Label { Text = "KẾT QUẢ ĐỐI SÁNH:", AutoSize = true, Font = UITheme.FontBold(9.5f), ForeColor = UITheme.Navy, Margin = new Padding(0, 4, 8, 0) });
+        topRow.Controls.Add(lblTotalBadge);
+        topRow.Controls.Add(lblLevelBadge);
+        topRow.Controls.Add(lblAiFaceResult);
+
+        pnlTotalBar.Paint += (_, e) =>
+        {
+            var pct = Math.Clamp((double)_currentScore, 0, 100);
+            var w = (int)(pnlTotalBar.Width * (pct / 100.0));
+            if (w > 0)
+            {
+                using var br = new SolidBrush(ColorForScore(_currentScore));
+                e.Graphics.FillRectangle(br, 0, 0, w, pnlTotalBar.Height);
+            }
+        };
+
+        var criteriaTable = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1, Padding = new Padding(0, 6, 0, 0) };
+        for (int i = 0; i < 4; i++)
+        {
+            criteriaTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            var (key, title, lblVal, bar) = _criteriaBars[i];
+            var box = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 10, 0) };
+            var hdr = new Panel { Dock = DockStyle.Top, Height = 20 };
+            var lblTitle = new Label { Text = title, Dock = DockStyle.Left, AutoSize = true, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8.5f) };
+            lblVal.Dock = DockStyle.Right;
+            lblVal.Text = "—";
+            hdr.Controls.Add(lblVal);
+            hdr.Controls.Add(lblTitle);
+
+            bar.Dock = DockStyle.Top;
+            var capturedKey = key;
+            bar.Paint += (_, e) =>
+            {
+                if (_criteriaValues.TryGetValue(capturedKey, out var v) && v.HasValue)
+                {
+                    var w = (int)(bar.Width * Math.Clamp((double)v.Value, 0, 100) / 100.0);
+                    if (w > 0)
+                    {
+                        using var br = new SolidBrush(ColorForScore(v));
+                        e.Graphics.FillRectangle(br, 0, 0, w, bar.Height);
+                    }
+                }
+            };
+
+            box.Controls.Add(bar);
+            box.Controls.Add(hdr);
+            criteriaTable.Controls.Add(box, i, 0);
+        }
+
+        lblCriteriaRaw.Dock = DockStyle.Bottom;
+        lblCriteriaRaw.Height = 18;
+        pnlBreakdown.Controls.Add(criteriaTable);
+        pnlBreakdown.Controls.Add(lblCriteriaRaw);
+        pnlBreakdown.Controls.Add(pnlTotalBar);
+        pnlBreakdown.Controls.Add(topRow);
     }
 
     private static Panel CreateProfileCard(string title, PictureBox picture, Label details)
@@ -114,7 +246,7 @@ public sealed class FrmDoiSanhXacMinh : Form
         var card = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(12), Margin = new Padding(5) };
         var heading = new Label { Text = title, Dock = DockStyle.Top, Height = 30, Font = UITheme.FontBold(10), ForeColor = UITheme.Navy };
         picture.Dock = DockStyle.Top;
-        picture.Height = 220;
+        picture.Height = 210;
         details.Dock = DockStyle.Fill;
         card.Controls.Add(details);
         card.Controls.Add(picture);
@@ -172,6 +304,7 @@ public sealed class FrmDoiSanhXacMinh : Form
 
         btnChay.Enabled = false;
         btnThamTra.Enabled = false;
+        btnCompareAi.Enabled = false;
         lblStatus.Text = "Đang tính điểm và xếp hạng…";
         matches.Clear();
         grid.Rows.Clear();
@@ -213,6 +346,8 @@ public sealed class FrmDoiSanhXacMinh : Form
     {
         if (grid.CurrentRow?.Tag is not MatchOption match) return;
         btnThamTra.Enabled = AccessControl.Can(ResourceVerification, ActionCreate) && match.Status == "ChoXuLy";
+        UpdateBreakdownUi(match);
+
         try
         {
             using var db = Program.NewDb();
@@ -230,21 +365,118 @@ public sealed class FrmDoiSanhXacMinh : Form
             using var reader = await command.ExecuteReaderAsync();
             if (!await reader.ReadAsync()) { ClearComparison(); return; }
 
-            var bodyText = $"Mã hồ sơ: #{match.BodyId}\r\nThời gian phát hiện: {Val(reader, 1)}\r\nĐịa điểm: {Val(reader, 0)}\r\nGiới tính: {Val(reader, 2)}\r\nTuổi ước lượng: {Val(reader, 3)}\r\nChiều cao: {Val(reader, 4)} cm\r\n\r\nĐặc điểm cơ thể:\r\n{Val(reader, 5)}";
-            var missingText = $"{reader.GetString(6)} · Hồ sơ #{match.MissingId}\r\nNgày sinh: {Val(reader, 7)}\r\nGiới tính: {Val(reader, 8)}\r\nThời gian mất tích: {Val(reader, 9)}\r\nNơi mất tích: {Val(reader, 10)}\r\nChiều cao: {Val(reader, 11)} cm\r\n\r\nĐặc điểm nhận dạng:\r\n{Val(reader, 12)}";
-            lblBody.Text = bodyText;
-            lblMissing.Text = missingText;
+            lblBody.Text = $"Mã hồ sơ: #{match.BodyId}\r\nThời gian phát hiện: {Val(reader, 1)}\r\nĐịa điểm: {Val(reader, 0)}\r\nGiới tính: {Val(reader, 2)}\r\nTuổi ước lượng: {Val(reader, 3)}\r\nChiều cao: {Val(reader, 4)} cm\r\n\r\nĐặc điểm cơ thể:\r\n{Val(reader, 5)}";
+            lblMissing.Text = $"{reader.GetString(6)} · Hồ sơ #{match.MissingId}\r\nNgày sinh: {Val(reader, 7)}\r\nGiới tính: {Val(reader, 8)}\r\nThời gian mất tích: {Val(reader, 9)}\r\nNơi mất tích: {Val(reader, 10)}\r\nChiều cao: {Val(reader, 11)} cm\r\n\r\nĐặc điểm nhận dạng:\r\n{Val(reader, 12)}";
             reader.Close();
-            await LoadFirstImageAsync(match.BodyId, "MaHoSoThiThe", picBody);
-            await LoadFirstImageAsync(match.MissingId, "MaHoSoMatTich", picMissing);
+
+            _lastBodyBytes = await LoadFirstImageAsync(match.BodyId, "MaHoSoThiThe", picBody);
+            _lastMissingBytes = await LoadFirstImageAsync(match.MissingId, "MaHoSoMatTich", picMissing);
+            btnCompareAi.Enabled = _lastBodyBytes != null && _lastMissingBytes != null;
             lblStatus.Text = $"Đang xem #{match.BodyId} ↔ #{match.MissingId} · {match.Score:0.##}% · {LabelFor(match.Score)}";
         }
         catch (Exception ex) { lblStatus.Text = "Không tải được thông tin so sánh: " + ex.Message; }
     }
 
-    private async Task LoadFirstImageAsync(long profileId, string foreignKey, PictureBox target)
+    private void UpdateBreakdownUi(MatchOption match)
     {
-        if (!AccessControl.Can(ResourceFile, ActionView)) { target.Image = null; return; }
+        _currentScore = match.Score ?? 0;
+        var color = ColorForScore(match.Score);
+        lblTotalBadge.Text = match.Score.HasValue ? $"{match.Score:0.0}%" : "—";
+        lblTotalBadge.BackColor = Color.FromArgb(24, color);
+        lblTotalBadge.ForeColor = color;
+
+        lblLevelBadge.Text = LabelFor(match.Score);
+        lblLevelBadge.BackColor = color;
+        lblLevelBadge.ForeColor = Color.White;
+
+        lblAiFaceResult.Text = "";
+        lblCriteriaRaw.Text = string.IsNullOrWhiteSpace(match.Criteria)
+            ? "Chi tiết tiêu chí: chưa có dữ liệu phân rã."
+            : $"Chuỗi tiêu chí: {match.Criteria}";
+
+        _criteriaValues.Clear();
+        ParseCriteriaScores(match.Criteria, _criteriaValues);
+
+        foreach (var (key, _, lblVal, bar) in _criteriaBars)
+        {
+            if (_criteriaValues.TryGetValue(key, out var val) && val.HasValue)
+            {
+                lblVal.Text = $"{val.Value:0.#}%";
+                lblVal.ForeColor = ColorForScore(val);
+            }
+            else
+            {
+                lblVal.Text = "—";
+                lblVal.ForeColor = UITheme.Muted;
+            }
+            bar.Invalidate();
+        }
+        pnlTotalBar.Invalidate();
+    }
+
+    public static void ParseCriteriaScores(string? criteria, Dictionary<string, decimal?> target)
+    {
+        if (string.IsNullOrWhiteSpace(criteria)) return;
+        // 1. Thử parse JSON nếu chuỗi TieuChi ở dạng JSON
+        if (criteria.TrimStart().StartsWith("{"))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(criteria);
+                foreach (var prop in doc.RootElement.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetDecimal(out var num))
+                        target[prop.Name] = num;
+                }
+                return;
+            }
+            catch { /* fallback sang regex */ }
+        }
+
+        // 2. Parse dạng "CoBan=85.5, DiaDiem=70, ThoiGian=90, HinhAnh=82.3" hoặc "CoBan: 85.5% | ..."
+        var matches = Regex.Matches(criteria, @"(CoBan|DiaDiem|ThoiGian|HinhAnh)\s*[:=]\s*(\d+(?:[.,]\d+)?)", RegexOptions.IgnoreCase);
+        foreach (Match m in matches)
+        {
+            var rawNum = m.Groups[2].Value.Replace(',', '.');
+            if (decimal.TryParse(rawNum, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var num))
+                target[m.Groups[1].Value] = num;
+        }
+    }
+
+    private async Task CompareSelectedImagesWithAiAsync()
+    {
+        if (_lastBodyBytes == null || _lastMissingBytes == null)
+        {
+            MessageBox.Show(this, "Cần có đủ ảnh ở cả hai hồ sơ để chạy so sánh AI.", "Thiếu ảnh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        btnCompareAi.Enabled = false;
+        lblAiFaceResult.Text = "⏳ Đang gọi AI CLIP/Embedding…";
+        try
+        {
+            var res = await AiResultClient.CompareFacesAsync(_lastBodyBytes, "body.jpg", _lastMissingBytes, "missing.jpg");
+            _criteriaValues["HinhAnh"] = (decimal)res.SimilarityScore;
+            var (_, _, lblVal, bar) = _criteriaBars[3];
+            lblVal.Text = $"{res.SimilarityScore:0.#}%";
+            lblVal.ForeColor = ColorForScore((decimal)res.SimilarityScore);
+            bar.Invalidate();
+
+            var faceTag = (res.FaceDetectedA || res.FaceDetectedB) ? "Có nhận diện khuôn mặt" : "So khớp toàn ảnh (Embedding)";
+            lblAiFaceResult.Text = $"| 🤖 AI Ảnh: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag})";
+        }
+        catch (Exception ex)
+        {
+            lblAiFaceResult.Text = $"| ⚠ AI: {ex.Message}";
+        }
+        finally
+        {
+            btnCompareAi.Enabled = _lastBodyBytes != null && _lastMissingBytes != null;
+        }
+    }
+
+    private async Task<byte[]?> LoadFirstImageAsync(long profileId, string foreignKey, PictureBox target)
+    {
+        if (!AccessControl.Can(ResourceFile, ActionView)) { target.Image = null; return null; }
         using var db = Program.NewDb();
         var conn = db.Database.GetDbConnection();
         if (conn.State != ConnectionState.Open) await conn.OpenAsync();
@@ -252,15 +484,16 @@ public sealed class FrmDoiSanhXacMinh : Form
         cmd.CommandText = $"SELECT TOP (1) MaHinhAnh FROM dbo.HinhAnh WHERE {foreignKey} = @id AND TrangThai = N'HoatDong' ORDER BY ThoiGianTaiLen DESC";
         AddParam(cmd, "@id", profileId);
         var value = await cmd.ExecuteScalarAsync();
-        if (value is not long imageId) { target.Image = null; return; }
+        if (value is not long imageId) { target.Image = null; return null; }
 
         var service = new ImageService(db);
         var imageBytes = await service.DocDuLieuHinhAnhAsync(imageId, coQuyenXemNhayCam: true);
-        if (imageBytes == null) { target.Image = null; return; }
+        if (imageBytes == null) { target.Image = null; return null; }
         using var stream = new MemoryStream(imageBytes);
         using var loaded = Image.FromStream(stream);
         target.Image?.Dispose();
         target.Image = new Bitmap(loaded);
+        return imageBytes;
     }
 
     private async Task CreateVerificationAsync()
@@ -284,12 +517,35 @@ public sealed class FrmDoiSanhXacMinh : Form
 
     private void ClearComparison()
     {
+        _currentScore = 0;
+        _criteriaValues.Clear();
+        lblTotalBadge.Text = "—";
+        lblLevelBadge.Text = "Chưa chọn";
+        lblLevelBadge.BackColor = UITheme.Muted;
+        lblCriteriaRaw.Text = "";
+        lblAiFaceResult.Text = "";
+        foreach (var (_, _, lblVal, bar) in _criteriaBars)
+        {
+            lblVal.Text = "—";
+            bar.Invalidate();
+        }
+        pnlTotalBar.Invalidate();
+
         lblBody.Text = "Chọn một ứng viên để so sánh.";
         lblMissing.Text = "Chưa chọn hồ sơ người mất tích.";
+        _lastBodyBytes = _lastMissingBytes = null;
         picBody.Image?.Dispose();
         picMissing.Image?.Dispose();
         picBody.Image = picMissing.Image = null;
     }
+
+    private static Color ColorForScore(decimal? score) => score switch
+    {
+        > 90 => ColorTranslator.FromHtml("#dc2626"), // Đỏ - Ưu tiên
+        > 75 => ColorTranslator.FromHtml("#d97706"), // Cam - Cần xác minh
+        > 50 => ColorTranslator.FromHtml("#16a34a"), // Xanh - Có khả năng
+        _ => ColorTranslator.FromHtml("#64748b")     // Xám - Thấp
+    };
 
     private static string LabelFor(decimal? score) => score switch
     {

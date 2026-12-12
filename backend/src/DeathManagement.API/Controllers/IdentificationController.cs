@@ -165,4 +165,86 @@ public sealed class IdentificationController : ControllerBase
         };
         return Created($"/api/v1/verifications/history?maHoSoThiThe={match.MaHoSoThiThe}&maHoSoMatTich={match.MaHoSoMatTich}", created);
     }
+
+    /// <summary>So sánh trực tiếp ảnh thi thể và ảnh người mất tích qua AI CLIP/Embedding (Task 9.4 & 9.5).</summary>
+    [HttpPost("compare-images")]
+    public async Task<ActionResult<object>> CompareImages(
+        [FromBody] CompareProfileImagesRequest request,
+        CancellationToken ct = default)
+    {
+        AccessControl.RequireAny((ResourceMatching, ActionView), (ResourceMatching, ActionCreate));
+        if (request.MaHoSoThiThe <= 0 || request.MaHoSoMatTich <= 0)
+            return BadRequest(new { message = "Mã hồ sơ thi thể và người mất tích phải hợp lệ." });
+
+        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        var db = _db ?? ownedDb!;
+
+        var bodyImgId = await db.Images
+            .Where(x => x.MaHoSoThiThe == request.MaHoSoThiThe && x.TrangThai == "HoatDong")
+            .OrderByDescending(x => x.ThoiGianTaiLen)
+            .Select(x => (long?)x.MaHinhAnh)
+            .FirstOrDefaultAsync(ct);
+
+        var missingImgId = await db.Images
+            .Where(x => x.MaHoSoMatTich == request.MaHoSoMatTich && x.TrangThai == "HoatDong")
+            .OrderByDescending(x => x.ThoiGianTaiLen)
+            .Select(x => (long?)x.MaHinhAnh)
+            .FirstOrDefaultAsync(ct);
+
+        if (!bodyImgId.HasValue || !missingImgId.HasValue)
+        {
+            return BadRequest(new
+            {
+                message = !bodyImgId.HasValue && !missingImgId.HasValue
+                    ? "Cả hai hồ sơ đều chưa có hình ảnh để đối sánh AI."
+                    : !bodyImgId.HasValue
+                        ? "Hồ sơ thi thể chưa có hình ảnh để đối sánh AI."
+                        : "Hồ sơ người mất tích chưa có hình ảnh để đối sánh AI."
+            });
+        }
+
+        var imageService = new ImageService(db);
+        var bytesA = await imageService.DocDuLieuHinhAnhAsync(bodyImgId.Value, coQuyenXemNhayCam: true);
+        var bytesB = await imageService.DocDuLieuHinhAnhAsync(missingImgId.Value, coQuyenXemNhayCam: true);
+        if (bytesA == null || bytesB == null)
+            return NotFound(new { message = "Không đọc được tệp ảnh từ kho lưu trữ." });
+
+        try
+        {
+            var aiRes = await AiResultClient.CompareFacesAsync(
+                bytesA, $"body_{bodyImgId.Value}.jpg",
+                bytesB, $"missing_{missingImgId.Value}.jpg",
+                threshold: 75.0,
+                preferFace: true,
+                ct: ct);
+
+            return Ok(new
+            {
+                maHoSoThiThe = request.MaHoSoThiThe,
+                maHoSoMatTich = request.MaHoSoMatTich,
+                bodyImageId = bodyImgId.Value,
+                missingImageId = missingImgId.Value,
+                aiRes.SimilarityScore,
+                aiRes.CosineSimilarity,
+                aiRes.EuclideanDistance,
+                aiRes.IsMatch,
+                aiRes.Confidence,
+                aiRes.MatchLevel,
+                aiRes.FaceDetectedA,
+                aiRes.FaceDetectedB,
+                aiRes.EmbeddingDim,
+                aiRes.ModelName
+            });
+        }
+        catch (AiServiceException ex)
+        {
+            return StatusCode(503, new { message = ex.Message, code = ex.Code });
+        }
+    }
+}
+
+public sealed class CompareProfileImagesRequest
+{
+    public long MaHoSoThiThe { get; set; }
+    public long MaHoSoMatTich { get; set; }
 }
