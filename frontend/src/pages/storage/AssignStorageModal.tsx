@@ -218,7 +218,7 @@ export const AssignStorageModal: React.FC<AssignStorageModalProps> = ({
               </label>
             </div>
 
-            <div className="border border-slate-200 rounded-lg max-h-56 overflow-y-auto">
+            <div className="border border-slate-200 rounded-lg max-h-56 overflow-auto">
               {loading ? (
                 <div className="p-6 text-center text-sm text-slate-500">
                   Đang tải danh sách ngăn lưu trữ còn trống...

@@ -6,8 +6,17 @@ import { layViewState } from './aiResultUtils';
 import { EmptyState, ErrorState, LoadingState, ProcessingState, RetryingState } from './AiResultStates';
 import { ImagePanel, LocationsPanel, MetaPanel, ObjectsPanel, OcrPanel, PartialTable } from './AiResultPanels';
 import AiReviewForm from './AiReviewForm';
+import AiApplyToProfileCard from './AiApplyToProfileCard';
 
-export default function AiResultView({ requestId }: { requestId: string }) {
+export default function AiResultView({
+    requestId,
+    bodyId,
+    incidentId,
+}: {
+    requestId: string;
+    bodyId?: number;
+    incidentId?: number;
+}) {
     const { data, loading, retrying, error, reload } = useAiResult(requestId);
     const view = layViewState(data, loading, retrying, error);
     const roleId = authService.getSession()?.user.maVaiTro;
@@ -40,6 +49,7 @@ export default function AiResultView({ requestId }: { requestId: string }) {
                     <LocationsPanel items={data.locations} />
                 </div>
             </div>
+            <AiApplyToProfileCard data={data} bodyId={bodyId} incidentId={incidentId} />
             {canReview
                 ? <AiReviewForm items={reviewItems} initial={data.review}
                     onSave={(input) => aiResultService.saveReview(data.requestId, input)} />

@@ -26,7 +26,7 @@ public sealed class IdentificationController : ControllerBase
         IIdentificationService? service = null,
         ApplicationDbContext? db = null)
     {
-        _service = service ?? new IdentificationService();
+        _service = service ?? new IdentificationService(repository: null, db: db);
         _db = db;
     }
 
@@ -108,6 +108,45 @@ public sealed class IdentificationController : ControllerBase
             return NotFound(new { message = ex.Message });
         }
         catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Tính và phân rã điểm tương đồng theo trọng số động trong ThamSoHeThong (Task 9.2).</summary>
+    [HttpPost("similarity-score")]
+    public async Task<ActionResult<SimilarityBreakdownDto>> CalculateSimilarityScore(
+        [FromBody] SimilarityScoreRequest request)
+    {
+        AccessControl.Require(ResourceMatching, ActionView);
+        try
+        {
+            var result = await _service.CalculateSimilarityScoreAsync(
+                request.DiemCoBan,
+                request.DiemDiaDiem,
+                request.DiemThoiGian);
+            return Ok(result);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Kết hợp điểm dữ liệu SQL + điểm hình ảnh AI theo tỷ trọng chuẩn 30/25/20/15/10 và cập nhật bảng DoiSanh (Task 9.7).
+    /// </summary>
+    [HttpPost("combined-score")]
+    public async Task<ActionResult<CombinedMatchScoreDto>> CalculateCombinedScore(
+        [FromBody] CombinedMatchScoreRequest request)
+    {
+        AccessControl.Require(ResourceMatching, ActionCreate);
+        try
+        {
+            var result = await _service.CalculateCombinedMatchScoreAsync(request);
+            return Ok(result);
+        }
+        catch (ArgumentOutOfRangeException ex)
         {
             return BadRequest(new { message = ex.Message });
         }

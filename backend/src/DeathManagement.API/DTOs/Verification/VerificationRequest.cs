@@ -14,6 +14,7 @@ public sealed class CreateVerificationRequest
 /// </summary>
 public sealed class ConcludeVerificationRequest
 {
+    public string? PhuongPhap { get; set; }
     public string KetLuan { get; set; } = string.Empty;
     public string? NhanXet { get; set; }
     public decimal? MucDoChacChan { get; set; }

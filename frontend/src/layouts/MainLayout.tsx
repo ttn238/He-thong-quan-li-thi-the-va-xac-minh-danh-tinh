@@ -191,6 +191,13 @@ export function buildDefaultNavItems(): AppNavItem[] {
             visible: canViewAi,
         },
         {
+            to: '/handover',
+            label: 'Bàn giao thi thể',
+            icon: 'shield',
+            matchPrefixes: ['/handover'],
+            visible: canViewStorage,
+        },
+        {
             to: '/users',
             label: 'Quản trị người dùng',
             icon: 'users',
@@ -270,14 +277,20 @@ export default function MainLayout({
     const { user, donVi } = useAuth();
     const location = useLocation();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
     useEffect(() => {
         if (!mobileMenuOpen) return;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') setMobileMenuOpen(false);
         };
         window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', onKeyDown);
+        };
     }, [mobileMenuOpen]);
 
     const visibleNavItems = useMemo(
@@ -309,50 +322,60 @@ export default function MainLayout({
         );
     };
 
-    const sidebarContent = (
+    const renderSidebar = (compact: boolean) => (
         <div className="flex h-full flex-col bg-navy text-white select-none">
             <Link
                 to="/dashboard"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-[68px] shrink-0 items-center gap-3 bg-navy-dark px-4 border-b border-white/10 no-underline"
+                className={`flex h-[68px] shrink-0 items-center bg-navy-dark border-b border-white/10 no-underline ${
+                    compact ? 'justify-center px-2' : 'gap-3 px-4'
+                }`}
+                title="Trang chủ"
             >
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gold/60 bg-navy text-gold font-bold text-sm">
                     QL
                 </div>
-                <div className="min-w-0">
-                    <div className="text-xs font-bold leading-tight text-white truncate">
-                        Hệ thống Quản lý
+                {!compact && (
+                    <div className="min-w-0">
+                        <div className="text-xs font-bold leading-tight text-white truncate">
+                            Hệ thống Quản lý
+                        </div>
+                        <div className="text-[11px] font-semibold text-gold leading-tight truncate">
+                            Thi thể &amp; Xác minh
+                        </div>
                     </div>
-                    <div className="text-[11px] font-semibold text-gold leading-tight truncate">
-                        Thi thể &amp; Xác minh
-                    </div>
-                </div>
+                )}
             </Link>
 
-            <div className="px-4 pt-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Danh mục nghiệp vụ
-            </div>
+            {!compact && (
+                <div className="px-4 pt-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Danh mục nghiệp vụ
+                </div>
+            )}
 
-            <nav className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-1" aria-label="Điều hướng chính">
+            <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1" aria-label="Điều hướng chính">
                 {visibleNavItems.map((item) => {
                     const active = isItemActive(item);
                     return (
                         <NavLink
                             key={item.to}
                             to={item.to}
+                            title={item.label}
                             aria-current={active ? 'page' : undefined}
                             onClick={() => setMobileMenuOpen(false)}
-                            className={`flex items-center justify-between gap-2.5 rounded-r-lg px-3 py-2.5 text-[13px] transition-colors border-l-[3px] no-underline ${
+                            className={`flex items-center rounded-r-lg py-2.5 text-[13px] transition-colors border-l-[3px] no-underline ${
+                                compact ? 'justify-center px-2' : 'justify-between gap-2.5 px-3'
+                            } ${
                                 active
                                     ? 'border-gold bg-sidebar-active text-white font-semibold'
                                     : 'border-transparent text-slate-200 hover:bg-sidebar-hover hover:text-white font-medium'
                             }`}
                         >
-                            <span className="flex items-center gap-2.5 min-w-0">
+                            <span className={`flex items-center min-w-0 ${compact ? 'justify-center' : 'gap-2.5'}`}>
                                 <NavIcon name={item.icon} />
-                                <span className="truncate">{item.label}</span>
+                                {!compact && <span className="truncate">{item.label}</span>}
                             </span>
-                            {item.badge && (
+                            {!compact && item.badge && (
                                 <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold">
                                     {item.badge}
                                 </span>
@@ -362,8 +385,8 @@ export default function MainLayout({
                 })}
             </nav>
 
-            <div className="flex h-9 shrink-0 items-center justify-center bg-navy-dark border-t border-white/10 px-3 text-[11px] text-slate-400">
-                Lưu hành nội bộ • v1.0.0
+            <div className="flex h-9 shrink-0 items-center justify-center bg-navy-dark border-t border-white/10 px-2 text-[11px] text-slate-400">
+                {compact ? 'v1.0' : 'Lưu hành nội bộ • v1.0.0'}
             </div>
         </div>
     );
@@ -382,8 +405,8 @@ export default function MainLayout({
 
             <div className="flex-1 flex min-h-0">
                 {/* Desktop Fixed Sidebar */}
-                <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-[calc(100vh-26px)]">
-                    {sidebarContent}
+                <aside className={`hidden lg:block shrink-0 sticky top-0 h-[calc(100vh-26px)] transition-all duration-200 ${sidebarCollapsed ? 'w-[68px]' : 'w-60'}`}>
+                    {renderSidebar(sidebarCollapsed)}
                 </aside>
 
                 {/* Mobile Drawer Sidebar */}
@@ -395,7 +418,7 @@ export default function MainLayout({
                             aria-hidden="true"
                         />
                         <aside className="relative z-10 w-64 max-w-[80vw] h-full shadow-xl">
-                            {sidebarContent}
+                            {renderSidebar(false)}
                         </aside>
                     </div>
                 )}
@@ -413,6 +436,18 @@ export default function MainLayout({
                             >
                                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
                                     <path d="M4 6h16M4 12h16M4 18h16" />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSidebarCollapsed((v) => !v)}
+                                className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-line bg-soft text-navy hover:bg-slate-100 cursor-pointer shrink-0"
+                                title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+                                aria-label={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+                                aria-expanded={!sidebarCollapsed}
+                            >
+                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    {sidebarCollapsed ? <path d="m9 18 6-6-6-6" /> : <path d="m15 18-6-6 6-6" />}
                                 </svg>
                             </button>
                             <div className="min-w-0">

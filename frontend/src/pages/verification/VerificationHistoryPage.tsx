@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import VerificationHistoryTable from './VerificationHistoryTable';
 
 const VerificationHistoryPage: React.FC = () => {
@@ -33,11 +33,19 @@ const VerificationHistoryPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl p-6 space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Lịch sử Xác minh &amp; Phê duyệt</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Tra cứu đầy đủ các lần thẩm tra, kết luận, trình duyệt, phê duyệt/từ chối và nhật ký hệ thống
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">📜 Lịch sử Xác minh &amp; Phê duyệt</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Tra cứu đầy đủ các lần thẩm tra, kết luận, trình duyệt, phê duyệt/từ chối và nhật ký hệ thống
+          </p>
+        </div>
+        <Link
+          to="/verifications"
+          className="rounded-lg bg-[#0f2b4d] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+        >
+          ⚖️ Mở phiên thẩm tra &amp; phê duyệt
+        </Link>
       </div>
 
       <form

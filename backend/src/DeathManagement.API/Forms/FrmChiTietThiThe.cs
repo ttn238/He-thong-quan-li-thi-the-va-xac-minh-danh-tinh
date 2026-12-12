@@ -176,6 +176,18 @@ public sealed class FrmChiTietThiThe : Form
         Font = UITheme.FontBold(8.5f),
         Cursor = Cursors.Hand
     };
+    private readonly Button btnPhanTichAI = new()
+    {
+        Text = "🤖 Phân tích AI",
+        AutoSize = true,
+        MinimumSize = new Size(135, 30),
+        Padding = new Padding(8, 2, 8, 2),
+        BackColor = UITheme.Navy,
+        ForeColor = UITheme.DeusGold,
+        FlatStyle = FlatStyle.Flat,
+        Font = UITheme.FontBold(8.5f),
+        Cursor = Cursors.Hand
+    };
     private readonly DataGridView dgvHinhAnh = CreateStyledGrid();
     private readonly PictureBox picPreview = new()
     {
@@ -604,8 +616,11 @@ public sealed class FrmChiTietThiThe : Form
             AutoSize = true
         };
         btnXemChiTietAnh.FlatAppearance.BorderColor = UITheme.Line;
+        btnPhanTichAI.FlatAppearance.BorderSize = 0;
+        btnPhanTichAI.Margin = new Padding(8, 0, 0, 0);
         btnTaiThemAnh.Margin = new Padding(8, 0, 0, 0);
         flowBtn.Controls.Add(btnTaiThemAnh);
+        flowBtn.Controls.Add(btnPhanTichAI);
         flowBtn.Controls.Add(btnXemChiTietAnh);
 
         pnlBar.Controls.Add(lblDemHinhAnh);
@@ -628,6 +643,7 @@ public sealed class FrmChiTietThiThe : Form
             if (e.RowIndex >= 0) await MoChiTietAnhAsync();
         };
         btnXemChiTietAnh.Click += async (_, _) => await MoChiTietAnhAsync();
+        btnPhanTichAI.Click += async (_, _) => await MoPhanTichAiAsync();
         btnTaiThemAnh.Click += async (_, _) =>
         {
             if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceFile, AuthorizationPolicies.ActionCreate))
@@ -1053,6 +1069,8 @@ public sealed class FrmChiTietThiThe : Form
         btnTaiThemAnh.Visible = AccessControl.Can(AuthorizationPolicies.ResourceFile, AuthorizationPolicies.ActionCreate);
         btnTaiThemAnh.Enabled = !isClosed;
         btnXemChiTietAnh.Enabled = dto.HinhAnh.Count > 0;
+        btnPhanTichAI.Visible = AccessControl.Can(AuthorizationPolicies.ResourceAiResult, AuthorizationPolicies.ActionView);
+        btnPhanTichAI.Enabled = dto.HinhAnh.Count > 0;
         tabHinhAnh.Text = $"Hình ảnh ({dto.HinhAnh.Count})";
         HienThiXemTruocAnh();
 
@@ -1122,10 +1140,12 @@ public sealed class FrmChiTietThiThe : Form
         {
             lblAnhMeta.Text = "Chọn một hình ảnh trong danh sách để xem trước (nhấp đúp để mở trình xem phóng to).";
             btnXemChiTietAnh.Enabled = false;
+            btnPhanTichAI.Enabled = false;
             return;
         }
 
         btnXemChiTietAnh.Enabled = true;
+        btnPhanTichAI.Enabled = true;
         lblAnhMeta.Text = $"{img.TenGoc} ({img.KichThuocHienThi})\nLoại: {img.LoaiHinhAnh} · {img.NhanNhayCam} · Người tải: {img.NguoiTaiLen}";
 
         if (img.DuongDan == "PRIVATE_PROTECTED_IMAGE")
@@ -1150,6 +1170,65 @@ public sealed class FrmChiTietThiThe : Form
         catch
         {
             // Giữ khung xem trước trống nếu tệp vật lý không tồn tại trên máy hiện tại
+        }
+    }
+
+    private async Task MoPhanTichAiAsync()
+    {
+        if (dgvHinhAnh.CurrentRow?.DataBoundItem is not BodyImageItemDto img)
+            return;
+
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceAiResult, AuthorizationPolicies.ActionView))
+            return;
+
+        if (img.DuongDan == "PRIVATE_PROTECTED_IMAGE")
+        {
+            MessageBox.Show(this, "Bạn không có quyền truy cập tệp ảnh nhạy cảm này để phân tích AI.", "Giới hạn quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var path = File.Exists(img.DuongDan) ? img.DuongDan : null;
+        using var frmAi = new FrmKetQuaAI(path, $"Body#{_maHoSoThiThe}");
+        var applied = false;
+
+        frmAi.LocationApplied += loc =>
+        {
+            var text = string.Join(", ", new[] { loc.Name, loc.AdminArea }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                txtDiaDiem.Text = text;
+                applied = true;
+            }
+        };
+        frmAi.ProfileApplied += payload =>
+        {
+            if (!string.IsNullOrWhiteSpace(payload.DiaDiem))
+                txtDiaDiem.Text = payload.DiaDiem;
+            var summary = payload.BuildSummary();
+            if (!string.IsNullOrWhiteSpace(summary))
+                txtDacDiem.Text = string.IsNullOrWhiteSpace(txtDacDiem.Text)
+                    ? summary
+                    : $"{txtDacDiem.Text.Trim()}\r\n\r\n[AI]\r\n{summary}";
+            applied = true;
+        };
+
+        frmAi.ShowDialog(this);
+
+        if (applied && _current != null && AccessControl.Can(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate))
+        {
+            var req = new UpdateBodyRequest
+            {
+                ThoiGianPhatHien = dtpThoiGian.Value,
+                DiaDiem = txtDiaDiem.Text.Trim(),
+                GioiTinh = cboGioiTinh.SelectedItem?.ToString(),
+                TuoiUocLuong = chkTuoiNull.Checked ? null : (short)nudTuoi.Value,
+                ChieuCao = chkChieuCaoNull.Checked ? null : nudChieuCao.Value,
+                DacDiemCoThe = txtDacDiem.Text.Trim()
+            };
+            using var db = Program.NewDb();
+            await new BodyService(new BodyRepository(db)).CapNhatAsync(_maHoSoThiThe, req);
+            _changed = true;
+            await TaiDuLieuAsync();
         }
     }
 

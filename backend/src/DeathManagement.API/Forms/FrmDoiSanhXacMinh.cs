@@ -95,7 +95,7 @@ public sealed class FrmDoiSanhXacMinh : Form
         header.Controls.Add(new Label { Text = "ĐỐI SÁNH HỒ SƠ THI THỂ & HIỂN THỊ KẾT QUẢ MATCHING", Font = UITheme.FontHeading(12.5f), ForeColor = Color.White, AutoSize = true, Location = new Point(18, 10) });
         header.Controls.Add(new Label { Text = "Điểm số là gợi ý từ dữ liệu & AI CLIP/Embedding; cán bộ đối chiếu song song và quyết định thẩm tra.", Font = UITheme.FontRegular(9), ForeColor = UITheme.Gold, AutoSize = true, Location = new Point(20, 40) });
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 62, Padding = new Padding(14, 12, 14, 8), BackColor = Color.White, WrapContents = true };
+        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(14, 10, 14, 8), BackColor = Color.White, WrapContents = true };
         toolbar.Controls.Add(new Label { Text = "Hồ sơ thi thể", AutoSize = true, Margin = new Padding(2, 8, 6, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(cboThiThe);
         toolbar.Controls.Add(new Label { Text = "Điểm tối thiểu", AutoSize = true, Margin = new Padding(10, 8, 5, 0), Font = UITheme.FontBold(9) });
@@ -108,7 +108,12 @@ public sealed class FrmDoiSanhXacMinh : Form
         toolbar.Controls.Add(btnThamTra);
         toolbar.Controls.Add(lblStatus);
 
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 420, BackColor = UITheme.Bg, Padding = new Padding(10) };
+        var split = new SplitContainer { Dock = DockStyle.Fill, BackColor = UITheme.Bg, Padding = new Padding(10) };
+        Shown += (_, _) =>
+        {
+            if (split.Width > 100)
+                split.SplitterDistance = Math.Clamp(420, split.Panel1MinSize, split.Width - split.Panel2MinSize);
+        };
 
         // Left: Candidate list with custom progress bar rendering
         var candidateCard = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(10) };

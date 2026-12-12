@@ -228,8 +228,12 @@ public sealed class FrmLichSuXacMinh : Form
         {
             Dock = DockStyle.Fill,
             Orientation = Orientation.Horizontal,
-            SplitterDistance = 330,
             BackColor = UITheme.Bg
+        };
+        Shown += (_, _) =>
+        {
+            if (split.Height > 100)
+                split.SplitterDistance = Math.Clamp(330, split.Panel1MinSize, split.Height - split.Panel2MinSize);
         };
         split.Panel1.Controls.Add(dgvPhien);
 

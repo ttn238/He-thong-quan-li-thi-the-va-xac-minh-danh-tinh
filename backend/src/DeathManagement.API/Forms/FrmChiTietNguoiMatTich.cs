@@ -313,8 +313,12 @@ public sealed class FrmChiTietNguoiMatTich : Form
         {
             Dock = DockStyle.Fill,
             Orientation = Orientation.Vertical,
-            SplitterDistance = 620,
             BackColor = UITheme.Bg
+        };
+        Shown += (_, _) =>
+        {
+            if (splitAnh.Width > 100)
+                splitAnh.SplitterDistance = Math.Clamp(620, splitAnh.Panel1MinSize, splitAnh.Width - splitAnh.Panel2MinSize);
         };
         splitAnh.Panel1.Controls.Add(WrapGridSection("Album hình ảnh hồ sơ", lblDemHinhAnh, dgvHinhAnh));
 

@@ -3,14 +3,29 @@
 Chay:  uvicorn main:app --host 0.0.0.0 --port 8000
 """
 import asyncio
+import importlib.util
 import logging
+import os
+import subprocess
+import sys
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
+
+if importlib.util.find_spec("fastapi") is None:
+    _venv_dir = Path(__file__).resolve().parent / ".venv"
+    _venv_python = _venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if _venv_python.exists() and Path(sys.executable).resolve() != _venv_python.resolve():
+        if sys.argv and sys.argv[0] not in ("-c", "-m", ""):
+            raise SystemExit(subprocess.call([str(_venv_python), *sys.argv]))
+        _site = _venv_dir / ("Lib/site-packages" if os.name == "nt" else f"lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages")
+        if _site.exists():
+            sys.path.insert(0, str(_site))
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import face_routes, image_routes, location_routes, ocr_routes, plate_routes
@@ -93,6 +108,10 @@ def create_app() -> FastAPI:
         # Khong tra chi tiet noi bo; stack trace chi ghi vao log (khong co du lieu anh)
         logger.exception("unhandled error rid=%s", getattr(request.state, "request_id", "-"))
         return _error_response(request, 500, "INTERNAL_ERROR", "Loi he thong")
+
+    @app.get("/", include_in_schema=False)
+    async def root():
+        return RedirectResponse(url="/docs")
 
     @app.get("/health", tags=["System"])
     async def health():
