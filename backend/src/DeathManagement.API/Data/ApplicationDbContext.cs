@@ -18,6 +18,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Relative> Relatives => Set<Relative>();
     public DbSet<StorageLocation> StorageLocations => Set<StorageLocation>();
     public DbSet<Identification> Identifications => Set<Identification>();
+    public DbSet<Verification> Verifications => Set<Verification>();
     public DbSet<Handover> Handovers => Set<Handover>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
