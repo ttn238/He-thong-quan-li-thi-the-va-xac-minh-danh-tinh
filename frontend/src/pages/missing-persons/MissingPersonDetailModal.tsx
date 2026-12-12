@@ -496,7 +496,7 @@ export const MissingPersonDetailModal: React.FC<MissingPersonDetailModalProps> =
                         >
                           <div className="flex h-36 items-center justify-center bg-slate-900/90 text-xs text-slate-300">
                             {isProtected ? (
-                              <span>🔒 Ảnh nhạy cảm đã được bảo vệ</span>
+                              <span>Ảnh nhạy cảm đã được bảo vệ</span>
                             ) : (
                               <img
                                 src={img.duongDan}

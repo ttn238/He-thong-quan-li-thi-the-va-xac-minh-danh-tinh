@@ -447,11 +447,11 @@ public class FrmQuanLyViTriLuuTru : Form
         try
         {
             var summary = await _mortuaryService.GetOverviewAsync();
-            _kpiStrip.Bind(summary);
+            if (!IsDisposed && !_kpiStrip.IsDisposed) _kpiStrip.Bind(summary);
         }
         catch
         {
-            _kpiStrip.SetError();
+            if (!IsDisposed && !_kpiStrip.IsDisposed) _kpiStrip.SetError();
         }
     }
 

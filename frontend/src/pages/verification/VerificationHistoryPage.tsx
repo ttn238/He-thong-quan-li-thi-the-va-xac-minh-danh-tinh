@@ -34,7 +34,7 @@ const VerificationHistoryPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-7xl p-6 space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">📜 Lịch sử Xác minh &amp; Phê duyệt</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Lịch sử Xác minh &amp; Phê duyệt</h1>
         <p className="mt-1 text-sm text-slate-500">
           Tra cứu đầy đủ các lần thẩm tra, kết luận, trình duyệt, phê duyệt/từ chối và nhật ký hệ thống
         </p>
