@@ -311,13 +311,13 @@ public class ReportService : IReportService
                     xm.MaXacMinh,
                     ds.MaHoSoThiThe,
                     mt.HoTen,
-                    xm.PhuongPhapXacMinh,
-                    xm.ThoiGianXacMinh
+                    xm.PhuongPhap,
+                    xm.ThoiGian
                 FROM dbo.XacMinh xm
                 JOIN dbo.DoiSanh ds ON ds.MaDoiSanh = xm.MaDoiSanh
                 JOIN dbo.HoSoNguoiMatTich mt ON mt.MaHoSoMatTich = ds.MaHoSoMatTich
                 WHERE xm.TrangThai = N'ChoDuyet'
-                ORDER BY xm.ThoiGianXacMinh DESC;
+                ORDER BY xm.ThoiGian DESC;
                 """))
             await using (var r = await cmd.ExecuteReaderAsync())
             {
