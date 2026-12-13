@@ -28,11 +28,11 @@ public class FrmQuanLyNguoiMatTich : Form
     private readonly Label lblAgeDash = new() { Text = "-", AutoSize = true, Margin = new Padding(2, 6, 2, 0), Enabled = false };
 
     // Action Buttons
-    private readonly Button btnFilter = new() { Text = "🔍 Tìm kiếm", AutoSize = true, BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
-    private readonly Button btnReset = new() { Text = "🔄 Đặt lại bộ lọc", AutoSize = true, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
-    private readonly Button btnViewDetail = new() { Text = "👁 Xem chi tiết", AutoSize = true, BackColor = ColorTranslator.FromHtml("#0f766e"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
-    private readonly Button btnCreate = new() { Text = "+ Lập hồ sơ", AutoSize = true, BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
-    private readonly Button btnEdit = new() { Text = "✏️ Sửa / Đặc điểm", AutoSize = true, BackColor = ColorTranslator.FromHtml("#b45309"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnFilter = new() { Text = "Tìm kiếm", AutoSize = true, BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnReset = new() { Text = "Đặt lại bộ lọc", AutoSize = true, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnViewDetail = new() { Text = "Xem chi tiết", AutoSize = true, BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnCreate = new() { Text = "+ Lập hồ sơ", AutoSize = true, BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
+    private readonly Button btnEdit = new() { Text = "Sửa / Đặc điểm", AutoSize = true, BackColor = UITheme.Gold, ForeColor = UITheme.DarkText, FlatStyle = FlatStyle.Flat, Padding = new Padding(8, 2, 8, 2), Cursor = Cursors.Hand };
 
     // Grid hiển thị
     private readonly DataGridView grid = new()

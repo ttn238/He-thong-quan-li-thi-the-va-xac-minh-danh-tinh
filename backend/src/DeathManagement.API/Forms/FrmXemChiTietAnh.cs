@@ -92,17 +92,27 @@ public class FrmXemChiTietAnh : Form
         var btnReset = CreateToolButton("↺ Vừa khung", () => ResetZoom());
         btnReset.Location = new Point(465, 6);
 
-        var btnAiAnalysis = CreateToolButton("🤖 Phân tích AI", () =>
+        var btnAiAnalysis = CreateToolButton("🤖 Phân tích AI", async () =>
         {
-            var service = new ImageService(Program.NewDb());
-            var physicalPath = service.LayDuongDanVatLy(_imageDto.DuongDan);
-            if (!File.Exists(physicalPath))
+            var bytes = await RemoteImageClient.ReadImageBytesAsync(_imageDto.MaHinhAnh, true);
+            if (bytes == null || bytes.Length == 0)
             {
-                MessageBox.Show("Không tìm thấy tệp ảnh vật lý để gửi AI phân tích.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Không đọc được dữ liệu ảnh để gửi AI phân tích.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            using var fAi = new FrmKetQuaAI(physicalPath, $"IMG#{_imageDto.MaHinhAnh}");
-            fAi.ShowDialog(this);
+            var ext = Path.GetExtension(_imageDto.TenGoc);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
+            var tempPath = Path.Combine(Path.GetTempPath(), $"dvi_ai_{_imageDto.MaHinhAnh}_{Guid.NewGuid():N}{ext}");
+            try
+            {
+                await File.WriteAllBytesAsync(tempPath, bytes);
+                using var fAi = new FrmKetQuaAI(tempPath, $"IMG#{_imageDto.MaHinhAnh}");
+                fAi.ShowDialog(this);
+            }
+            finally
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            }
         });
         btnAiAnalysis.BackColor = UITheme.Navy;
         btnAiAnalysis.ForeColor = Color.White;
@@ -201,7 +211,7 @@ public class FrmXemChiTietAnh : Form
         return btn;
     }
 
-    private void LoadImageData(System.Drawing.Image? loadedImage)
+    private async void LoadImageData(System.Drawing.Image? loadedImage)
     {
         try
         {
@@ -212,12 +222,12 @@ public class FrmXemChiTietAnh : Form
                 return;
             }
 
-            var service = new ImageService(Program.NewDb());
-            var physicalPath = service.LayDuongDanVatLy(_imageDto.DuongDan);
+            var bytes = await RemoteImageClient.ReadImageBytesAsync(_imageDto.MaHinhAnh, true);
+            if (IsDisposed) return;
 
-            if (File.Exists(physicalPath))
+            if (bytes != null && bytes.Length > 0)
             {
-                using var stream = new MemoryStream(File.ReadAllBytes(physicalPath));
+                using var stream = new MemoryStream(bytes);
                 using var temp = System.Drawing.Image.FromStream(stream);
                 _currentBitmap = new Bitmap(temp);
                 picPreview.Image = _currentBitmap;
@@ -231,8 +241,11 @@ public class FrmXemChiTietAnh : Form
         }
         catch (Exception ex)
         {
-            _currentBitmap = TaoAnhPlaceholder("Lỗi tải tệp: " + ex.Message, true);
-            picPreview.Image = _currentBitmap;
+            if (!IsDisposed)
+            {
+                _currentBitmap = TaoAnhPlaceholder("Lỗi tải tệp: " + ex.Message, true);
+                picPreview.Image = _currentBitmap;
+            }
         }
     }
 

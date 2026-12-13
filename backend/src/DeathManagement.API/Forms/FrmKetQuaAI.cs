@@ -1,6 +1,8 @@
 ﻿using System.Drawing.Drawing2D;
 using System.Globalization;
+using System.Text.Json.Nodes;
 using DeathManagement.API.DTOs.Ai;
+using DeathManagement.API.DTOs.Image;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using static DeathManagement.API.Security.AuthorizationPolicies;
@@ -10,21 +12,21 @@ namespace DeathManagement.API.Forms;
 /// <summary>Màn "Phân tích AI & Đối chiếu": hiển thị kết quả AI theo thiết kế Stitch (6 trạng thái).</summary>
 public class FrmKetQuaAI : Form
 {
-    // ===== Bảng màu Stitch "Administrative Precision" =====
-    static readonly Color CSurface = ColorTranslator.FromHtml("#f8f9ff");
-    static readonly Color CHead = ColorTranslator.FromHtml("#eff4ff");
-    static readonly Color CChip = ColorTranslator.FromHtml("#dce9ff");
-    static readonly Color CNavy = ColorTranslator.FromHtml("#0f2a4a");
-    static readonly Color COk = ColorTranslator.FromHtml("#95f8a7");
-    static readonly Color COkText = ColorTranslator.FromHtml("#00210a");
-    static readonly Color CErr = ColorTranslator.FromHtml("#ba1a1a");
-    static readonly Color CErrBg = ColorTranslator.FromHtml("#ffdad6");
-    static readonly Color CErrText = ColorTranslator.FromHtml("#93000a");
-    static readonly Color CText = ColorTranslator.FromHtml("#0d1c2e");
-    static readonly Color CSub = ColorTranslator.FromHtml("#43474e");
-    static readonly Color CLine = ColorTranslator.FromHtml("#c4c6cf");
-    static readonly Color CWarnBg = ColorTranslator.FromHtml("#fff1c2");
-    static readonly Color CSlate = ColorTranslator.FromHtml("#46617c");
+    // ===== Bảng màu đồng bộ UITheme (Bureau Daylight) =====
+    static readonly Color CSurface = UITheme.Bg;
+    static readonly Color CHead = UITheme.Soft;
+    static readonly Color CChip = UITheme.Soft;
+    static readonly Color CNavy = UITheme.Navy;
+    static readonly Color COk = ColorTranslator.FromHtml("#d1fae5");
+    static readonly Color COkText = ColorTranslator.FromHtml("#065f46");
+    static readonly Color CErr = UITheme.Red;
+    static readonly Color CErrBg = ColorTranslator.FromHtml("#fee2e2");
+    static readonly Color CErrText = ColorTranslator.FromHtml("#991b1b");
+    static readonly Color CText = UITheme.DarkText;
+    static readonly Color CSub = UITheme.Muted;
+    static readonly Color CLine = UITheme.Line;
+    static readonly Color CWarnBg = ColorTranslator.FromHtml("#fef3c7");
+    static readonly Color CSlate = UITheme.Muted;
     // màu khung nhận diện trên ảnh
     static readonly Color COcr = ColorTranslator.FromHtml("#fbbf24");
     static readonly Color CPlate = ColorTranslator.FromHtml("#34d399");
@@ -40,7 +42,7 @@ public class FrmKetQuaAI : Form
     // ===== Trạng thái =====
     private AiResultDto? _data;
     private AiServiceException? _ex;
-    private bool _busy, _demo = true, _hienBox = true, _anhMau;
+    private bool _busy, _demo = false, _hienBox = true, _anhMau, _hienDemoBar = false;
     private AiMau _mau = AiMau.CoKetQua;
     private string? _filePath, _idCanMo, _linkedRecordId;
     private Bitmap? _anh;
@@ -83,12 +85,13 @@ public class FrmKetQuaAI : Form
     private readonly Label lblCrumb = new() { AutoSize = true, Font = B9, ForeColor = CText, Location = new Point(16, 21) };
     private readonly Label lblNguon = new() { AutoSize = true, Font = F8, ForeColor = CSub, Margin = new Padding(14, 9, 0, 0) };
     private readonly Label lblKetNoi = new() { Dock = DockStyle.Right, AutoSize = true, Font = B8, ForeColor = Color.Gold, Padding = new Padding(0, 15, 16, 0), Text = "● AI-SERVICE: ĐANG KIỂM TRA...", Cursor = Cursors.Hand };
-    private readonly FlowLayoutPanel pnlSwitch = new() { BackColor = CChip, Height = 84, Padding = new Padding(10, 8, 10, 4), WrapContents = true };
+    private readonly FlowLayoutPanel pnlSwitch = new() { BackColor = UITheme.PaperCard, Height = 46, Padding = new Padding(10, 7, 10, 7), WrapContents = true };
+    private readonly FlowLayoutPanel pnlDemoBar = new() { BackColor = UITheme.Soft, Height = 44, Padding = new Padding(10, 6, 10, 6), WrapContents = true, Visible = false };
     private readonly RadioButton[] rdoMau = new RadioButton[6];
-    private readonly Button btnApDungHoSo = NutHead("✓  Áp dụng vào hồ sơ", 175, true);
-    private readonly Button btnLamMoi = NutHead("⟳  Làm mới (F5)", 130, true);
-    private readonly Button btnIn = NutHead("🖨  In kết quả", 120, false);
-    private readonly Button btnDong = NutHead("←  Đóng", 90, false);
+    private readonly Button btnApDungHoSo = NutHead("Áp dụng vào hồ sơ", 165, true);
+    private readonly Button btnLamMoi = NutHead("Làm mới (F5)", 120, false);
+    private readonly Button btnIn = NutHead("In kết quả", 110, false);
+    private readonly Button btnDong = NutHead("Đóng", 85, false);
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 80 };
     private Row _banner = null!;
 
@@ -110,7 +113,7 @@ public class FrmKetQuaAI : Form
             Chay(KiemTraKetNoiAsync);
             if (_idCanMo != null) Chay(() => MoTheoMaAsync(_idCanMo));
             else if (!string.IsNullOrWhiteSpace(_filePath) && File.Exists(_filePath)) Chay(() => PhanTichAsync(_filePath));
-            else HienMau(AiMau.CoKetQua);
+            else { _demo = false; Render(); }
         };
     }
 
@@ -175,8 +178,7 @@ public class FrmKetQuaAI : Form
         pnlHead.Controls.Add(lblCrumb);
         pnlHead.Paint += (s, e) => { using var p = new Pen(CLine); e.Graphics.DrawLine(p, 0, pnlHead.Height - 1, pnlHead.Width, pnlHead.Height - 1); };
 
-        btnIn.Enabled = false;
-        new ToolTip().SetToolTip(btnIn, "Chưa hỗ trợ in kết quả");
+        btnIn.Visible = false;
         btnDong.Click += (s, e) => Close();
         btnLamMoi.Click += (s, e) => Chay(LamMoiAsync);
         btnApDungHoSo.Click += (s, e) => MoHopThoaiApDungHoSo();
@@ -197,16 +199,80 @@ public class FrmKetQuaAI : Form
         })
         { BackColor = CNavy };
 
-        // Thanh chuyển 6 trạng thái (dữ liệu mẫu) + nút phân tích ảnh thật
-        pnlSwitch.Controls.Add(new Label
+        // Thanh thao tác chính cho người dùng + tùy chọn xem mẫu UI (ẩn mặc định)
+        var btnThat = new Button
         {
-            Text = "TRÌNH CHUYỂN ĐỔI 6 TRẠNG THÁI UI:",
+            Text = "Chọn ảnh từ máy tính",
+            Size = new Size(185, 30),
+            Margin = new Padding(0, 0, 8, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Blue,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnThat.FlatAppearance.BorderSize = 0;
+        btnThat.Click += (s, e) => ChonAnh();
+
+        var btnKhoAnh = new Button
+        {
+            Text = "Chọn từ Kho hình ảnh",
+            Size = new Size(185, 30),
+            Margin = new Padding(0, 0, 8, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnKhoAnh.FlatAppearance.BorderSize = 0;
+        btnKhoAnh.Click += (s, e) => Chay(ChonAnhTuKhoAsync);
+
+        var btnLichSu = new Button
+        {
+            Text = "Trang chủ / Lịch sử AI",
+            Size = new Size(175, 30),
+            Margin = new Padding(0, 0, 12, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.White,
+            ForeColor = UITheme.Navy,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnLichSu.FlatAppearance.BorderColor = CLine;
+        btnLichSu.Click += (s, e) => { _cts?.Cancel(); _demo = false; _busy = false; _ex = null; _data = null; Render(); };
+
+        var btnToggleDemo = new Button
+        {
+            Text = "Xem mẫu UI",
+            Size = new Size(100, 30),
+            Margin = new Padding(0, 0, 8, 0),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Soft,
+            ForeColor = CSub,
+            Font = UITheme.FontRegular(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnToggleDemo.FlatAppearance.BorderColor = CLine;
+        btnToggleDemo.Click += (s, e) =>
+        {
+            _hienDemoBar = !_hienDemoBar;
+            pnlDemoBar.Visible = _hienDemoBar;
+            if (_hienDemoBar && _data == null && !_busy && _ex == null) HienMau(AiMau.CoKetQua);
+            else LayoutPage();
+        };
+
+        pnlSwitch.Controls.AddRange(new Control[] { btnThat, btnKhoAnh, btnLichSu, btnToggleDemo, lblNguon });
+
+        pnlDemoBar.Controls.Add(new Label
+        {
+            Text = "MẪU UI:",
             Font = B8,
-            ForeColor = CNavy,
+            ForeColor = CSub,
             AutoSize = true,
-            Margin = new Padding(0, 10, 10, 0)
+            Margin = new Padding(0, 9, 8, 0)
         });
-        string[] ten = { "1. Đang xử lý", "2. Hoàn thành có kết quả", "3. Không có kết quả", "4. Lỗi dịch vụ 504", "5. Dữ liệu khuyết thiếu", "6. Đang thử lại" };
+        string[] ten = { "1. Đang xử lý", "2. Có kết quả", "3. Rỗng", "4. Lỗi 504", "5. Khuyết thiếu", "6. Đang thử lại" };
         var thuTu = new[] { AiMau.DangXuLy, AiMau.CoKetQua, AiMau.KhongCoKetQua, AiMau.Loi504, AiMau.KhuyetThieu, AiMau.DangThuLai };
         for (int i = 0; i < 6; i++)
         {
@@ -216,9 +282,9 @@ public class FrmKetQuaAI : Form
                 FlatStyle = FlatStyle.Flat,
                 Text = ten[i],
                 TextAlign = ContentAlignment.MiddleCenter,
-                Size = new Size(i == 1 ? 175 : 140, 30),
-                Margin = new Padding(0, 4, 6, 0),
-                Font = UITheme.FontBold(8.5f),
+                Size = new Size(125, 28),
+                Margin = new Padding(0, 2, 6, 0),
+                Font = UITheme.FontBold(8f),
                 BackColor = Color.White,
                 ForeColor = CNavy,
                 Tag = thuTu[i],
@@ -229,26 +295,21 @@ public class FrmKetQuaAI : Form
             rb.CheckedChanged += (s, e) => { var r2 = (RadioButton)s!; r2.ForeColor = r2.Checked ? Color.White : CNavy; };
             rb.Click += (s, e) => HienMau((AiMau)((RadioButton)s!).Tag!);
             rdoMau[i] = rb;
-            pnlSwitch.Controls.Add(rb);
+            pnlDemoBar.Controls.Add(rb);
         }
-        var btnThat = new Button
+
+        pnlBody.AllowDrop = true;
+        pnlBody.DragEnter += (_, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        pnlBody.DragDrop += (_, e) =>
         {
-            Text = "📂  Chọn ảnh & phân tích bằng dịch vụ AI thật",
-            Size = new Size(300, 30),
-            Margin = new Padding(0, 4, 0, 0),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = UITheme.Blue,
-            ForeColor = Color.White,
-            Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand
+            if (e.Data?.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+                Chay(() => PhanTichAsync(files[0]));
         };
-        btnThat.FlatAppearance.BorderSize = 0;
-        btnThat.Click += (s, e) => ChonAnh();
-        pnlSwitch.Controls.Add(btnThat);
-        pnlSwitch.Controls.Add(lblNguon);
 
         pnlBody.Controls.Add(_banner);
         pnlBody.Controls.Add(pnlSwitch);
+        pnlBody.Controls.Add(pnlDemoBar);
         pnlBody.ClientSizeChanged += (s, e) => LayoutPage();
 
         _timer.Tick += (s, e) => { _anim += 12; _barRow?.Invalidate(); };
@@ -459,6 +520,7 @@ public class FrmKetQuaAI : Form
 
             Full(_banner, _banner.Height);
             Full(pnlSwitch, pnlSwitch.Height);
+            if (pnlDemoBar.Visible) Full(pnlDemoBar, pnlDemoBar.Height);
             foreach (var c in _full) Full(c, c.Arrange(W));
 
             if (_left.Count + _right.Count > 0)
@@ -487,6 +549,18 @@ public class FrmKetQuaAI : Form
         _review = null; _barRow = null; _anhRow = null; _clb = null; _txtGhiChu = null; _btnLuu = null;
         _timer.Stop();
 
+        if (_data == null && !_busy && _ex == null && !_demo)
+        {
+            Dat(_full, TheSanSang());
+            lblCrumb.Text = "Hệ Thống DVI   ›   Phân Tích AI & Đối Chiếu   ›   Sẵn sàng phân tích";
+            lblNguon.Text = "";
+            btnApDungHoSo.Enabled = false;
+            pnlBody.AutoScrollPosition = new Point(0, 0);
+            LayoutPage();
+            pnlBody.Invalidate(true);
+            return;
+        }
+
         var view = AiViewHelper.Get(_data, _busy, _ex != null);
         var d = _data;
         switch (view)
@@ -513,14 +587,192 @@ public class FrmKetQuaAI : Form
         }
 
         // thanh breadcrumb + nhãn nguồn dữ liệu + trạng thái nút chọn
+        btnApDungHoSo.Enabled = _data != null && _data.Status == "completed" && !_demo;
         lblCrumb.Text = "Hệ Thống DVI   ›   Phân Tích AI & Đối Chiếu   ›   #" + (string.IsNullOrEmpty(_data?.RequestId) ? "—" : _data!.RequestId) + "      CẤP ĐỘ: NGHIỆP VỤ ĐIỀU TRA";
-        lblNguon.Text = _demo ? "(Dữ liệu mẫu kiểm thử UI/UX - Mockup Test Data)" : "(Kết quả thật từ dịch vụ AI)";
+        lblNguon.Text = _demo ? "(Dữ liệu mẫu UI)" : "(Kết quả từ AI Service)";
         for (int i = 0; i < rdoMau.Length; i++)
             rdoMau[i].Checked = _demo && (AiMau)rdoMau[i].Tag! == _mau;
 
         pnlBody.AutoScrollPosition = new Point(0, 0);
         LayoutPage();
         pnlBody.Invalidate(true);
+    }
+
+    // ---------- Màn hình sẵn sàng: chọn ảnh / kéo-thả / lịch sử phân tích gần đây ----------
+    private Card TheSanSang()
+    {
+        var c = new Card("Phân tích hình ảnh bằng Trí tuệ nhân tạo (YOLOv8 + OCR + Suy luận địa điểm)");
+
+        var host = new Panel { Height = 360, BackColor = Color.White, Padding = new Padding(16) };
+        var pnlDrop = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 145,
+            BackColor = UITheme.PaperCard,
+            AllowDrop = true
+        };
+        pnlDrop.Paint += (_, e) =>
+        {
+            using var pen = new Pen(UITheme.Blue, 1.5f) { DashStyle = DashStyle.Dash };
+            e.Graphics.DrawRectangle(pen, 1, 1, pnlDrop.Width - 3, pnlDrop.Height - 3);
+        };
+        pnlDrop.DragEnter += (_, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        pnlDrop.DragDrop += (_, e) =>
+        {
+            if (e.Data?.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+                Chay(() => PhanTichAsync(files[0]));
+        };
+
+        var lblDropTitle = new Label
+        {
+            Text = "Kéo-thả ảnh vào đây hoặc chọn nguồn ảnh để bắt đầu phân tích",
+            Font = UITheme.FontBold(10.5f),
+            ForeColor = CNavy,
+            AutoSize = true,
+            Location = new Point(20, 18)
+        };
+        var lblDropSub = new Label
+        {
+            Text = "Hỗ trợ JPG, JPEG, PNG, WEBP, BMP (tối đa 10 MB). Tự động bóc tách văn bản OCR, nhận diện vật thể/phương tiện và gợi ý địa điểm.",
+            Font = F9,
+            ForeColor = CSub,
+            AutoSize = true,
+            Location = new Point(20, 44)
+        };
+
+        var flowAct = new FlowLayoutPanel
+        {
+            Location = new Point(20, 82),
+            Size = new Size(760, 40),
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Color.Transparent
+        };
+        var btnChonMay = new Button
+        {
+            Text = "Chọn ảnh từ máy tính...",
+            Size = new Size(200, 34),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Blue,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 10, 0)
+        };
+        btnChonMay.FlatAppearance.BorderSize = 0;
+        btnChonMay.Click += (_, _) => ChonAnh();
+
+        var btnChonKho = new Button
+        {
+            Text = "Chọn từ Kho hình ảnh...",
+            Size = new Size(200, 34),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = UITheme.Navy,
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnChonKho.FlatAppearance.BorderSize = 0;
+        btnChonKho.Click += (_, _) => Chay(ChonAnhTuKhoAsync);
+
+        flowAct.Controls.AddRange(new Control[] { btnChonMay, btnChonKho });
+        pnlDrop.Controls.AddRange(new Control[] { lblDropTitle, lblDropSub, flowAct });
+
+        var lblHistTitle = new Label
+        {
+            Text = "LỊCH SỬ PHÂN TÍCH GẦN ĐÂY (bấm đúp để mở lại kết quả):",
+            Font = B8,
+            ForeColor = CSub,
+            Dock = DockStyle.Top,
+            Height = 26,
+            TextAlign = ContentAlignment.BottomLeft
+        };
+
+        var lvHist = new ListView
+        {
+            Dock = DockStyle.Fill,
+            View = View.Details,
+            FullRowSelect = true,
+            GridLines = true,
+            MultiSelect = false,
+            Font = F8,
+            BorderStyle = BorderStyle.FixedSingle
+        };
+        lvHist.Columns.Add("Mã yêu cầu", 170);
+        lvHist.Columns.Add("Tên ảnh", 240);
+        lvHist.Columns.Add("Hồ sơ liên kết", 150);
+        lvHist.Columns.Add("Thời điểm", 160);
+        lvHist.Columns.Add("Trạng thái", 120);
+
+        foreach (var item in LoadRecentAiRequests())
+        {
+            var lvi = new ListViewItem(item.RequestId) { Tag = item.RequestId };
+            lvi.SubItems.Add(item.FileName);
+            lvi.SubItems.Add(item.LinkedRecordId);
+            lvi.SubItems.Add(item.SubmittedAt);
+            lvi.SubItems.Add(item.Status);
+            lvHist.Items.Add(lvi);
+        }
+        if (lvHist.Items.Count == 0)
+        {
+            lvHist.Items.Add(new ListViewItem("—") { SubItems = { "Chưa có kết quả phân tích AI nào được lưu cục bộ.", "—", "—", "—" } });
+        }
+        lvHist.DoubleClick += (_, _) =>
+        {
+            if (lvHist.SelectedItems.Count > 0 && lvHist.SelectedItems[0].Tag is string reqId)
+                Chay(() => MoTheoMaAsync(reqId));
+        };
+
+        host.Controls.Add(lvHist);
+        host.Controls.Add(lblHistTitle);
+        host.Controls.Add(pnlDrop);
+        c.AddRow(host);
+        return c;
+    }
+
+    private sealed record RecentAiItem(string RequestId, string FileName, string LinkedRecordId, string SubmittedAt, string Status);
+
+    private static List<RecentAiItem> LoadRecentAiRequests()
+    {
+        var list = new List<RecentAiItem>();
+        try
+        {
+            string? dataDir = null;
+            foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            {
+                var dir = new DirectoryInfo(start);
+                while (dir != null)
+                {
+                    var candidate = Path.Combine(dir.FullName, "ai-service", "app", "data");
+                    if (Directory.Exists(candidate)) { dataDir = candidate; break; }
+                    dir = dir.Parent;
+                }
+                if (dataDir != null) break;
+            }
+            if (dataDir == null) return list;
+
+            var files = new DirectoryInfo(dataDir).GetFiles("AI-REQ-*.json")
+                .OrderByDescending(f => f.LastWriteTimeUtc)
+                .Take(20);
+            foreach (var f in files)
+            {
+                try
+                {
+                    var node = JsonNode.Parse(File.ReadAllText(f.FullName));
+                    if (node == null) continue;
+                    var id = node["requestId"]?.GetValue<string>() ?? Path.GetFileNameWithoutExtension(f.Name);
+                    var imgName = node["image"]?["fileName"]?.GetValue<string>() ?? "—";
+                    var linked = node["linkedRecordId"]?.GetValue<string>() ?? "—";
+                    var sub = Dt(node["submittedAt"]?.GetValue<string>());
+                    var st = node["status"]?.GetValue<string>() ?? "—";
+                    list.Add(new RecentAiItem(id, imgName, linked, sub, st));
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return list;
     }
 
     // ---------- Thẻ trạng thái: đang xử lý / đang phân tích ----------
@@ -1172,6 +1424,108 @@ public class FrmKetQuaAI : Form
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         var path = dlg.FileName;
         Chay(() => PhanTichAsync(path));
+    }
+
+    private async Task ChonAnhTuKhoAsync()
+    {
+        if (!PermissionUi.Check(this, ResourceAiResult, ActionView)) return;
+        if (!PermissionUi.Check(this, ResourceFile, ActionView)) return;
+
+        using var db = Program.NewDb();
+        var imgSvc = new ImageService(db);
+        var images = await imgSvc.LayDanhSachHinhAnhAsync(
+            new ImageFilterRequest(),
+            AccessControl.CanPolicy(RequireSensitiveDataViewer));
+
+        if (images.Count == 0)
+        {
+            MessageBox.Show(this, "Kho hình ảnh chưa có ảnh nào mà tài khoản của bạn được phép xem.", "Kho hình ảnh trống", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        using var dlg = new Form
+        {
+            Text = "Chọn ảnh từ Kho hình ảnh để phân tích AI",
+            Size = new Size(820, 480),
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = UITheme.Bg,
+            Font = UITheme.FontRegular(9.5f)
+        };
+        var dgv = new DataGridView
+        {
+            Dock = DockStyle.Fill,
+            ReadOnly = true,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            MultiSelect = false,
+            RowHeadersVisible = false,
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+            BackgroundColor = Color.White
+        };
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "MaHinhAnh", HeaderText = "Mã ảnh", FillWeight = 12 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "TenGoc", HeaderText = "Tên tệp", FillWeight = 32 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "LoaiHinhAnh", HeaderText = "Phân loại", FillWeight = 22 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "NguoiTaiLen", HeaderText = "Người tải", FillWeight = 18 });
+        dgv.Columns.Add(new DataGridViewTextBoxColumn { Name = "ThoiGian", HeaderText = "Ngày tải", FillWeight = 16 });
+
+        foreach (var im in images)
+        {
+            var idx = dgv.Rows.Add($"IMG#{im.MaHinhAnh}", im.TenGoc, im.LoaiHinhAnh, im.NguoiTaiLen, im.ThoiGianTaiLen.ToString("dd/MM/yyyy HH:mm"));
+            dgv.Rows[idx].Tag = im;
+        }
+
+        var pnlFoot = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 6, 10, 6), BackColor = UITheme.PaperCard };
+        var btnChon = new Button { Text = "Phân tích ảnh đã chọn", Size = new Size(175, 32), FlatStyle = FlatStyle.Flat, BackColor = UITheme.Blue, ForeColor = Color.White, Font = UITheme.FontBold(8.5f), Cursor = Cursors.Hand };
+        btnChon.FlatAppearance.BorderSize = 0;
+        var btnHuy = new Button { Text = "Hủy", Size = new Size(85, 32), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = CNavy, Font = UITheme.FontBold(8.5f), Cursor = Cursors.Hand };
+        btnHuy.FlatAppearance.BorderColor = CLine;
+
+        ImageDto? selected = null;
+        void Confirm()
+        {
+            if (dgv.SelectedRows.Count == 0 || dgv.SelectedRows[0].Tag is not ImageDto dto)
+            {
+                MessageBox.Show(dlg, "Vui lòng chọn một ảnh trong danh sách.", "Chưa chọn ảnh", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            selected = dto;
+            dlg.DialogResult = DialogResult.OK;
+            dlg.Close();
+        }
+        btnChon.Click += (_, _) => Confirm();
+        dgv.DoubleClick += (_, _) => Confirm();
+        btnHuy.Click += (_, _) => { dlg.DialogResult = DialogResult.Cancel; dlg.Close(); };
+
+        pnlFoot.Controls.AddRange(new Control[] { btnChon, btnHuy });
+        dlg.Controls.Add(dgv);
+        dlg.Controls.Add(pnlFoot);
+        dlg.AcceptButton = btnChon;
+
+        if (dlg.ShowDialog(this) != DialogResult.OK || selected == null) return;
+
+        var bytes = await RemoteImageClient.ReadImageBytesAsync(
+            selected.MaHinhAnh,
+            AccessControl.CanPolicy(RequireSensitiveDataViewer));
+        if (bytes == null || bytes.Length == 0)
+        {
+            MessageBox.Show(this, "Không đọc được dữ liệu ảnh từ kho lưu trữ.", "Thiếu tệp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var ext = Path.GetExtension(selected.TenGoc);
+        if (string.IsNullOrWhiteSpace(ext)) ext = ".jpg";
+        var tempPath = Path.Combine(Path.GetTempPath(), $"dvi_ai_{selected.MaHinhAnh}_{Guid.NewGuid():N}{ext}");
+        _linkedRecordId = $"IMG#{selected.MaHinhAnh}";
+        try
+        {
+            await File.WriteAllBytesAsync(tempPath, bytes);
+            await PhanTichAsync(tempPath);
+        }
+        finally
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+        }
     }
 
     private async Task PhanTichAsync(string path)

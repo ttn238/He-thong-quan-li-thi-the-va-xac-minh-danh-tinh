@@ -445,16 +445,16 @@ public class FrmQuanLyHinhAnh : Form
         return card;
     }
 
-    private void LoadThumbnail(PictureBox pic, ImageDto img)
+    private async void LoadThumbnail(PictureBox pic, ImageDto img)
     {
         try
         {
-            var service = new ImageService(Program.NewDb());
-            var physicalPath = service.LayDuongDanVatLy(img.DuongDan);
+            var bytes = await RemoteImageClient.ReadImageBytesAsync(img.MaHinhAnh, _coQuyenXemNhayCam);
+            if (pic.IsDisposed) return;
 
-            if (File.Exists(physicalPath))
+            if (bytes != null && bytes.Length > 0)
             {
-                using var stream = new MemoryStream(File.ReadAllBytes(physicalPath));
+                using var stream = new MemoryStream(bytes);
                 using var temp = System.Drawing.Image.FromStream(stream);
                 pic.Image = new Bitmap(temp);
             }
@@ -465,7 +465,8 @@ public class FrmQuanLyHinhAnh : Form
         }
         catch
         {
-            pic.Image = TaoThumbPlaceholder(img.LoaiHinhAnh, true);
+            if (!pic.IsDisposed)
+                pic.Image = TaoThumbPlaceholder(img.LoaiHinhAnh, true);
         }
     }
 

@@ -87,7 +87,7 @@ public class FrmQuanLyNguoiDung : Form
         // Khoảng đệm phân tách giữa Header và Thanh công cụ
         var pnlSpacer = new Panel { Dock = DockStyle.Top, Height = 12, BackColor = UITheme.Bg };
 
-        // 2. Toolbar Tìm kiếm & Lọc (Tách biệt, thoáng và chuẩn tỷ lệ)
+        // 2. Toolbar Tìm kiếm & Lọc (FlowLayoutPanel co giãn theo kích thước/DPI)
         var pnlFilter = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Color.White };
         pnlFilter.Paint += (s, e) =>
         {
@@ -96,33 +96,53 @@ public class FrmQuanLyNguoiDung : Form
             e.Graphics.DrawLine(pen, 0, pnlFilter.Height - 1, pnlFilter.Width, pnlFilter.Height - 1);
         };
 
-        var lblTim = new Label { Text = "Tìm kiếm:", Location = new Point(24, 21), AutoSize = true, Font = UITheme.FontBold(9) };
-        txtTimKiem.Location = new Point(98, 17);
-        txtTimKiem.Width = 260;
+        var flpFilterLeft = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left,
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = new Padding(20, 15, 0, 0),
+            BackColor = Color.Transparent
+        };
+        var lblTim = new Label { Text = "Tìm kiếm:", AutoSize = true, Font = UITheme.FontBold(9), Margin = new Padding(0, 5, 6, 0) };
+        txtTimKiem.Width = 240;
+        txtTimKiem.Margin = new Padding(0, 1, 14, 0);
         txtTimKiem.TextChanged += (s, e) => LoadUsers();
 
-        var lblVT = new Label { Text = "Vai trò:", Location = new Point(378, 21), AutoSize = true, Font = UITheme.FontBold(9) };
-        cboLocVaiTro.Location = new Point(442, 17);
+        var lblVT = new Label { Text = "Vai trò:", AutoSize = true, Font = UITheme.FontBold(9), Margin = new Padding(0, 5, 6, 0) };
         cboLocVaiTro.Width = 170;
+        cboLocVaiTro.Margin = new Padding(0, 1, 14, 0);
         cboLocVaiTro.SelectedIndexChanged += (s, e) => LoadUsers();
 
-        var lblTT = new Label { Text = "Trạng thái:", Location = new Point(630, 21), AutoSize = true, Font = UITheme.FontBold(9) };
-        cboLocTrangThai.Location = new Point(712, 17);
+        var lblTT = new Label { Text = "Trạng thái:", AutoSize = true, Font = UITheme.FontBold(9), Margin = new Padding(0, 5, 6, 0) };
         cboLocTrangThai.Width = 125;
+        cboLocTrangThai.Margin = new Padding(0, 1, 0, 0);
         cboLocTrangThai.Items.AddRange(new object[] { "Tất cả", "HoatDong", "KhoaTam", "Khoa" });
         cboLocTrangThai.SelectedIndex = 0;
         cboLocTrangThai.SelectedIndexChanged += (s, e) => LoadUsers();
+        flpFilterLeft.Controls.AddRange(new Control[] { lblTim, txtTimKiem, lblVT, cboLocVaiTro, lblTT, cboLocTrangThai });
+
+        var flpFilterRight = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 13, 20, 0),
+            BackColor = Color.Transparent
+        };
 
         var btnThem = new Button
         {
             Text = "+ THÊM MỚI",
-            Location = new Point(856, 14),
             Size = new Size(115, 34),
             FlatStyle = FlatStyle.Flat,
             BackColor = UITheme.Navy,
             ForeColor = Color.White,
             Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            Margin = new Padding(8, 0, 0, 0)
         };
         btnThem.FlatAppearance.BorderSize = 0;
         btnThem.Click += (s, e) =>
@@ -135,7 +155,6 @@ public class FrmQuanLyNguoiDung : Form
         var btnLamMoi = new Button
         {
             Text = "LÀM MỚI",
-            Location = new Point(984, 14),
             Size = new Size(95, 34),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.White,
@@ -151,8 +170,8 @@ public class FrmQuanLyNguoiDung : Form
             cboLocTrangThai.SelectedIndex = 0;
             LoadUsers();
         };
-
-        pnlFilter.Controls.AddRange(new Control[] { lblTim, txtTimKiem, lblVT, cboLocVaiTro, lblTT, cboLocTrangThai, btnThem, btnLamMoi });
+        flpFilterRight.Controls.AddRange(new Control[] { btnLamMoi, btnThem });
+        pnlFilter.Controls.AddRange(new Control[] { flpFilterLeft, flpFilterRight });
 
         // 3. Grid Panel (Chính giữa)
         var pnlGridContainer = new Panel { Dock = DockStyle.Fill, Padding = new Padding(20, 15, 20, 15), BackColor = UITheme.Bg };
@@ -167,7 +186,7 @@ public class FrmQuanLyNguoiDung : Form
         pnlGridBorder.Controls.Add(dgvUsers);
         pnlGridContainer.Controls.Add(pnlGridBorder);
 
-        // 4. Action Panel ở dưới (Bottom Action Bar)
+        // 4. Action Panel ở dưới (FlowLayoutPanel căn trái/phải linh hoạt)
         var pnlBottom = new Panel { Dock = DockStyle.Bottom, Height = 60, BackColor = Color.White };
         pnlBottom.Paint += (s, e) =>
         {
@@ -175,18 +194,29 @@ public class FrmQuanLyNguoiDung : Form
             e.Graphics.DrawLine(pen, 0, 0, pnlBottom.Width, 0);
         };
 
-        lblTongSo.Location = new Point(20, 20);
+        lblTongSo.Dock = DockStyle.Left;
+        lblTongSo.Padding = new Padding(20, 20, 0, 0);
+
+        var flpBottomRight = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Padding = new Padding(0, 13, 20, 0),
+            BackColor = Color.Transparent
+        };
 
         var btnSua = new Button
         {
             Text = "CHỈNH SỬA",
-            Location = new Point(260, 14),
             Size = new Size(110, 32),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.White,
             ForeColor = UITheme.Navy,
             Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 8, 0)
         };
         btnSua.FlatAppearance.BorderColor = UITheme.Line;
         btnSua.Click += (s, e) => SuaNguoiDungDuocChon();
@@ -194,13 +224,13 @@ public class FrmQuanLyNguoiDung : Form
         var btnKhoa = new Button
         {
             Text = "KHÓA / MỞ KHÓA",
-            Location = new Point(380, 14),
             Size = new Size(130, 32),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.White,
             ForeColor = UITheme.Red,
             Font = UITheme.FontBold(8.5f),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 14, 0)
         };
         btnKhoa.FlatAppearance.BorderColor = UITheme.Red;
         btnKhoa.Click += async (s, e) => await KhoaMoKhoaNguoiDung();
@@ -209,20 +239,19 @@ public class FrmQuanLyNguoiDung : Form
         var lblQuickRole = new Label
         {
             Text = "Đổi vai trò thành:",
-            Location = new Point(530, 21),
             AutoSize = true,
             Font = UITheme.FontBold(8.5f),
-            ForeColor = UITheme.Navy
+            ForeColor = UITheme.Navy,
+            Margin = new Padding(0, 8, 6, 0)
         };
-        cboGanVaiTro.Location = new Point(645, 15);
-        btnXacNhanGanRole.Location = new Point(855, 14);
+        cboGanVaiTro.Margin = new Padding(0, 2, 8, 0);
         btnXacNhanGanRole.FlatAppearance.BorderSize = 0;
+        btnXacNhanGanRole.Margin = new Padding(0, 0, 8, 0);
         btnXacNhanGanRole.Click += async (s, e) => await XuLyGanVaiTro();
 
         var btnDong = new Button
         {
             Text = "ĐÓNG",
-            Location = new Point(990, 14),
             Size = new Size(80, 32),
             FlatStyle = FlatStyle.Flat,
             BackColor = UITheme.Soft,
@@ -233,7 +262,8 @@ public class FrmQuanLyNguoiDung : Form
         btnDong.FlatAppearance.BorderColor = UITheme.Line;
         btnDong.Click += (s, e) => Close();
 
-        pnlBottom.Controls.AddRange(new Control[] { lblTongSo, btnSua, btnKhoa, lblQuickRole, cboGanVaiTro, btnXacNhanGanRole, btnDong });
+        flpBottomRight.Controls.AddRange(new Control[] { btnSua, btnKhoa, lblQuickRole, cboGanVaiTro, btnXacNhanGanRole, btnDong });
+        pnlBottom.Controls.AddRange(new Control[] { lblTongSo, flpBottomRight });
 
         // Ẩn/vô hiệu hóa theo quyền (gợi ý giao diện; interceptor ở DB vẫn chặn nếu bị lách)
         btnThem.Visible = AccessControl.Can(ResourceAccount, ActionCreate);

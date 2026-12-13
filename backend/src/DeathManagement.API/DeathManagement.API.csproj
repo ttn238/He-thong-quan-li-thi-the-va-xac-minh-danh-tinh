@@ -21,8 +21,10 @@
 		<Compile Include="Controllers\BodyController.cs" />
 		<Compile Include="Controllers\HandoverController.cs" />
 		<Compile Include="Controllers\IdentificationController.cs" />
+		<Compile Include="Controllers\ImageController.cs" />
 		<Compile Include="Controllers\IncidentController.cs" />
 		<Compile Include="Controllers\MissingPersonController.cs" />
+		<Compile Include="Controllers\ObjectController.cs" />
 		<Compile Include="Controllers\ReportController.cs" />
 		<Compile Include="Controllers\RoleController.cs" />
 		<Compile Include="Controllers\StorageController.cs" />
@@ -34,6 +36,6 @@
 		<None Update="appsettings.local.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('appsettings.local.json')" />
 	</ItemGroup>
 
-	<ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="" appsettings_1local_1json__JsonSchema="" /></VisualStudio></ProjectExtensions>
+	<ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="" /></VisualStudio></ProjectExtensions>
 
 </Project>

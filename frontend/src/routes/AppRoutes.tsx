@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AdminLayout, LayoutStatusNotice, MainLayout, OfficerLayout } from '../layouts';
 import Login from '../pages/auth/Login';
+import ChangePassword from '../pages/auth/ChangePassword';
 import BodyProfile from '../pages/bodies/BodyProfile';
 import UserDashboard from '../pages/dashboard/UserDashboard';
 import AiResultPage from '../pages/identification/AiResultPage';
@@ -37,6 +38,7 @@ export default function AppRoutes() {
             {/* Khu vực chung cho mọi vai trò đã đăng nhập */}
             <Route element={<RequireAuth><MainLayout /></RequireAuth>}>
                 <Route path="/dashboard" element={<UserDashboard />} />
+                <Route path="/change-password" element={<ChangePassword />} />
                 <Route path="/missing-persons" element={<MissingPersonManagement />} />
                 <Route path="/incidents/report" element={<ReportIncident />} />
                 <Route path="/incidents/track" element={<TrackIncidentPage />} />

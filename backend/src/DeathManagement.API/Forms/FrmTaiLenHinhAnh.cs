@@ -516,8 +516,9 @@ public class FrmTaiLenHinhAnh : Form
                             $"{phanTramAnhHienTai}%";
                     });
 
-                    ImageDto ketQuaAnh =
-                        await service.TaiLenHinhAnhAsync(req, progress);
+                    ImageDto ketQuaAnh = RemoteImageClient.IsRemoteEnabled
+                        ? await RemoteImageClient.UploadAsync(req)
+                        : await service.TaiLenHinhAnhAsync(req, progress);
 
                     ketQua.Add(ketQuaAnh);
                     soAnhThanhCong++;

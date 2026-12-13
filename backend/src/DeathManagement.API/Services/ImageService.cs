@@ -272,14 +272,53 @@ public class ImageService(ApplicationDbContext db) : IImageService
         var destFolder = Path.Combine(StorageBaseDir, subFolder);
         Directory.CreateDirectory(destFolder);
 
-        var fileGuid = $"{Guid.NewGuid():N}{ext}";
+        var fileGuid = laNhayCam ? $"{Guid.NewGuid():N}{ext}.enc" : $"{Guid.NewGuid():N}{ext}";
         var destFilePath = Path.Combine(destFolder, fileGuid);
         var relativePath = $"/{subFolder}/{fileGuid}";
 
-        // Async I/O copy file có báo cáo tiến trình (Chương 5 Đồ án)
-        await using (var sourceStream = new FileStream(duongDanNguon, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true))
-        await using (var destStream = new FileStream(destFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+        // Tính mã băm MD5 và đọc độ phân giải (GDI+) từ tệp gốc trước khi mã hóa
+        string hashMd5;
+        await using (var fs = File.OpenRead(duongDanNguon))
         {
+            var hashBytes = await MD5.HashDataAsync(fs);
+            hashMd5 = Convert.ToHexString(hashBytes).ToLowerInvariant();
+        }
+
+        bool trung = await db.Images.AnyAsync(x => x.HashMD5 == hashMd5 && x.TrangThai == "HoatDong"
+            && x.MaTinBao == req.MaTinBao && x.MaHoSoThiThe == req.MaHoSoThiThe
+            && x.MaHoSoMatTich == req.MaHoSoMatTich && x.MaXacMinh == req.MaXacMinh);
+        if (trung)
+        {
+            throw new InvalidOperationException("Ảnh này đã được tải lên cho hồ sơ này.");
+        }
+
+        int? width = null;
+        int? height = null;
+        try
+        {
+            using var img = System.Drawing.Image.FromFile(duongDanNguon);
+            width = img.Width;
+            height = img.Height;
+        }
+        catch
+        {
+            // Trường hợp không đọc được dimensions bằng GDI+ (vd: WEBP)
+        }
+
+        if (laNhayCam)
+        {
+            // Mã hóa AES-256-GCM trước khi ghi xuống thư mục secure/
+            var plainBytes = await File.ReadAllBytesAsync(duongDanNguon);
+            progress?.Report(50);
+            var encryptedBytes = ImageCrypto.Encrypt(plainBytes);
+            await File.WriteAllBytesAsync(destFilePath, encryptedBytes);
+            progress?.Report(100);
+        }
+        else
+        {
+            // Async I/O copy file có báo cáo tiến trình (Chương 5 Đồ án)
+            await using var sourceStream = new FileStream(duongDanNguon, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+            await using var destStream = new FileStream(destFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
             var buffer = new byte[81920];
             long totalRead = 0;
             int bytesRead;
@@ -294,36 +333,6 @@ public class ImageService(ApplicationDbContext db) : IImageService
                     progress.Report(percent);
                 }
             }
-        }
-
-        // Tính mã băm MD5 và đọc độ phân giải (GDI+)
-        string hashMd5;
-        await using (var fs = File.OpenRead(destFilePath))
-        {
-            var hashBytes = await MD5.HashDataAsync(fs);
-            hashMd5 = Convert.ToHexString(hashBytes).ToLowerInvariant();
-        }
-
-        bool trung = await db.Images.AnyAsync(x => x.HashMD5 == hashMd5 && x.TrangThai == "HoatDong"
-            && x.MaTinBao == req.MaTinBao && x.MaHoSoThiThe == req.MaHoSoThiThe
-            && x.MaHoSoMatTich == req.MaHoSoMatTich && x.MaXacMinh == req.MaXacMinh);
-        if (trung)
-        {
-            try { File.Delete(destFilePath); } catch { }
-            throw new InvalidOperationException("Ảnh này đã được tải lên cho hồ sơ này.");
-        }
-
-        int? width = null;
-        int? height = null;
-        try
-        {
-            using var img = System.Drawing.Image.FromFile(destFilePath);
-            width = img.Width;
-            height = img.Height;
-        }
-        catch
-        {
-            // Trường hợp không đọc được dimensions bằng GDI+
         }
 
         var entity = new Image
@@ -455,7 +464,23 @@ public class ImageService(ApplicationDbContext db) : IImageService
         if (!File.Exists(physicalPath))
             return null;
 
-        return await File.ReadAllBytesAsync(physicalPath);
+        var rawBytes = await File.ReadAllBytesAsync(physicalPath);
+        var plainBytes = ImageCrypto.DecryptIfNeeded(rawBytes);
+
+        // Ghi Audit Log khi xem ảnh nhạy cảm
+        if (img.LaNhayCam)
+        {
+            try
+            {
+                var viewerId = AccessControl.UserId;
+                var act = $"XEM_ANH#{maHinhAnh}";
+                var target = $"HinhAnh#{maHinhAnh}";
+                await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_GhiNhatKy {act}, {target}, {viewerId}");
+            }
+            catch { }
+        }
+
+        return plainBytes;
     }
 
     public async Task<(byte[] DuLieu, string DinhDang)?> DocAnhCuaHoSoThiTheAsync(long maHoSoThiThe, long maHinhAnh)

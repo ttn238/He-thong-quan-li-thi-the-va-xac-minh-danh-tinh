@@ -270,10 +270,7 @@ public class FrmTiepNhanTinBao : Form
         btnPhanTichAi.Enabled = false;
         btnMoKetQuaAi.Enabled = false;
 
-        foreach (var b in new[] { btnWebcam, btnBanDo, btnIn }) b.Enabled = false;
-        _tip.SetToolTip(btnWebcam, "Chưa hỗ trợ chụp webcam");
-        _tip.SetToolTip(btnBanDo, "Chưa tích hợp bản đồ GIS");
-        _tip.SetToolTip(btnIn, "Chưa hỗ trợ in phiếu");
+        foreach (var b in new[] { btnWebcam, btnBanDo, btnIn }) b.Visible = false;
     }
 
     private void GanSuKien()
@@ -616,12 +613,15 @@ public class FrmTiepNhanTinBao : Form
                 VeLaiDanhSachAnh();
                 try
                 {
-                    var dto = await imgSvc.TaiLenHinhAnhAsync(new UploadImageRequest
+                    var uploadReq = new UploadImageRequest
                     {
                         FilePath = a.DuongDan,
                         LoaiHinhAnh = ImageHelper.TypeIncidentItem,   // tạm: mọi ảnh hiện trường
                         MaTinBao = _maTinBao
-                    });
+                    };
+                    var dto = RemoteImageClient.IsRemoteEnabled
+                        ? await RemoteImageClient.UploadAsync(uploadReq)
+                        : await imgSvc.TaiLenHinhAnhAsync(uploadReq);
                     a.MaHinhAnh = dto.MaHinhAnh;
                     a.TrangThai = "Đã tải lên";
                 }

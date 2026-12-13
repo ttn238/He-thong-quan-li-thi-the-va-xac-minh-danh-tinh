@@ -109,7 +109,7 @@ public class FrmDashboard : Form
             !isCitizen && (AccessControl.Can(ResourceAiResult, ActionView) || AccessControl.Can(ResourceMatching, ActionView)), ShowDoiChieuXacMinh);
         AddNavButton(pnlNavList, "📦  Quản lý đồ vật",
             !isCitizen && AccessControl.Can(ResourceObject, ActionView),
-            () => ShowChuaCapNhat("Quản lý đồ vật", "Phân hệ quản lý đồ vật, tư trang kèm theo thi thể."));
+            ShowQuanLyDoVat);
         AddNavButton(pnlNavList, "🧊  Vị trí lưu trữ", AccessControl.Can(ResourceStorage, ActionView), ShowViTriLuuTru);
         AddNavButton(pnlNavList, "🤝  Bàn giao thi thể",
             !isCitizen && (AccessControl.Can(ResourceHandover, ActionView) || AccessControl.Can(ResourceHandover, ActionCreate)),
@@ -848,6 +848,12 @@ public class FrmDashboard : Form
     {
         if (!PermissionUi.Check(this, ResourceAccount, ActionView)) return;
         EmbedForm("Quản trị tài khoản & Phân quyền", new FrmQuanTriHeThongWrapper());
+    }
+
+    private void ShowQuanLyDoVat()
+    {
+        if (!PermissionUi.Check(this, ResourceObject, ActionView)) return;
+        EmbedForm("Quản lý Đồ vật cá nhân & Di vật", new FrmQuanLyDoVat());
     }
 
     private void ShowBaoCaoThongKe()

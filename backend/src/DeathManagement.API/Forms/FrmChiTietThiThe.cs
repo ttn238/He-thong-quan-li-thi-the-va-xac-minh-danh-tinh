@@ -586,6 +586,57 @@ public sealed class FrmChiTietThiThe : Form
         lblDemDoVat.Dock = DockStyle.Top;
         lblDemDoVat.Height = 26;
 
+        var pnlDoVatActions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 38,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = new Padding(0, 2, 0, 4),
+            Visible = AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionCreate)
+                   || AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionUpdate)
+                   || AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionDelete)
+        };
+        Button MakeObjBtn(string text, Color back, Color fore, int w)
+        {
+            var b = new Button { Text = text, Size = new Size(w, 28), FlatStyle = FlatStyle.Flat, BackColor = back, ForeColor = fore, Font = UITheme.FontBold(8f), Cursor = Cursors.Hand, Margin = new Padding(6, 0, 0, 0) };
+            b.FlatAppearance.BorderSize = back == UITheme.Soft ? 1 : 0;
+            return b;
+        }
+        var btnThemDoVat = MakeObjBtn("+ Thêm đồ vật", UITheme.Blue, Color.White, 120);
+        btnThemDoVat.Visible = AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionCreate);
+        btnThemDoVat.Click += async (_, _) =>
+        {
+            if (_current == null) return;
+            if (await FrmQuanLyDoVat.ShowAddEditDialogAsync(this, new ObjectService(), _current.MaHoSoThiThe, null))
+            { _changed = true; await TaiDuLieuAsync(); }
+        };
+        var btnSuaDoVat = MakeObjBtn("Sửa", UITheme.Navy, Color.White, 70);
+        btnSuaDoVat.Visible = AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionUpdate);
+        btnSuaDoVat.Click += async (_, _) =>
+        {
+            if (_current == null || dgvDoVat.CurrentRow?.DataBoundItem is not BodyPersonalItemDto row) return;
+            var dto = new DTOs.Object.ObjectItemDto
+            {
+                MaDoVat = row.MaDoVat, MaHoSoThiThe = _current.MaHoSoThiThe,
+                Ten = row.Ten, MaLoaiDoVat = row.MaLoaiDoVat, TenLoaiDoVat = row.TenLoaiDoVat,
+                MoTa = row.MoTa, TinhTrang = row.TinhTrang
+            };
+            if (await FrmQuanLyDoVat.ShowAddEditDialogAsync(this, new ObjectService(), _current.MaHoSoThiThe, dto))
+            { _changed = true; await TaiDuLieuAsync(); }
+        };
+        var btnXoaDoVat = MakeObjBtn("Xóa", UITheme.Red, Color.White, 65);
+        btnXoaDoVat.Visible = AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionDelete)
+                          || AccessControl.Can(AuthorizationPolicies.ResourceObject, AuthorizationPolicies.ActionUpdate);
+        btnXoaDoVat.Click += async (_, _) =>
+        {
+            if (dgvDoVat.CurrentRow?.DataBoundItem is not BodyPersonalItemDto row) return;
+            if (MessageBox.Show(this, $"Xóa đồ vật \"{row.Ten}\"?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try { await new ObjectService().DeleteAsync(row.MaDoVat); _changed = true; await TaiDuLieuAsync(); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        };
+        pnlDoVatActions.Controls.AddRange(new Control[] { btnXoaDoVat, btnSuaDoVat, btnThemDoVat });
+
         dgvDoVat.Columns.AddRange(
         [
             MakeCol(nameof(BodyPersonalItemDto.MaDoVat), "Mã", 45),
@@ -596,6 +647,7 @@ public sealed class FrmChiTietThiThe : Form
         ]);
 
         grpDoVat.Controls.Add(dgvDoVat);
+        grpDoVat.Controls.Add(pnlDoVatActions);
         grpDoVat.Controls.Add(lblDemDoVat);
 
         tabDacDiemDoVat.Controls.Add(grpDoVat);

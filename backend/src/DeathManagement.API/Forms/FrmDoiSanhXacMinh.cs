@@ -17,8 +17,9 @@ namespace DeathManagement.API.Forms;
 /// </summary>
 public sealed class FrmDoiSanhXacMinh : Form
 {
-    private readonly ComboBox cboThiThe = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 400 };
-    private readonly NumericUpDown nudNguong = new() { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Increment = 0.01m, Value = 50.01m, Width = 90 };
+    private readonly ComboBox cboThiThe = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 330 };
+    private readonly ComboBox cboMatTich = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280 };
+    private readonly NumericUpDown nudNguong = new() { Minimum = 0, Maximum = 100, DecimalPlaces = 2, Increment = 5m, Value = 0m, Width = 80 };
     private readonly Button btnChay = new() { Text = "CHẠY ĐỐI SÁNH", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = UITheme.Navy, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
     private readonly Button btnCompareAi = new() { Text = "🤖 SO SÁNH ẢNH AI", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = ColorTranslator.FromHtml("#0f766e"), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Enabled = false, Cursor = Cursors.Hand };
     private readonly Button btnThamTra = new() { Text = "CHUYỂN SANG THẨM TRA", AutoSize = true, Padding = new Padding(12, 6, 12, 6), BackColor = UITheme.Blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Enabled = false, Cursor = Cursors.Hand };
@@ -70,6 +71,13 @@ public sealed class FrmDoiSanhXacMinh : Form
         public override string ToString() => Label;
     }
 
+    private sealed record MissingOption(long Id, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
+    private bool _suppressSelectionEvents;
+
     private sealed record MatchOption(long Id, long BodyId, long MissingId, string Name, decimal? Score, string? Level, string Status, string? Criteria);
 
     public FrmDoiSanhXacMinh()
@@ -82,11 +90,13 @@ public sealed class FrmDoiSanhXacMinh : Form
         Font = UITheme.FontRegular(9.5f);
 
         BuildUi();
-        Shown += async (_, _) => await LoadBodiesAsync();
+        Shown += async (_, _) => await LoadBodiesAndMissingAsync();
+        cboThiThe.SelectedIndexChanged += async (_, _) => { if (!_suppressSelectionEvents) await OnBodySelectedAsync(); };
+        cboMatTich.SelectedIndexChanged += async (_, _) => { if (!_suppressSelectionEvents) await OnManualMissingSelectedAsync(); };
         btnChay.Click += async (_, _) => await RunMatchAsync();
         btnCompareAi.Click += async (_, _) => await CompareSelectedImagesWithAiAsync();
         btnThamTra.Click += async (_, _) => await CreateVerificationAsync();
-        grid.SelectionChanged += async (_, _) => await LoadComparisonAsync();
+        grid.SelectionChanged += async (_, _) => { if (!_suppressSelectionEvents) await LoadComparisonAsync(); };
     }
 
     private void BuildUi()
@@ -98,6 +108,8 @@ public sealed class FrmDoiSanhXacMinh : Form
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 58), Padding = new Padding(14, 10, 14, 8), BackColor = Color.White, WrapContents = true };
         toolbar.Controls.Add(new Label { Text = "Hồ sơ thi thể", AutoSize = true, Margin = new Padding(2, 8, 6, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(cboThiThe);
+        toolbar.Controls.Add(new Label { Text = "Người mất tích", AutoSize = true, Margin = new Padding(10, 8, 6, 0), Font = UITheme.FontBold(9) });
+        toolbar.Controls.Add(cboMatTich);
         toolbar.Controls.Add(new Label { Text = "Điểm tối thiểu", AutoSize = true, Margin = new Padding(10, 8, 5, 0), Font = UITheme.FontBold(9) });
         toolbar.Controls.Add(nudNguong);
         btnChay.FlatAppearance.BorderSize = 0;
@@ -275,7 +287,7 @@ public sealed class FrmDoiSanhXacMinh : Form
         UseMnemonic = false
     };
 
-    private async Task LoadBodiesAsync()
+    private async Task LoadBodiesAndMissingAsync()
     {
         if (!AccessControl.Can(ResourceBody, ActionView))
         {
@@ -283,21 +295,147 @@ public sealed class FrmDoiSanhXacMinh : Form
             lblStatus.Text = "Không có quyền xem hồ sơ thi thể.";
             return;
         }
+        _suppressSelectionEvents = true;
         try
         {
             using var db = Program.NewDb();
             var conn = db.Database.GetDbConnection();
             await conn.OpenAsync();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT MaHoSoThiThe, TrangThai, ISNULL(DiaDiem, N'Chưa rõ') FROM dbo.HoSoThiThe WHERE TrangThai NOT IN (N'DaXacDinh', N'DaBanGiao', N'DongHoSo') ORDER BY MaHoSoThiThe DESC";
-            using var reader = await cmd.ExecuteReaderAsync();
-            var items = new List<BodyOption>();
-            while (await reader.ReadAsync())
-                items.Add(new BodyOption(reader.GetInt64(0), $"#{reader.GetInt64(0)} · {reader.GetString(2)} · {reader.GetString(1)}"));
-            cboThiThe.DataSource = items;
-            if (items.Count == 0) lblStatus.Text = "Chưa có hồ sơ thi thể đang hoạt động.";
+
+            var bodyItems = new List<BodyOption>();
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT MaHoSoThiThe, TrangThai, ISNULL(DiaDiem, N'Chưa rõ') FROM dbo.HoSoThiThe WHERE TrangThai NOT IN (N'DaXacDinh', N'DaBanGiao', N'DongHoSo') ORDER BY MaHoSoThiThe DESC";
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                    bodyItems.Add(new BodyOption(reader.GetInt64(0), $"#{reader.GetInt64(0)} · {reader.GetString(2)} · {reader.GetString(1)}"));
+            }
+            cboThiThe.DataSource = bodyItems;
+
+            var missingItems = new List<MissingOption> { new(0, "-- Chọn để so sánh trực tiếp --") };
+            if (AccessControl.Can(ResourceMissingPerson, ActionView))
+            {
+                using var cmdM = conn.CreateCommand();
+                cmdM.CommandText = "SELECT MaHoSoMatTich, HoTen, TrangThai FROM dbo.HoSoNguoiMatTich WHERE TrangThai IN (N'DangTimKiem', N'CoHoSoNghiVan') ORDER BY MaHoSoMatTich DESC";
+                using var readerM = await cmdM.ExecuteReaderAsync();
+                while (await readerM.ReadAsync())
+                    missingItems.Add(new MissingOption(readerM.GetInt64(0), $"#{readerM.GetInt64(0)} · {readerM.GetString(1)} ({readerM.GetString(2)})"));
+            }
+            cboMatTich.DataSource = missingItems;
+
+            if (bodyItems.Count == 0) lblStatus.Text = "Chưa có hồ sơ thi thể đang hoạt động.";
         }
         catch (Exception ex) { lblStatus.Text = "Không tải được hồ sơ: " + ex.Message; }
+        finally { _suppressSelectionEvents = false; }
+
+        await OnBodySelectedAsync();
+    }
+
+    private async Task OnBodySelectedAsync()
+    {
+        if (cboThiThe.SelectedItem is not BodyOption body) return;
+        await LoadBodySideAsync(body.Id);
+        await LoadExistingMatchesForBodyAsync(body.Id);
+    }
+
+    private async Task LoadBodySideAsync(long bodyId)
+    {
+        try
+        {
+            using var db = Program.NewDb();
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT DiaDiem, ThoiGianPhatHien, GioiTinh, TuoiUocLuong, ChieuCao, DacDiemCoThe FROM dbo.HoSoThiThe WHERE MaHoSoThiThe = @id";
+            AddParam(cmd, "@id", bodyId);
+            using var r = await cmd.ExecuteReaderAsync();
+            if (await r.ReadAsync())
+            {
+                lblBody.Text = $"Mã hồ sơ: #{bodyId}\r\nThời gian phát hiện: {Val(r, 1)}\r\nĐịa điểm: {Val(r, 0)}\r\nGiới tính: {Val(r, 2)}\r\nTuổi ước lượng: {Val(r, 3)}\r\nChiều cao: {Val(r, 4)} cm\r\n\r\nĐặc điểm cơ thể:\r\n{Val(r, 5)}";
+            }
+            r.Close();
+            _lastBodyBytes = await LoadFirstImageAsync(bodyId, "MaHoSoThiThe", picBody);
+            btnCompareAi.Enabled = _lastBodyBytes != null && _lastMissingBytes != null;
+            if (_lastBodyBytes == null)
+                lblStatus.Text = $"Hồ sơ thi thể #{bodyId} chưa có ảnh.";
+        }
+        catch (Exception ex) { lblStatus.Text = "Lỗi tải hồ sơ thi thể: " + ex.Message; }
+    }
+
+    private async Task OnManualMissingSelectedAsync()
+    {
+        if (cboMatTich.SelectedItem is not MissingOption missing || missing.Id <= 0) return;
+        try
+        {
+            using var db = Program.NewDb();
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT HoTen, NgaySinh, GioiTinh, ThoiGianMatTich, NoiMatTich, ChieuCao, DacDiemNhanDang FROM dbo.HoSoNguoiMatTich WHERE MaHoSoMatTich = @id";
+            AddParam(cmd, "@id", missing.Id);
+            using var r = await cmd.ExecuteReaderAsync();
+            if (await r.ReadAsync())
+            {
+                lblMissing.Text = $"{r.GetString(0)} · Hồ sơ #{missing.Id}\r\nNgày sinh: {Val(r, 1)}\r\nGiới tính: {Val(r, 2)}\r\nThời gian mất tích: {Val(r, 3)}\r\nNơi mất tích: {Val(r, 4)}\r\nChiều cao: {Val(r, 5)} cm\r\n\r\nĐặc điểm nhận dạng:\r\n{Val(r, 6)}";
+            }
+            r.Close();
+            _lastMissingBytes = await LoadFirstImageAsync(missing.Id, "MaHoSoMatTich", picMissing);
+            btnCompareAi.Enabled = _lastBodyBytes != null && _lastMissingBytes != null;
+            lblAiFaceResult.Text = "";
+            if (_lastMissingBytes == null)
+                lblStatus.Text = $"Hồ sơ người mất tích #{missing.Id} chưa có ảnh.";
+            else if (_lastBodyBytes == null)
+                lblStatus.Text = "Hồ sơ thi thể chưa có ảnh để so sánh AI.";
+            else
+                lblStatus.Text = $"Sẵn sàng so sánh ảnh AI: Thi thể #{(cboThiThe.SelectedItem as BodyOption)?.Id} ↔ Người mất tích #{missing.Id}";
+        }
+        catch (Exception ex) { lblStatus.Text = "Lỗi tải người mất tích: " + ex.Message; }
+    }
+
+    private async Task LoadExistingMatchesForBodyAsync(long bodyId)
+    {
+        matches.Clear();
+        grid.Rows.Clear();
+        try
+        {
+            using var db = Program.NewDb();
+            var conn = db.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT ds.MaDoiSanh, ds.MaHoSoMatTich, m.HoTen, ds.DiemDoiSanh, ds.MucDoPhuHop, ds.TrangThai, ds.TieuChi
+                FROM dbo.DoiSanh ds
+                JOIN dbo.HoSoNguoiMatTich m ON m.MaHoSoMatTich = ds.MaHoSoMatTich
+                WHERE ds.MaHoSoThiThe = @bodyId AND ds.TrangThai <> N'LoaiBo'
+                ORDER BY ds.DiemDoiSanh DESC
+                """;
+            AddParam(cmd, "@bodyId", bodyId);
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                matches.Add(new MatchOption(
+                    reader.GetInt64(0), bodyId, reader.GetInt64(1), reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetDecimal(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetString(5),
+                    reader.IsDBNull(6) ? null : reader.GetString(6)));
+            }
+            for (var i = 0; i < matches.Count; i++)
+            {
+                var match = matches[i];
+                grid.Rows.Add(i + 1, match.Name, match.Score.HasValue ? $"{match.Score:0.##}%" : "—", LabelFor(match.Score));
+                grid.Rows[grid.Rows.Count - 1].Tag = match;
+            }
+            if (grid.Rows.Count > 0)
+            {
+                grid.Rows[0].Selected = true;
+                await LoadComparisonAsync();
+            }
+            else
+            {
+                lblStatus.Text = "Chưa có kết quả đối sánh. Chọn người mất tích để so sánh ảnh AI hoặc bấm [CHẠY ĐỐI SÁNH].";
+            }
+        }
+        catch { }
     }
 
     private async Task RunMatchAsync()
@@ -491,13 +629,26 @@ public sealed class FrmDoiSanhXacMinh : Form
         var value = await cmd.ExecuteScalarAsync();
         if (value is not long imageId) { target.Image = null; return null; }
 
-        var service = new ImageService(db);
-        var imageBytes = await service.DocDuLieuHinhAnhAsync(imageId, coQuyenXemNhayCam: true);
+        var imageBytes = await RemoteImageClient.ReadImageBytesAsync(imageId, true);
         if (imageBytes == null) { target.Image = null; return null; }
-        using var stream = new MemoryStream(imageBytes);
-        using var loaded = Image.FromStream(stream);
-        target.Image?.Dispose();
-        target.Image = new Bitmap(loaded);
+        try
+        {
+            using var stream = new MemoryStream(imageBytes);
+            using var loaded = Image.FromStream(stream);
+            target.Image?.Dispose();
+            target.Image = new Bitmap(loaded);
+        }
+        catch
+        {
+            var bmp = new Bitmap(320, 200);
+            using var g = Graphics.FromImage(bmp);
+            g.Clear(UITheme.Soft);
+            using var f = UITheme.FontBold(9f);
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            g.DrawString($"Ảnh #{imageId} đã tải ({imageBytes.Length / 1024} KB)\nSẵn sàng gửi AI so sánh", f, Brushes.Black, new RectangleF(10, 10, 300, 180), sf);
+            target.Image?.Dispose();
+            target.Image = bmp;
+        }
         return imageBytes;
     }
 

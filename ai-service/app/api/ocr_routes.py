@@ -160,6 +160,13 @@ async def analyze(
         ],
     )
     _save(request, result)
+    # Không lưu bản sao ảnh gốc trên ổ đĩa ai-service đối với ảnh thi thể / ảnh hồ sơ nhạy cảm
+    linked_norm = (linked_record_id or "").strip().lower()
+    if linked_norm.startswith(("body#", "img#", "hosothithe#")):
+        try:
+            (data_dir / f"{request_id}.{ext}").unlink(missing_ok=True)
+        except OSError:
+            pass
     return result
 
 
