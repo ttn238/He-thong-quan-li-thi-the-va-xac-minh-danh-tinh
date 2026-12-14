@@ -1,5 +1,47 @@
 import { ApiClient } from './api';
-import type { DashboardChartsData, OfficerDashboardSummary } from '../types/Report';
+import type {
+  DashboardChartsData,
+  ExportReportParams,
+  ExportSummaryParams,
+  OfficerDashboardSummary,
+} from '../types/Report';
+
+function buildExportQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') {
+      sp.append(k, String(v));
+    }
+  });
+  const qs = sp.toString();
+  return qs ? `?${qs}` : '';
+}
+
+function triggerBlobDownload(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function datasetSlug(dataset: string): string {
+  switch (dataset) {
+    case 'HoSoThiThe':
+      return 'ho-so-thi-the';
+    case 'HoSoNguoiMatTich':
+      return 'nguoi-mat-tich';
+    case 'XacMinh':
+      return 'xac-minh';
+    case 'NhatKyHeThong':
+      return 'nhat-ky-he-thong';
+    default:
+      return 'thong-ke';
+  }
+}
 
 export const reportService = {
   /**
@@ -17,6 +59,66 @@ export const reportService = {
    */
   async getOfficerDashboard(): Promise<OfficerDashboardSummary> {
     return await ApiClient.request<OfficerDashboardSummary>('/reports/officer-dashboard');
+  },
+
+  /**
+   * Tải tệp Excel (.xlsx) hoặc CSV (UTF-8 with BOM) từ backend (Task 11.4)
+   * GET /api/v1/reports/export/excel-csv
+   */
+  async exportExcelCsv(params: ExportReportParams): Promise<void> {
+    const qs = buildExportQuery({
+      dataset: params.dataset,
+      format: params.format,
+      year: params.year,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+    });
+    const blob = await ApiClient.getBlob(`/reports/export/excel-csv${qs}`);
+    const ext = params.format === 'xlsx' ? 'xlsx' : 'csv';
+    const stamp = new Date().toISOString().slice(0, 10);
+    triggerBlobDownload(blob, `bao-cao-${datasetSlug(params.dataset)}-${stamp}.${ext}`);
+  },
+
+  /**
+   * Lấy nội dung HTML mẫu báo cáo chuẩn in ấn / PDF (Quốc hiệu, Tiêu ngữ, ngày xuất, bảng dữ liệu, chữ ký) (Task 11.4)
+   * GET /api/v1/reports/export/summary
+   */
+  async getSummaryReportHtml(params: ExportSummaryParams = {}): Promise<string> {
+    const qs = buildExportQuery({
+      dataset: params.dataset ?? 'ThongKe',
+      year: params.year,
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+      preparedBy: params.preparedBy,
+      download: params.download,
+    });
+    const blob = await ApiClient.getBlob(`/reports/export/summary${qs}`);
+    return await blob.text();
+  },
+
+  /**
+   * Mở cửa sổ in / lưu PDF hoặc tải về mẫu báo cáo tổng hợp (Task 11.4)
+   */
+  async exportSummaryReport(params: ExportSummaryParams = {}): Promise<void> {
+    const html = await this.getSummaryReportHtml(params);
+    if (params.download) {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerBlobDownload(blob, `bao-cao-in-${datasetSlug(params.dataset ?? 'ThongKe')}-${stamp}.html`);
+      return;
+    }
+
+    const printWin = window.open('', '_blank', 'width=980,height=760');
+    if (!printWin) {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerBlobDownload(blob, `bao-cao-in-${datasetSlug(params.dataset ?? 'ThongKe')}-${stamp}.html`);
+      return;
+    }
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
   },
 };
 

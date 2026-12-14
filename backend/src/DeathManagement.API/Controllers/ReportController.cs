@@ -74,4 +74,79 @@ public class ReportController : ControllerBase
             return StatusCode(500, new { message = "Không thể tải dữ liệu bàn làm việc công an.", detail = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Kết xuất dữ liệu thống kê hoặc danh sách hồ sơ ra CSV (UTF-8 BOM) hoặc Excel (.xlsx) (Task 11.4).
+    /// GET /api/v1/reports/export/excel-csv?dataset=ThongKe&amp;format=xlsx&amp;year=2026
+    /// </summary>
+    [HttpGet("export/excel-csv")]
+    public async Task<IActionResult> ExportExcelCsv(
+        [FromQuery] string dataset = ReportDatasets.ThongKe,
+        [FromQuery] string format = "csv",
+        [FromQuery] int? year = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null)
+    {
+        try
+        {
+            var file = await _service.ExportToExcelCsvAsync(dataset, format, year, fromDate, toDate);
+            return File(file.Content, file.ContentType, file.FileName);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Không thể kết xuất tệp báo cáo.", detail = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Kết xuất mẫu báo cáo tổng hợp chuẩn in ấn / PDF (Quốc hiệu, Tiêu ngữ, ngày xuất, bảng dữ liệu, chữ ký) (Task 11.4).
+    /// GET /api/v1/reports/export/summary?dataset=ThongKe&amp;year=2026
+    /// </summary>
+    [HttpGet("export/summary")]
+    public async Task<IActionResult> ExportSummaryReport(
+        [FromQuery] string dataset = ReportDatasets.ThongKe,
+        [FromQuery] int? year = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] string? preparedBy = null,
+        [FromQuery] bool download = false)
+    {
+        try
+        {
+            var file = await _service.ExportSummaryReportAsync(dataset, year, fromDate, toDate, preparedBy);
+            if (download)
+                return File(file.Content, file.ContentType, file.FileName);
+
+            Response.Headers["X-Export-Filename"] = file.FileName;
+            return File(file.Content, file.ContentType);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = "Không thể tạo mẫu báo cáo tổng hợp.", detail = ex.Message });
+        }
+    }
 }

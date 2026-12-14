@@ -54,3 +54,29 @@ export interface OfficerDashboardSummary {
   thoiGianCapNhat: string;
   congViecCanXuLy: DashboardPendingTask[];
 }
+
+export type ReportDataset =
+  | 'ThongKe'
+  | 'HoSoThiThe'
+  | 'HoSoNguoiMatTich'
+  | 'XacMinh'
+  | 'NhatKyHeThong';
+
+export type ReportExportFormat = 'csv' | 'xlsx';
+
+export interface ExportReportParams {
+  dataset: ReportDataset;
+  format: ReportExportFormat;
+  year?: number;
+  fromDate?: string;
+  toDate?: string;
+}
+
+export interface ExportSummaryParams {
+  dataset?: ReportDataset;
+  year?: number;
+  fromDate?: string;
+  toDate?: string;
+  preparedBy?: string;
+  download?: boolean;
+}

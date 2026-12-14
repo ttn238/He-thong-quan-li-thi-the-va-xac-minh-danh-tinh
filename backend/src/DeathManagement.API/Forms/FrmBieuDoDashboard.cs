@@ -32,6 +32,25 @@ public sealed class FrmBieuDoDashboard : Form
         Padding = new Padding(12, 2, 12, 2),
         Cursor = Cursors.Hand
     };
+    private readonly ComboBox cboDataset = new()
+    {
+        DropDownStyle = ComboBoxStyle.DropDownList,
+        Width = 175,
+        Font = UITheme.FontRegular(8.8f),
+        Margin = new Padding(10, 2, 4, 0)
+    };
+    private readonly Button btnXuatBaoCao = new()
+    {
+        Text = "Xuất báo cáo",
+        AutoSize = true,
+        FlatStyle = FlatStyle.Flat,
+        BackColor = Color.FromArgb(16, 124, 65),
+        ForeColor = Color.White,
+        Font = UITheme.FontBold(8.5f),
+        Padding = new Padding(12, 2, 12, 2),
+        Margin = new Padding(4, 0, 0, 0),
+        Cursor = Cursors.Hand
+    };
     private readonly Label lblKpi = new()
     {
         AutoSize = true,
@@ -55,6 +74,7 @@ public sealed class FrmBieuDoDashboard : Form
 
         BuildUI();
         btnTaiLai.Click += async (_, _) => await TaiDuLieuAsync();
+        btnXuatBaoCao.Click += async (_, _) => await XuatBaoCaoAsync();
         nudNam.ValueChanged += async (_, _) => await TaiDuLieuAsync();
         Shown += async (_, _) => await TaiDuLieuAsync();
     }
@@ -71,11 +91,24 @@ public sealed class FrmBieuDoDashboard : Form
             WrapContents = false
         };
         btnTaiLai.FlatAppearance.BorderSize = 0;
+        btnXuatBaoCao.FlatAppearance.BorderSize = 0;
+        cboDataset.Items.AddRange(
+        [
+            ReportDatasets.ThongKe,
+            ReportDatasets.HoSoThiThe,
+            ReportDatasets.HoSoNguoiMatTich,
+            ReportDatasets.XacMinh,
+            ReportDatasets.NhatKyHeThong
+        ]);
+        cboDataset.SelectedIndex = 0;
+
         pnlTop.Controls.AddRange(
         [
             new Label { Text = "Năm thống kê:", AutoSize = true, Font = UITheme.FontBold(9f), Margin = new Padding(0, 6, 6, 0) },
             nudNam,
             btnTaiLai,
+            cboDataset,
+            btnXuatBaoCao,
             lblKpi
         ]);
 
@@ -154,6 +187,52 @@ public sealed class FrmBieuDoDashboard : Form
         finally
         {
             if (!IsDisposed) btnTaiLai.Enabled = true;
+        }
+    }
+
+    private async Task XuatBaoCaoAsync()
+    {
+        var dataset = cboDataset.SelectedItem?.ToString() ?? ReportDatasets.ThongKe;
+        var year = (int)nudNam.Value;
+
+        using var sfd = new SaveFileDialog
+        {
+            Title = "Chọn nơi lưu báo cáo",
+            Filter = "Excel Workbook (*.xlsx)|*.xlsx|CSV UTF-8 BOM (*.csv)|*.csv|Mẫu in ấn / PDF (*.html)|*.html",
+            FileName = $"bao-cao-{dataset.ToLowerInvariant()}-{year}.xlsx"
+        };
+        if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+        btnXuatBaoCao.Enabled = false;
+        try
+        {
+            var ext = Path.GetExtension(sfd.FileName).ToLowerInvariant();
+            ExportFileResultDto file;
+            if (_injectedService != null)
+            {
+                file = ext == ".html"
+                    ? await _injectedService.ExportSummaryReportAsync(dataset, year)
+                    : await _injectedService.ExportToExcelCsvAsync(dataset, ext == ".csv" ? "csv" : "xlsx", year);
+            }
+            else
+            {
+                await using var db = Program.NewDb();
+                var svc = new ReportService(db);
+                file = ext == ".html"
+                    ? await svc.ExportSummaryReportAsync(dataset, year)
+                    : await svc.ExportToExcelCsvAsync(dataset, ext == ".csv" ? "csv" : "xlsx", year);
+            }
+
+            await File.WriteAllBytesAsync(sfd.FileName, file.Content);
+            MessageBox.Show(this, $"Đã xuất báo cáo thành công:\n{sfd.FileName}", "Xuất báo cáo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể xuất báo cáo: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            if (!IsDisposed) btnXuatBaoCao.Enabled = true;
         }
     }
 

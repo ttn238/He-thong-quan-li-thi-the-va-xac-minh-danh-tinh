@@ -1,7 +1,9 @@
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Report;
+using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +13,15 @@ using static DeathManagement.API.Security.AuthorizationPolicies;
 namespace DeathManagement.API.Services;
 
 /// <summary>
-/// Dịch vụ truy vấn số liệu thống kê thực tế cho Dashboard biểu đồ (Task 10.14).
+/// Dịch vụ truy vấn số liệu thống kê thực tế cho Dashboard biểu đồ (Task 10.14)
+/// và kết xuất báo cáo Excel/CSV/In-PDF (Task 11.4).
 /// </summary>
 public class ReportService : IReportService
 {
     private readonly ApplicationDbContext? _injectedDb;
     private readonly Func<int, Task<DashboardChartsDto>>? _customLoader;
     private readonly Func<Task<OfficerDashboardSummaryDto>>? _customOfficerLoader;
+    private readonly Func<string, int?, DateTime?, DateTime?, Task<IReadOnlyList<ReportSectionData>>>? _customExportLoader;
 
     public ReportService(ApplicationDbContext? db = null)
     {
@@ -32,6 +36,11 @@ public class ReportService : IReportService
     internal ReportService(Func<Task<OfficerDashboardSummaryDto>> customOfficerLoader)
     {
         _customOfficerLoader = customOfficerLoader;
+    }
+
+    public ReportService(Func<string, int?, DateTime?, DateTime?, Task<IReadOnlyList<ReportSectionData>>> customExportLoader)
+    {
+        _customExportLoader = customExportLoader;
     }
 
     public async Task<OfficerDashboardSummaryDto> GetOfficerDashboardAsync()
@@ -432,5 +441,491 @@ public class ReportService : IReportService
             if (shouldClose && conn.State == ConnectionState.Open)
                 await conn.CloseAsync();
         }
+    }
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // Task 11.4: Kết xuất Excel/CSV (UTF-8 BOM) & Mẫu báo cáo chuẩn in ấn / PDF
+    // ───────────────────────────────────────────────────────────────────────────
+
+    public async Task<ExportFileResultDto> ExportToExcelCsvAsync(
+        string dataset,
+        string format = "csv",
+        int? year = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null)
+    {
+        AccessControl.Require(ResourceReport, ActionExport);
+        var normalizedDataset = ReportDatasets.Normalize(dataset);
+        var normalizedFormat = NormalizeExportFormat(format);
+        ValidateExportFilters(year, fromDate, toDate);
+
+        if (normalizedDataset == ReportDatasets.NhatKyHeThong)
+            AccessControl.Require(ResourceAudit, ActionView);
+
+        var sections = await LoadExportSectionsAsync(normalizedDataset, year, fromDate, toDate);
+        var totalRows = sections.Sum(s => s.Rows.Count);
+        var title = GetReportTitle(normalizedDataset, year);
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture);
+        var slug = GetDatasetSlug(normalizedDataset);
+
+        if (normalizedFormat == "xlsx")
+        {
+            var bytes = ReportExportFormatter.BuildXlsx(normalizedDataset, title, sections);
+            return new ExportFileResultDto
+            {
+                Content = bytes,
+                ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                FileName = $"bao-cao-{slug}-{stamp}.xlsx",
+                Dataset = normalizedDataset,
+                Format = "xlsx",
+                RowCount = totalRows
+            };
+        }
+
+        var csvBytes = ReportExportFormatter.BuildCsvUtf8Bom(sections);
+        return new ExportFileResultDto
+        {
+            Content = csvBytes,
+            ContentType = "text/csv; charset=utf-8",
+            FileName = $"bao-cao-{slug}-{stamp}.csv",
+            Dataset = normalizedDataset,
+            Format = "csv",
+            RowCount = totalRows
+        };
+    }
+
+    public async Task<ExportFileResultDto> ExportSummaryReportAsync(
+        string dataset = ReportDatasets.ThongKe,
+        int? year = null,
+        DateTime? fromDate = null,
+        DateTime? toDate = null,
+        string? preparedBy = null)
+    {
+        AccessControl.Require(ResourceReport, ActionExport);
+        var normalizedDataset = ReportDatasets.Normalize(dataset);
+        ValidateExportFilters(year, fromDate, toDate);
+
+        if (normalizedDataset == ReportDatasets.NhatKyHeThong)
+            AccessControl.Require(ResourceAudit, ActionView);
+
+        var sections = await LoadExportSectionsAsync(normalizedDataset, year, fromDate, toDate);
+        var totalRows = sections.Sum(s => s.Rows.Count);
+        var title = GetReportTitle(normalizedDataset, year);
+        var subtitle = BuildReportSubtitle(year, fromDate, toDate, totalRows);
+        var signer = string.IsNullOrWhiteSpace(preparedBy)
+            ? (AccessControl.PrincipalProvider()?.FindFirst("name")?.Value
+                ?? AccessControl.PrincipalProvider()?.Identity?.Name
+                ?? AccessControl.RoleCode
+                ?? "Cán bộ lập báo cáo")
+            : preparedBy.Trim();
+
+        var htmlBytes = ReportExportFormatter.BuildPrintableSummaryHtml(
+            title,
+            subtitle,
+            signer,
+            DateTime.Now,
+            sections);
+
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture);
+        var slug = GetDatasetSlug(normalizedDataset);
+
+        return new ExportFileResultDto
+        {
+            Content = htmlBytes,
+            ContentType = "text/html; charset=utf-8",
+            FileName = $"bao-cao-in-{slug}-{stamp}.html",
+            Dataset = normalizedDataset,
+            Format = "pdf-html",
+            RowCount = totalRows
+        };
+    }
+
+    private static string NormalizeExportFormat(string? format)
+    {
+        if (string.IsNullOrWhiteSpace(format)) return "csv";
+        return format.Trim().ToLowerInvariant() switch
+        {
+            "csv" => "csv",
+            "xlsx" or "excel" => "xlsx",
+            _ => throw new ArgumentException("Định dạng xuất chỉ hỗ trợ 'csv' hoặc 'xlsx'.", nameof(format))
+        };
+    }
+
+    private static void ValidateExportFilters(int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        if (year.HasValue && (year.Value < 2000 || year.Value > 2100))
+            throw new ArgumentException("Năm thống kê phải nằm trong khoảng 2000–2100.", nameof(year));
+        if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+            throw new ArgumentException("Ngày bắt đầu không được lớn hơn ngày kết thúc.", nameof(fromDate));
+    }
+
+    private async Task<IReadOnlyList<ReportSectionData>> LoadExportSectionsAsync(
+        string dataset,
+        int? year,
+        DateTime? fromDate,
+        DateTime? toDate)
+    {
+        if (_customExportLoader != null)
+            return await _customExportLoader(dataset, year, fromDate, toDate);
+
+        if (dataset == ReportDatasets.ThongKe && _customLoader != null)
+        {
+            var charts = await _customLoader(year ?? DateTime.Now.Year);
+            return BuildStatisticsSections(charts);
+        }
+
+        if (_injectedDb != null)
+            return await QueryExportSectionsAsync(_injectedDb, dataset, year, fromDate, toDate);
+
+        await using var db = Program.NewDb();
+        return await QueryExportSectionsAsync(db, dataset, year, fromDate, toDate);
+    }
+
+    private static async Task<IReadOnlyList<ReportSectionData>> QueryExportSectionsAsync(
+        ApplicationDbContext db,
+        string dataset,
+        int? year,
+        DateTime? fromDate,
+        DateTime? toDate)
+    {
+        if (dataset == ReportDatasets.ThongKe)
+        {
+            var charts = await QueryDatabaseAsync(db, year ?? DateTime.Now.Year);
+            return BuildStatisticsSections(charts);
+        }
+
+        var conn = db.Database.GetDbConnection();
+        var shouldClose = conn.State != ConnectionState.Open;
+        if (shouldClose) await conn.OpenAsync();
+
+        try
+        {
+            var tx = db.Database.CurrentTransaction?.GetDbTransaction();
+            return dataset switch
+            {
+                ReportDatasets.HoSoThiThe => [await QueryBodiesExportAsync(conn, tx, year, fromDate, toDate)],
+                ReportDatasets.HoSoNguoiMatTich => [await QueryMissingPersonsExportAsync(conn, tx, year, fromDate, toDate)],
+                ReportDatasets.XacMinh => [await QueryVerificationsExportAsync(conn, tx, year, fromDate, toDate)],
+                ReportDatasets.NhatKyHeThong => [await QueryAuditLogsExportAsync(conn, tx, year, fromDate, toDate)],
+                _ => []
+            };
+        }
+        finally
+        {
+            if (shouldClose && conn.State == ConnectionState.Open)
+                await conn.CloseAsync();
+        }
+    }
+
+    internal static IReadOnlyList<ReportSectionData> BuildStatisticsSections(DashboardChartsDto charts)
+    {
+        var monthlyRows = charts.ThongKeTheoThang
+            .Select(m => (IReadOnlyList<string>)
+            [
+                m.NhanThang,
+                m.SoTinBao.ToString(CultureInfo.InvariantCulture),
+                m.SoThiTheTiepNhan.ToString(CultureInfo.InvariantCulture),
+                m.SoXacMinhThanhCong.ToString(CultureInfo.InvariantCulture)
+            ])
+            .ToList();
+
+        var statusRows = charts.PhanBoTrangThaiThiThe
+            .Select(s => (IReadOnlyList<string>)
+            [
+                s.NhanTrangThai,
+                s.TrangThai,
+                s.SoLuong.ToString(CultureInfo.InvariantCulture),
+                $"{s.TyLePhanTram:0.##}%"
+            ])
+            .ToList();
+
+        var zoneRows = charts.CongSuatTheoKhu
+            .Select(z => (IReadOnlyList<string>)
+            [
+                z.Khu,
+                z.TongSucChua.ToString(CultureInfo.InvariantCulture),
+                z.DangChua.ToString(CultureInfo.InvariantCulture),
+                z.ConTrong.ToString(CultureInfo.InvariantCulture),
+                $"{z.TyLeLapDay:0.##}%"
+            ])
+            .ToList();
+
+        return
+        [
+            new ReportSectionData
+            {
+                Heading = $"1. Thống kê theo tháng năm {charts.Nam} (Tin báo: {charts.TongTinBaoNam}, Thi thể: {charts.TongThiTheNam}, Xác minh thành công: {charts.TongXacMinhThanhCongNam})",
+                Headers = ["Tháng", "Số tin báo", "Thi thể tiếp nhận", "Xác minh thành công"],
+                Rows = monthlyRows
+            },
+            new ReportSectionData
+            {
+                Heading = $"2. Phân bổ trạng thái hồ sơ thi thể năm {charts.Nam} (Tổng: {charts.TongHoSoThiThe})",
+                Headers = ["Trạng thái", "Mã trạng thái", "Số lượng", "Tỷ lệ"],
+                Rows = statusRows
+            },
+            new ReportSectionData
+            {
+                Heading = "3. Công suất kho lưu trữ theo khu vực",
+                Headers = ["Khu vực", "Tổng sức chứa", "Đang chứa", "Còn trống", "Tỷ lệ lấp đầy"],
+                Rows = zoneRows
+            }
+        ];
+    }
+
+    private static async Task<ReportSectionData> QueryBodiesExportAsync(
+        DbConnection conn, DbTransaction? tx, int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        var (whereClause, parameters) = BuildDateWhere("ThoiGianPhatHien", year, fromDate, toDate);
+        var sql = $"""
+            SELECT TOP (2000)
+                MaHoSoThiThe,
+                ThoiGianPhatHien,
+                ISNULL(DiaDiem, N''),
+                TrangThai,
+                ISNULL(GioiTinh, N'KhongXacDinh'),
+                TuoiUocLuong,
+                ChieuCao,
+                ISNULL(DacDiemCoThe, N'')
+            FROM dbo.HoSoThiThe
+            {whereClause}
+            ORDER BY ThoiGianPhatHien DESC;
+            """;
+
+        var rows = new List<IReadOnlyList<string>>();
+        await using var cmd = CreateFilteredCmd(conn, tx, sql, parameters);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            rows.Add(
+            [
+                r.GetInt64(0).ToString(CultureInfo.InvariantCulture),
+                r.GetDateTime(1).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                r.GetString(2),
+                Body.GetStatusLabel(r.GetString(3)),
+                r.GetString(4),
+                r.IsDBNull(5) ? "" : r.GetInt16(5).ToString(CultureInfo.InvariantCulture),
+                r.IsDBNull(6) ? "" : r.GetDecimal(6).ToString("0.#", CultureInfo.InvariantCulture),
+                r.GetString(7)
+            ]);
+        }
+
+        return new ReportSectionData
+        {
+            Heading = "Danh sách hồ sơ thi thể",
+            Headers = ["Mã hồ sơ", "Thời gian phát hiện", "Địa điểm", "Trạng thái", "Giới tính", "Tuổi ước lượng", "Chiều cao (cm)", "Đặc điểm cơ thể"],
+            Rows = rows
+        };
+    }
+
+    private static async Task<ReportSectionData> QueryMissingPersonsExportAsync(
+        DbConnection conn, DbTransaction? tx, int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        var (whereClause, parameters) = BuildDateWhere("ThoiGianMatTich", year, fromDate, toDate);
+        var sql = $"""
+            SELECT TOP (2000)
+                MaHoSoMatTich,
+                HoTen,
+                NgaySinh,
+                ISNULL(GioiTinh, N''),
+                ThoiGianMatTich,
+                ISNULL(NoiMatTich, N''),
+                TrangThai,
+                ChieuCao,
+                ISNULL(DacDiemNhanDang, N'')
+            FROM dbo.HoSoNguoiMatTich
+            {whereClause}
+            ORDER BY MaHoSoMatTich DESC;
+            """;
+
+        var rows = new List<IReadOnlyList<string>>();
+        await using var cmd = CreateFilteredCmd(conn, tx, sql, parameters);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            rows.Add(
+            [
+                r.GetInt64(0).ToString(CultureInfo.InvariantCulture),
+                r.GetString(1),
+                r.IsDBNull(2) ? "" : r.GetDateTime(2).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                r.GetString(3),
+                r.IsDBNull(4) ? "" : r.GetDateTime(4).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                r.GetString(5),
+                MissingPerson.GetStatusLabel(r.GetString(6)),
+                r.IsDBNull(7) ? "" : r.GetDecimal(7).ToString("0.#", CultureInfo.InvariantCulture),
+                r.GetString(8)
+            ]);
+        }
+
+        return new ReportSectionData
+        {
+            Heading = "Danh sách hồ sơ người mất tích",
+            Headers = ["Mã hồ sơ", "Họ và tên", "Ngày sinh", "Giới tính", "Thời gian mất tích", "Nơi mất tích", "Trạng thái", "Chiều cao (cm)", "Đặc điểm nhận dạng"],
+            Rows = rows
+        };
+    }
+
+    private static async Task<ReportSectionData> QueryVerificationsExportAsync(
+        DbConnection conn, DbTransaction? tx, int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        var (whereClause, parameters) = BuildDateWhere("xm.ThoiGian", year, fromDate, toDate);
+        var sql = $"""
+            SELECT TOP (2000)
+                xm.MaXacMinh,
+                xm.MaDoiSanh,
+                ISNULL(xm.PhuongPhap, N''),
+                xm.ThoiGian,
+                xm.TrangThai,
+                ISNULL(xm.KetQua, N''),
+                xm.MucDoChacChan,
+                ISNULL(tk.HoTen, tk.TenDangNhap)
+            FROM dbo.XacMinh xm
+            LEFT JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = xm.MaTaiKhoanThucHien
+            {whereClause}
+            ORDER BY xm.ThoiGian DESC;
+            """;
+
+        var rows = new List<IReadOnlyList<string>>();
+        await using var cmd = CreateFilteredCmd(conn, tx, sql, parameters);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            rows.Add(
+            [
+                r.GetInt64(0).ToString(CultureInfo.InvariantCulture),
+                r.GetInt64(1).ToString(CultureInfo.InvariantCulture),
+                r.GetString(2),
+                r.GetDateTime(3).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+                Verification.GetStatusLabel(r.GetString(4)),
+                Verification.GetResultLabel(r.IsDBNull(5) ? null : r.GetString(5)),
+                r.IsDBNull(6) ? "" : $"{r.GetDecimal(6):0.##}%",
+                r.IsDBNull(7) ? "" : r.GetString(7)
+            ]);
+        }
+
+        return new ReportSectionData
+        {
+            Heading = "Danh sách phiên xác minh & phê duyệt danh tính",
+            Headers = ["Mã xác minh", "Mã đối sánh", "Phương pháp", "Thời gian", "Trạng thái", "Kết luận", "Mức độ chắc chắn", "Cán bộ thực hiện"],
+            Rows = rows
+        };
+    }
+
+    private static async Task<ReportSectionData> QueryAuditLogsExportAsync(
+        DbConnection conn, DbTransaction? tx, int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        var (whereClause, parameters) = BuildDateWhere("nk.ThoiGian", year, fromDate, toDate);
+        var sql = $"""
+            SELECT TOP (2000)
+                nk.MaNhatKy,
+                nk.ThoiGian,
+                nk.HanhDong,
+                ISNULL(nk.DoiTuongTacDong, N''),
+                ISNULL(tk.TenDangNhap, N'HeThong')
+            FROM dbo.NhatKyHeThong nk
+            LEFT JOIN dbo.TaiKhoan tk ON tk.MaTaiKhoan = nk.MaTaiKhoan
+            {whereClause}
+            ORDER BY nk.ThoiGian DESC;
+            """;
+
+        var rows = new List<IReadOnlyList<string>>();
+        await using var cmd = CreateFilteredCmd(conn, tx, sql, parameters);
+        await using var r = await cmd.ExecuteReaderAsync();
+        while (await r.ReadAsync())
+        {
+            var action = r.GetString(2);
+            rows.Add(
+            [
+                r.GetInt64(0).ToString(CultureInfo.InvariantCulture),
+                r.GetDateTime(1).ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+                AuditLog.GetActionLabel(action),
+                action,
+                r.GetString(3),
+                r.GetString(4)
+            ]);
+        }
+
+        return new ReportSectionData
+        {
+            Heading = "Nhật ký hoạt động hệ thống",
+            Headers = ["Mã nhật ký", "Thời gian", "Mô tả hành động", "Mã hành động", "Đối tượng tác động", "Tài khoản"],
+            Rows = rows
+        };
+    }
+
+    private static (string WhereClause, List<(string Name, object Value)> Params) BuildDateWhere(
+        string columnName, int? year, DateTime? fromDate, DateTime? toDate)
+    {
+        var clauses = new List<string>();
+        var parameters = new List<(string, object)>();
+
+        if (year.HasValue)
+        {
+            clauses.Add($"YEAR({columnName}) = @Year");
+            parameters.Add(("@Year", year.Value));
+        }
+        if (fromDate.HasValue)
+        {
+            clauses.Add($"{columnName} >= @FromDate");
+            parameters.Add(("@FromDate", fromDate.Value.Date));
+        }
+        if (toDate.HasValue)
+        {
+            clauses.Add($"{columnName} < @ToDate");
+            parameters.Add(("@ToDate", toDate.Value.Date.AddDays(1)));
+        }
+
+        var where = clauses.Count > 0 ? "WHERE " + string.Join(" AND ", clauses) : string.Empty;
+        return (where, parameters);
+    }
+
+    private static DbCommand CreateFilteredCmd(
+        DbConnection conn, DbTransaction? tx, string sql, IReadOnlyList<(string Name, object Value)> parameters)
+    {
+        var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            var p = cmd.CreateParameter();
+            p.ParameterName = name;
+            p.Value = value;
+            cmd.Parameters.Add(p);
+        }
+        return cmd;
+    }
+
+    private static string GetReportTitle(string dataset, int? year) => dataset switch
+    {
+        ReportDatasets.ThongKe => $"BÁO CÁO THỐNG KÊ TỔNG HỢP NĂM {year ?? DateTime.Now.Year}",
+        ReportDatasets.HoSoThiThe => "BÁO CÁO DANH SÁCH HỒ SƠ THI THỂ",
+        ReportDatasets.HoSoNguoiMatTich => "BÁO CÁO DANH SÁCH HỒ SƠ NGƯỜI MẤT TÍCH",
+        ReportDatasets.XacMinh => "BÁO CÁO DANH SÁCH PHIÊN XÁC MINH & PHÊ DUYỆT",
+        ReportDatasets.NhatKyHeThong => "BÁO CÁO NHẬT KÝ HOẠT ĐỘNG HỆ THỐNG",
+        _ => "BÁO CÁO TỔNG HỢP HỆ THỐNG"
+    };
+
+    private static string GetDatasetSlug(string dataset) => dataset switch
+    {
+        ReportDatasets.ThongKe => "thong-ke",
+        ReportDatasets.HoSoThiThe => "ho-so-thi-the",
+        ReportDatasets.HoSoNguoiMatTich => "nguoi-mat-tich",
+        ReportDatasets.XacMinh => "xac-minh",
+        ReportDatasets.NhatKyHeThong => "nhat-ky-he-thong",
+        _ => "tong-hop"
+    };
+
+    private static string BuildReportSubtitle(int? year, DateTime? fromDate, DateTime? toDate, int totalRows)
+    {
+        var parts = new List<string>();
+        if (year.HasValue) parts.Add($"Năm {year.Value}");
+        if (fromDate.HasValue || toDate.HasValue)
+        {
+            var fromStr = fromDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "...";
+            var toStr = toDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "...";
+            parts.Add($"Từ ngày {fromStr} đến ngày {toStr}");
+        }
+        parts.Add($"Tổng số dòng dữ liệu: {totalRows}");
+        return string.Join(" | ", parts);
     }
 }

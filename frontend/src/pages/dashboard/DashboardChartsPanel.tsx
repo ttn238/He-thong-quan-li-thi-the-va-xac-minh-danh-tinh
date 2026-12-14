@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import reportService from '../../services/reportService';
 import type {
   BodyStatusSlice,
@@ -24,6 +25,7 @@ function describeArc(cx: number, cy: number, r: number, startAngle: number, endA
 }
 
 const DashboardChartsPanel: React.FC = () => {
+  const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState<number>(currentYear);
   const [data, setData] = useState<DashboardChartsData | null>(null);
@@ -88,6 +90,13 @@ const DashboardChartsPanel: React.FC = () => {
             className="rounded-lg bg-[#0f2b4d] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#173d6d] disabled:opacity-50 whitespace-nowrap"
           >
             Làm mới
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/reports')}
+            className="rounded-lg border border-[#0f2b4d] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0f2b4d] hover:bg-slate-50 whitespace-nowrap cursor-pointer"
+          >
+            Xuất báo cáo
           </button>
         </div>
       </div>

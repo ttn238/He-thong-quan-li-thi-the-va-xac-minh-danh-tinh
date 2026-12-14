@@ -28,6 +28,14 @@ public class DashboardChartsTests
             return Task.FromResult(_officerSummary ?? new OfficerDashboardSummaryDto());
         }
 
+        public Task<ExportFileResultDto> ExportToExcelCsvAsync(
+            string dataset, string format = "csv", int? year = null, DateTime? fromDate = null, DateTime? toDate = null)
+            => Task.FromResult(new ExportFileResultDto { Dataset = dataset, Format = format });
+
+        public Task<ExportFileResultDto> ExportSummaryReportAsync(
+            string dataset = ReportDatasets.ThongKe, int? year = null, DateTime? fromDate = null, DateTime? toDate = null, string? preparedBy = null)
+            => Task.FromResult(new ExportFileResultDto { Dataset = dataset, Format = "pdf-html" });
+
         public Task<DashboardChartsDto> GetDashboardChartsAsync(int? year = null)
         {
             AccessControl.RequireAny(
