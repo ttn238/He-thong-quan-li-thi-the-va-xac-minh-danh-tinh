@@ -1,5 +1,6 @@
 using DeathManagement.API.Data;
 using DeathManagement.API.DTOs.Auth;
+using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -17,15 +18,15 @@ public class AuthService(ApplicationDbContext db) : IAuthService
     private const string ThongBaoKhoa = "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên để được mở khóa.";
 
     public async Task<(KetQuaDangNhap Ket, LoginResponse? TaiKhoan, string? ThongBao)> DangNhapAsync(
-        string tenDangNhap, string matKhau)
+        string tenDangNhap, string matKhau, string? donVi = null)
     {
         var u = tenDangNhap.Trim();
         var ten = u.Length > 100 ? u[..100] : u;
         var now = DateTime.Now;   // cùng kiểu giờ với SYSDATETIME() của SQL Server
 
-        // Có theo dõi (tracking) để cập nhật số lần sai / thời điểm khóa
+        // Cho phép đăng nhập bằng Tên đăng nhập / Mã cán bộ, Email, CCCD hoặc Số điện thoại
         var tk = await db.Users.Include(x => x.Role)
-            .FirstOrDefaultAsync(x => x.TenDangNhap == u || x.Email == u);
+            .FirstOrDefaultAsync(x => x.TenDangNhap == u || x.Email == u || x.CCCD == u || x.SoDienThoai == u);
 
         // 1. Không tồn tại: trả thông báo chung, không lộ tài khoản có tồn tại hay không
         if (tk is null)
@@ -79,6 +80,15 @@ public class AuthService(ApplicationDbContext db) : IAuthService
             return (KetQuaDangNhap.TaiKhoanKhoa, null, ThongBaoKhoa);
         }
 
+        // 4b. Kiểm tra đơn vị công tác đối với tài khoản cán bộ (không áp dụng cho Người dân)
+        var roleCode = AuthorizationPolicies.ResolveRoleCode(tk.Role?.TenVaiTro);
+        var (donViHopLe, thongBaoDonVi) = KiemTraDonViHopLe(roleCode, tk.DonVi, donVi);
+        if (!donViHopLe)
+        {
+            await GhiNhatKyAsync(tk.MaTaiKhoan, $"That bai (sai don vi {donVi}): {ten}");
+            return (KetQuaDangNhap.SaiThongTin, null, thongBaoDonVi);
+        }
+
         // 5. Thành công
         tk.SoLanDangNhapSai = 0;
         tk.KhoaDenThoiDiem = null;
@@ -90,12 +100,82 @@ public class AuthService(ApplicationDbContext db) : IAuthService
 
         await GhiNhatKyAsync(tk.MaTaiKhoan, $"Thanh cong: {ten}");
 
-        // Kết nối danh tính với vai trò/quyền: tên vai trò (DB) -> mã vai trò -> JWT chứa quyền
-        var roleCode = AuthorizationPolicies.ResolveRoleCode(tk.Role?.TenVaiTro);
         var token = JwtTokenService.CreateToken(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, roleCode, tk.DonVi);
         return (KetQuaDangNhap.ThanhCong,
             new LoginResponse(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, tk.Role?.TenVaiTro ?? "", tk.DonVi, roleCode, token),
             null);
+    }
+
+    public async Task<(bool Success, string Message, LoginResponse? TaiKhoan)> DangKyCongDanAsync(
+        RegisterCitizenRequest req)
+    {
+        var cccd = req.CCCD.Trim();
+        var hoTen = req.HoTen.Trim();
+        var sdt = string.IsNullOrWhiteSpace(req.SoDienThoai) ? null : req.SoDienThoai.Trim();
+        var email = string.IsNullOrWhiteSpace(req.Email) ? null : req.Email.Trim();
+
+        if (cccd.Length != 12 || !cccd.All(char.IsDigit))
+            return (false, "Số CCCD phải gồm đúng 12 chữ số.", null);
+        if (string.IsNullOrWhiteSpace(hoTen))
+            return (false, "Vui lòng nhập họ và tên.", null);
+        if (sdt is null && email is null)
+            return (false, "Vui lòng nhập ít nhất Số điện thoại hoặc Email để liên hệ.", null);
+        if (string.IsNullOrEmpty(req.MatKhau) || req.MatKhau.Length < 6)
+            return (false, "Mật khẩu phải từ 6 ký tự trở lên.", null);
+
+        if (await db.Users.AnyAsync(x => x.TenDangNhap == cccd || x.CCCD == cccd))
+            return (false, "Số CCCD này đã được đăng ký tài khoản.", null);
+        if (sdt is not null && await db.Users.AnyAsync(x => x.SoDienThoai == sdt))
+            return (false, "Số điện thoại này đã được sử dụng.", null);
+        if (email is not null && await db.Users.AnyAsync(x => x.Email == email))
+            return (false, "Email này đã được sử dụng.", null);
+
+        var roles = await db.Roles.ToListAsync();
+        var citizenRole = roles.FirstOrDefault(r =>
+            AuthorizationPolicies.ResolveRoleCode(r.TenVaiTro) == AuthorizationPolicies.RoleCitizen);
+        if (citizenRole is null)
+            return (false, "Không tìm thấy vai trò Người dân trong hệ thống.", null);
+
+        var now = DateTime.Now;
+        var user = new User
+        {
+            TenDangNhap = cccd,
+            CCCD = cccd,
+            HoTen = hoTen,
+            SoDienThoai = sdt,
+            Email = email,
+            MatKhauHash = PasswordHasher.HashPassword(req.MatKhau),
+            MaVaiTro = citizenRole.MaVaiTro,
+            Role = citizenRole,
+            TrangThai = HoatDong,
+            LanDangNhapCuoi = now
+        };
+
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        await GhiNhatKyAsync(user.MaTaiKhoan, $"Dang ky cong dan (CCCD): {cccd}");
+
+        var token = JwtTokenService.CreateToken(
+            user.MaTaiKhoan, user.TenDangNhap, user.HoTen, AuthorizationPolicies.RoleCitizen, null);
+        return (true, "Đăng ký tài khoản công dân thành công.",
+            new LoginResponse(user.MaTaiKhoan, user.TenDangNhap, user.HoTen, citizenRole.TenVaiTro, null, AuthorizationPolicies.RoleCitizen, token));
+    }
+
+    public static (bool HopLe, string? ThongBao) KiemTraDonViHopLe(
+        string roleCode, string? accountDonVi, string? requestDonVi)
+    {
+        if (roleCode == AuthorizationPolicies.RoleCitizen
+            || string.IsNullOrWhiteSpace(requestDonVi)
+            || requestDonVi.Contains("Người dân", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(accountDonVi))
+        {
+            return (true, null);
+        }
+
+        if (string.Equals(accountDonVi.Trim(), requestDonVi.Trim(), StringComparison.OrdinalIgnoreCase))
+            return (true, null);
+
+        return (false, $"Tài khoản cán bộ không thuộc đơn vị '{requestDonVi.Trim()}'. Vui lòng chọn đúng đơn vị công tác.");
     }
 
     // Hash sai định dạng thì coi như sai mật khẩu, không để form văng lỗi
@@ -114,6 +194,8 @@ public class AuthService(ApplicationDbContext db) : IAuthService
     // Dùng thủ tục sp_GhiNhatKy có sẵn trong 06_procedures.sql
     private Task GhiNhatKyAsync(long? maTaiKhoan, string doiTuong)
     {
+        if (!db.Database.IsRelational())
+            return Task.CompletedTask;
         var hanhDong = "DangNhap";
         return db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_GhiNhatKy {hanhDong}, {doiTuong}, {maTaiKhoan}");
     }

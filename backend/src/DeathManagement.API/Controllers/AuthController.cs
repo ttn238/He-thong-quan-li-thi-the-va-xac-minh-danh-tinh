@@ -19,7 +19,7 @@ public class AuthController(IAuthService auth, ApplicationDbContext db) : Contro
         if (string.IsNullOrWhiteSpace(req.TenDangNhap) || string.IsNullOrEmpty(req.MatKhau))
             return BadRequest(new { message = "Vui lòng nhập tên đăng nhập và mật khẩu." });
 
-        var (ket, tk, thongBao) = await auth.DangNhapAsync(req.TenDangNhap, req.MatKhau);
+        var (ket, tk, thongBao) = await auth.DangNhapAsync(req.TenDangNhap, req.MatKhau, req.DonVi);
         return ket switch
         {
             KetQuaDangNhap.ThanhCong => Ok(tk),
@@ -27,6 +27,16 @@ public class AuthController(IAuthService auth, ApplicationDbContext db) : Contro
                 new { message = thongBao ?? "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên để được mở khóa." }),
             _ => Unauthorized(new { message = thongBao ?? "Sai tên đăng nhập hoặc mật khẩu." })
         };
+    }
+
+    [HttpPost("register-citizen")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RegisterCitizen([FromBody] RegisterCitizenRequest req)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var (success, message, tk) = await auth.DangKyCongDanAsync(req);
+        if (!success) return BadRequest(new { message });
+        return Ok(tk);
     }
 
     [HttpPost("change-password")]

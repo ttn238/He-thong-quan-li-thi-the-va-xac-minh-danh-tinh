@@ -4,10 +4,13 @@ import { ApiError } from '../../services/api';
 import { authService } from '../../services/authService';
 
 const DON_VI = [
-    'Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ DVI',
-    'Công an TP. Thủ Đức',
     'Công an Quận 1',
+    'Công an TP. Thủ Đức',
+    'Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ',
     'Nhà xác Bệnh viện Chợ Rẫy',
+    'Nhà xác Trung tâm',
+    'Phòng Công nghệ thông tin',
+    'Người dân / Thân nhân (tự tra cứu)',
 ];
 const LAST_USER = 'qltldt.lastUser';
 
@@ -27,16 +30,42 @@ export default function Login() {
     const [nho, setNho] = useState(true);
     const [loi, setLoi] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [mode, setMode] = useState<'login' | 'register'>('login');
+    const [cccd, setCccd] = useState('');
+    const [hoTen, setHoTen] = useState('');
+    const [sdt, setSdt] = useState('');
+    const [email, setEmail] = useState('');
+    const [regPass, setRegPass] = useState('');
 
     async function submit(e: FormEvent) {
         e.preventDefault();
-        if (!user.trim() || !pass) {
-            setLoi('Vui lòng nhập tên đăng nhập và mật khẩu.');
-            return;
-        }
         setBusy(true);
         setLoi(null);
         try {
+            if (mode === 'register') {
+                if (!/^\d{12}$/.test(cccd.trim())) {
+                    setLoi('Số CCCD phải gồm đúng 12 chữ số.');
+                    return;
+                }
+                if (!hoTen.trim() || (!sdt.trim() && !email.trim()) || regPass.length < 6) {
+                    setLoi('Vui lòng nhập họ tên, SĐT hoặc Email, và mật khẩu tối thiểu 6 ký tự.');
+                    return;
+                }
+                const tk = await authService.registerCitizen({
+                    cccd: cccd.trim(),
+                    hoTen: hoTen.trim(),
+                    soDienThoai: sdt.trim() || undefined,
+                    email: email.trim() || undefined,
+                    matKhau: regPass,
+                });
+                if (nho) localStorage.setItem(LAST_USER, tk.tenDangNhap);
+                nav('/dashboard', { replace: true });
+                return;
+            }
+            if (!user.trim() || !pass) {
+                setLoi('Vui lòng nhập tên đăng nhập và mật khẩu.');
+                return;
+            }
             const tk = await authService.login(user.trim(), pass, donVi);
             if (nho) localStorage.setItem(LAST_USER, tk.tenDangNhap);
             else localStorage.removeItem(LAST_USER);
@@ -84,19 +113,21 @@ export default function Login() {
 
 { loi && <div className="lg-alert" role = "alert" > { loi } </div> }
 
+{ mode === 'login' ? (
+<>
 <label className="lg-label" htmlFor = "lg-user" >
-    <span>TÊN ĐĂNG NHẬP / MÃ CÔNG VỤ < b className = "req" >* </b></span >
-        <small>Mã cán bộ / Thẻ ngành </small>
+    <span>MÃ CÁN BỘ / CCCD / TÊN ĐĂNG NHẬP < b className = "req" >* </b></span >
+        <small>Cán bộ dùng mã đơn vị · Dân dùng CCCD / SĐT </small>
             </label>
             < div className = "lg-input" >
                 <span>👤</span>
                     < input id = "lg-user" value = { user } onChange = {(e) => setUser(e.target.value)}
-placeholder = "cstt.admin_dvi" autoComplete = "username" />
+placeholder = "CAQ1-001 hoặc 079092000111" autoComplete = "username" />
     </div>
 
     < label className = "lg-label" htmlFor = "lg-pass" >
         <span>MẬT KHẨU BẢO MẬT < b className = "req" >* </b></span >
-            <small>Cấp phát bởi BCA / BYT </small>
+            <small>Cấp phát bởi BCA / BYT hoặc tự đăng ký </small>
                 </label>
                 < div className = "lg-input" >
                     <span>🔒</span>
@@ -129,9 +160,60 @@ onClick = {() => window.alert('Vui lòng liên hệ quản trị viên để đ�
         { busy? 'ĐANG XÁC THỰC...': '🛡  XÁC THỰC VÀ ĐĂNG NHẬP' }
             </button>
             < button type = "button" className = "lg-pki"
-onClick = {() => window.alert('Chức năng đăng nhập bằng thẻ PKI / USB Token chưa được triển khai.')}>
-              🔌  ĐĂNG NHẬP BẰNG THẺ PKI / TOKEN CHUYÊN DỤNG(USB CRYPTO)
+onClick = {() => { setLoi(null); setMode('register'); }}>
+              🪪  ĐĂNG KÝ TÀI KHOẢN CÔNG DÂN (BẰNG CCCD)
     </button>
+</>
+) : (
+<>
+<label className="lg-label" htmlFor="reg-cccd">
+    <span>SỐ CCCD (12 CHỮ SỐ) <b className="req">*</b></span>
+    <small>Dùng làm tên đăng nhập công dân</small>
+</label>
+<div className="lg-input">
+    <span>🪪</span>
+    <input id="reg-cccd" value={cccd} onChange={(e) => setCccd(e.target.value)} placeholder="079092000111" maxLength={12} />
+</div>
+
+<label className="lg-label" htmlFor="reg-name">
+    <span>HỌ VÀ TÊN <b className="req">*</b></span>
+</label>
+<div className="lg-input">
+    <span>👤</span>
+    <input id="reg-name" value={hoTen} onChange={(e) => setHoTen(e.target.value)} placeholder="Nguyễn Thị Lan" />
+</div>
+
+<label className="lg-label" htmlFor="reg-sdt">
+    <span>SỐ ĐIỆN THOẠI / EMAIL <b className="req">*</b></span>
+    <small>Ít nhất 1 kênh liên hệ</small>
+</label>
+<div className="lg-input">
+    <span>📞</span>
+    <input id="reg-sdt" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="0912345678" />
+</div>
+<div className="lg-input" style={{ marginTop: 8 }}>
+    <span>✉</span>
+    <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@example.com (không bắt buộc)" />
+</div>
+
+<label className="lg-label" htmlFor="reg-pass">
+    <span>MẬT KHẨU <b className="req">*</b></span>
+    <small>Tối thiểu 6 ký tự</small>
+</label>
+<div className="lg-input">
+    <span>🔒</span>
+    <input id="reg-pass" type={showPass ? 'text' : 'password'} value={regPass} onChange={(e) => setRegPass(e.target.value)} placeholder="••••••••" />
+    <button type="button" className="lg-eye" onClick={() => setShowPass((v) => !v)}>👁</button>
+</div>
+
+<button className="lg-btn" disabled={busy}>
+    {busy ? 'ĐANG ĐĂNG KÝ...' : '✅  HOÀN TẤT ĐĂNG KÝ CÔNG DÂN'}
+</button>
+<button type="button" className="lg-pki" onClick={() => { setLoi(null); setMode('login'); }}>
+    ←  QUAY LẠI ĐĂNG NHẬP
+</button>
+</>
+) }
 
     < div className = "lg-warn" >
         <span>🛡</span>

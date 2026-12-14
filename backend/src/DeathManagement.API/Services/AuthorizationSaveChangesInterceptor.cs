@@ -101,8 +101,12 @@ public sealed class AuthorizationSaveChangesInterceptor : SaveChangesInterceptor
         switch (entry.State)
         {
             case EntityState.Added:
-                AccessControl.Require(ResourceAccount, ActionCreate);
-                break;
+                {
+                    if (!AccessControl.IsAuthenticated && IsCitizenSelfRegistration(entry, user))
+                        return;
+                    AccessControl.Require(ResourceAccount, ActionCreate);
+                    break;
+                }
 
             case EntityState.Deleted:
                 // Không xóa cứng tài khoản (mất dấu vết Audit); chỉ khóa tài khoản.
@@ -146,6 +150,16 @@ public sealed class AuthorizationSaveChangesInterceptor : SaveChangesInterceptor
                     break;
                 }
         }
+    }
+
+    private static bool IsCitizenSelfRegistration(EntityEntry entry, User user)
+    {
+        if (!string.IsNullOrWhiteSpace(user.DonVi) || !string.IsNullOrWhiteSpace(user.ChucVu))
+            return false;
+        if (user.TrangThai != "HoatDong")
+            return false;
+        var role = user.Role ?? entry.Context.Set<Role>().Local.FirstOrDefault(r => r.MaVaiTro == user.MaVaiTro);
+        return role is not null && ResolveRoleCode(role.TenVaiTro) == RoleCitizen;
     }
 
     // ------------------------------------------------------------------ HÌNH ẢNH / TỆP

@@ -43,6 +43,7 @@ internal static class BodyApiHost
         builder.Services.AddScoped<IObjectService, ObjectService>();
         builder.Services.AddScoped<IMissingPersonRepository, MissingPersonRepository>();
         builder.Services.AddScoped<IMissingPersonService, MissingPersonService>();
+        builder.Services.AddScoped<ICitizenService, CitizenService>();
         builder.Services.AddScoped<IImageService, ImageService>();
         builder.Services.AddScoped<IStorageRepository, StorageRepository>();
         builder.Services.AddScoped<IStorageService, StorageService>();

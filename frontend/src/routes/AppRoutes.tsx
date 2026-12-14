@@ -12,6 +12,7 @@ import AuditLogPage from '../pages/audit/AuditLogPage';
 import StorageManagement from '../pages/storage/StorageManagement';
 import { BodyDetailPage, BodyListPage } from '../pages/bodies';
 import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
+import CitizenRegistryPage from '../pages/citizens/CitizenRegistryPage';
 import IncidentListPage from '../pages/incidents/IncidentListPage';
 import IncidentDetailPage from '../pages/incidents/IncidentDetailPage';
 import ReportIncident from '../pages/incidents/ReportIncident';
@@ -57,6 +58,7 @@ export default function AppRoutes() {
             {/* Khu vực nghiệp vụ Cán bộ (ADMIN, CONG_AN, CONG_AN_DUYET, NHA_XAC) */}
             <Route element={<RequireAuth><OfficerLayout /></RequireAuth>}>
                 <Route path="/incidents" element={<IncidentListPage />} />
+                <Route path="/citizens" element={<CitizenRegistryPage />} />
                 <Route path="/incidents/:id" element={<IncidentDetailPage />} />
                 <Route path="/bodies" element={<BodyListPage />} />
                 <Route path="/bodies/:id" element={<BodyDetailPage />} />

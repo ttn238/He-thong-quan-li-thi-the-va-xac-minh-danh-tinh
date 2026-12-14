@@ -121,9 +121,12 @@ AND MaQuyen NOT IN (SELECT MaQuyen FROM dbo.VaiTro_Quyen WHERE MaVaiTro = @CongA
 
 INSERT dbo.VaiTro_Quyen (MaVaiTro, MaQuyen, PhamVi)
 SELECT @CongAnDuyet, q.MaQuyen, 'ALL'
-FROM dbo.QuyenHeThong q WHERE q.Resource = 'VERIFICATION' AND q.[Action] = 'APPROVE';
+FROM dbo.QuyenHeThong q
+WHERE q.Resource = 'VERIFICATION' AND q.[Action] = 'APPROVE'
+  AND NOT EXISTS (SELECT 1 FROM dbo.VaiTro_Quyen vq WHERE vq.MaVaiTro = @CongAnDuyet AND vq.MaQuyen = q.MaQuyen);
 
 /* 4. Tham so he thong (INSERT 1 cau de tong trong so = 100 ngay luc ket thuc cau lenh) */
+IF NOT EXISTS (SELECT 1 FROM dbo.ThamSoHeThong)
 INSERT dbo.ThamSoHeThong (TenThamSo, GiaTri, MoTa) VALUES
  ('MATCH_W_BASIC',       N'50',  N'Trọng số: giới tính, tuổi'),
  ('MATCH_W_LOCATION',    N'30',  N'Trọng số: địa điểm'),
@@ -136,14 +139,17 @@ INSERT dbo.ThamSoHeThong (TenThamSo, GiaTri, MoTa) VALUES
  ('REVIEW_INTERVAL_DAYS',N'30',  N'Chu kỳ nhắc rà soát hồ sơ chưa xác định (ngày)');
 
 /* 5. Danh muc */
+IF NOT EXISTS (SELECT 1 FROM dbo.LoaiTinBao)
 INSERT dbo.LoaiTinBao (TenLoaiTinBao) VALUES
  (N'Tai nạn giao thông'), (N'Phát hiện người tử vong'), (N'Đuối nước'), (N'Cháy nổ'), (N'Khác');
 
+IF NOT EXISTS (SELECT 1 FROM dbo.LoaiDoVat)
 INSERT dbo.LoaiDoVat (TenLoai) VALUES
  (N'Điện thoại'), (N'Ví / bóp'), (N'Giấy tờ tùy thân'), (N'Chìa khóa'),
  (N'Quần áo'), (N'Trang sức'), (N'Khác');
 
 /* 6. Cau truc luu tru mau: Khu A -> Tu A01 (4 ngan), Tu A02 (2 ngan) */
+IF NOT EXISTS (SELECT 1 FROM dbo.ViTriLuuTru)
 INSERT dbo.ViTriLuuTru (Khu, Tu, Ngan, SucChua) VALUES
  (N'A', N'A01', N'N01', 1), (N'A', N'A01', N'N02', 1), (N'A', N'A01', N'N03', 1), (N'A', N'A01', N'N04', 1),
  (N'A', N'A02', N'N01', 1), (N'A', N'A02', N'N02', 1);
@@ -156,8 +162,14 @@ FROM (VALUES
  ('canbo01',  'canbo01@demo.local',  '0900000002', '001090000002', N'Nguyễn Văn An',          N'Công an Quận 1',            N'Cán bộ điều tra',     'CONG_AN'),
  ('canbo02',  'canbo02@demo.local',  '0900000003', '001090000003', N'Trần Thị Bích',          N'Công an Quận 1',            N'Chỉ huy đội xác minh','CONG_AN_DUYET'),
  ('nhaxac01', 'nhaxac01@demo.local', '0900000004', '001090000004', N'Lê Văn Cường',          N'Nhà xác Trung tâm',         N'Cán bộ quản lý kho',  'NHA_XAC'),
- ('dan01',    'dan01@demo.local',    '0900000005', '001090000005', N'Phạm Thị Duyên',         NULL,                          NULL,                   'NGUOI_DAN'),
- ('dan02',    'dan02@demo.local',    '0900000006', '001090000006', N'Hoàng Văn Em',           NULL,                          NULL,                   'NGUOI_DAN')
+ ('dan01',      'dan01@demo.local',      '0900000005', '001090000005', N'Phạm Thị Duyên',         NULL,                                                         NULL,                     'NGUOI_DAN'),
+ ('dan02',      'dan02@demo.local',      '0900000006', '001090000006', N'Hoàng Văn Em',           NULL,                                                         NULL,                     'NGUOI_DAN'),
+ ('CAQ1-001',   'caq1.001@demo.local',   '0901000001', '079088000101', N'Lê Minh Tuấn',           N'Công an Quận 1',                                            N'Cán bộ điều tra',       'CONG_AN'),
+ ('CATD-001',   'catd.001@demo.local',   '0901000002', '079087000102', N'Phạm Quốc Bảo',          N'Công an TP. Thủ Đức',                                       N'Trưởng đội xác minh',   'CONG_AN_DUYET'),
+ ('GDFY-001',   'gdfy.001@demo.local',   '0901000003', '079086000103', N'BS. Đặng Hải Yến',       N'Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ',         N'Giám định viên pháp y', 'CONG_AN'),
+ ('NXCR-001',   'nxcr.001@demo.local',   '0901000004', '079089000104', N'Vũ Hoàng Nam',           N'Nhà xác Bệnh viện Chợ Rẫy',                                N'Nhân viên quản lý kho',  'NHA_XAC'),
+ ('079092000111', 'nguyen.lan@demo.local', '0912345001', '079092000111', N'Nguyễn Thị Lan',       NULL,                                                         NULL,                     'NGUOI_DAN'),
+ ('079095000222', 'tran.hung@demo.local',  '0912345002', '079095000222', N'Trần Minh Hùng',       NULL,                                                         NULL,                     'NGUOI_DAN')
 ) AS v (TenDangNhap, Email, SDT, CCCD, HoTen, DonVi, ChucVu, Ma)
 JOIN @VaiTro m    ON m.Ma = v.Ma
 JOIN dbo.VaiTro r ON r.TenVaiTro = m.Ten

@@ -17,6 +17,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ObjectCategory> ObjectCategories => Set<ObjectCategory>();
     public DbSet<ObjectItem> ObjectItems => Set<ObjectItem>();
     public DbSet<MissingPerson> MissingPersons => Set<MissingPerson>();
+    public DbSet<CitizenProfile> Citizens => Set<CitizenProfile>();
     public DbSet<Relative> Relatives => Set<Relative>();
     public DbSet<StorageLocation> StorageLocations => Set<StorageLocation>();
     public DbSet<Identification> Identifications => Set<Identification>();

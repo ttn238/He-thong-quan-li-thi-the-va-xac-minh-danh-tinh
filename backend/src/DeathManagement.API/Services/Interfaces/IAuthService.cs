@@ -13,6 +13,10 @@ public enum KetQuaDangNhap
 public interface IAuthService
 {
     Task<(KetQuaDangNhap Ket, LoginResponse? TaiKhoan, string? ThongBao)> DangNhapAsync(
-    string tenDangNhap,
-    string matKhau);
+        string tenDangNhap,
+        string matKhau,
+        string? donVi = null);
+
+    Task<(bool Success, string Message, LoginResponse? TaiKhoan)> DangKyCongDanAsync(
+        RegisterCitizenRequest req);
 }

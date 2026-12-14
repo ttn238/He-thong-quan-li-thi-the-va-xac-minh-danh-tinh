@@ -1,0 +1,13 @@
+using DeathManagement.API.DTOs.Citizen;
+
+namespace DeathManagement.API.Services.Interfaces;
+
+public interface ICitizenService
+{
+    Task<List<CitizenProfileDto>> GetAllAsync(string? keyword = null, string? gioiTinh = null, string? trangThai = null);
+    Task<CitizenProfileDto?> GetByIdAsync(long id);
+    Task<CitizenProfileDto?> GetByCccdAsync(string cccd);
+    Task<CitizenProfileDto> CreateAsync(CreateCitizenRequest req);
+    Task<List<CitizenMatchResultDto>> MatchBodyWithCitizensAsync(long bodyId);
+}
+

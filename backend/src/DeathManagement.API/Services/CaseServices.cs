@@ -20,16 +20,32 @@ public class TinBaoService(ApplicationDbContext db)
 
     public async Task<int> GuiTinBaoAsync(GuiTinBaoRequest req)
     {
+        ArgumentNullException.ThrowIfNull(req);
         AccessControl.Require(ResourceIncident, ActionCreate);
+
+        var validationErrors = req.Validate();
+        if (validationErrors.Count > 0)
+            throw new ArgumentException(string.Join(Environment.NewLine, validationErrors), nameof(req));
+
         var uid = AccessControl.UserId!.Value;
         var nguon = AccessControl.RoleCode == RoleCitizen ? "NguoiDan" : "CanBo";
+        var diaDiem = req.BuildFullAddress();
+        var hoTen = req.AnDanh ? null : NormalizeOptional(req.HoTenNguoiBao);
+        var soDienThoai = req.AnDanh ? null : NormalizeOptional(req.SoDienThoaiNguoiBao);
 
         var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC sp_TaoTinBao
-        {req.MaLoaiTinBao}, {req.TieuDe}, {req.NoiDung}, {req.ThoiGianXayRa}, {req.DiaDiem},
-        {nguon}, {req.HoTenNguoiBao}, {req.SoDienThoaiNguoiBao}, {uid}, {req.MucDoUuTien}, {pMa} OUTPUT");
-        return (int)pMa.Value;
+        await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.sp_TaoTinBao
+        {req.MaLoaiTinBao}, {req.TieuDe.Trim()}, {req.NoiDung.Trim()}, {req.ThoiGianXayRa}, {diaDiem},
+        {nguon}, {hoTen}, {soDienThoai}, {uid}, {req.MucDoUuTien.Trim()}, {pMa} OUTPUT");
+
+        if (pMa.Value is null or DBNull)
+            throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
+
+        return Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
     }
+
+    private static string? NormalizeOptional(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<List<LoaiTinBaoDto>> LayLoaiTinBaoAsync()
     {

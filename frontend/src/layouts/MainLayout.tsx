@@ -80,6 +80,7 @@ const ROUTE_TITLES: Array<{ prefix: string; title: string }> = [
     { prefix: '/identification/ai-result', title: 'Kết quả phân tích AI' },
     { prefix: '/bodies', title: 'Hồ sơ thi thể' },
     { prefix: '/missing-persons', title: 'Hồ sơ người mất tích' },
+    { prefix: '/citizens', title: 'Kho hồ sơ công dân (CCCD)' },
     { prefix: '/identification/matching', title: 'Đối sánh hồ sơ' },
     { prefix: '/incidents/report', title: 'Gửi tin báo' },
     { prefix: '/incidents/track', title: 'Theo dõi tin báo' },
@@ -154,6 +155,13 @@ export function buildDefaultNavItems(): AppNavItem[] {
             icon: 'users',
             matchPrefixes: ['/missing-persons'],
             visible: !isMorgue,
+        },
+        {
+            to: '/citizens',
+            label: 'Kho công dân',
+            icon: 'users',
+            matchPrefixes: ['/citizens'],
+            visible: !isCitizen && !isMorgue,
         },
         {
             to: '/bodies',

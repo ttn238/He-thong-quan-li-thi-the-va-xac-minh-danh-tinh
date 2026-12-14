@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using DeathManagement.API.DTOs.Auth;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 
@@ -18,10 +19,13 @@ public class FrmLogin : Form
 
     static readonly string[] DonVi =
     {
-        "Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ",
-        "Công an TP. Thủ Đức",
         "Công an Quận 1",
+        "Công an TP. Thủ Đức",
+        "Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ",
         "Nhà xác Bệnh viện Chợ Rẫy",
+        "Nhà xác Trung tâm",
+        "Phòng Công nghệ thông tin",
+        "Người dân / Thân nhân (tự tra cứu)",
     };
 
     static readonly string LastUserFile = Path.Combine(
@@ -31,7 +35,7 @@ public class FrmLogin : Form
 
     static Font F(float size, FontStyle style = FontStyle.Regular, string name = "Segoe UI") => new(name, size, style);
 
-    readonly TextBox txtUser = new() { BorderStyle = BorderStyle.None, Font = F(10), PlaceholderText = "Nhập tên đăng nhập", MaxLength = 100 };
+    readonly TextBox txtUser = new() { BorderStyle = BorderStyle.None, Font = F(10), PlaceholderText = "Mã cán bộ (CAQ1-001) hoặc CCCD / SĐT", MaxLength = 100 };
     readonly TextBox txtPass = new() { BorderStyle = BorderStyle.None, Font = F(10), PlaceholderText = "Nhập mật khẩu", UseSystemPasswordChar = true };
     readonly ComboBox cboDonVi = new() { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Font = F(9.5f) };
     readonly CheckBox chkNho = new() { Text = "Ghi nhớ tài khoản", Checked = false, AutoSize = true, ForeColor = Navy, Font = F(8.75f) };
@@ -171,7 +175,7 @@ public class FrmLogin : Form
 
         Add(lblLoi, 4);
 
-        Add(FieldLabel("Tên đăng nhập / Mã cán bộ", true), 10, 4);
+        Add(FieldLabel("Mã cán bộ / CCCD / Tên đăng nhập", true), 10, 4);
         Add(Box("👤", txtUser));
 
         Add(FieldLabel("Mật khẩu", true), 12, 4);
@@ -197,9 +201,23 @@ public class FrmLogin : Form
         Add(BuildRememberRow(), 12);
         Add(btnLogin, 14);
 
+        var btnRegisterCitizen = new Button
+        {
+            Text = "🪪  Đăng ký tài khoản công dân (bằng CCCD)",
+            Size = new Size(404, 36),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.White,
+            ForeColor = Blue,
+            Font = F(8.75f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+        };
+        btnRegisterCitizen.FlatAppearance.BorderColor = Blue;
+        btnRegisterCitizen.Click += (_, _) => ShowCitizenRegisterDialog();
+        Add(btnRegisterCitizen, 10);
+
         var pki = new Button
         {
-            Text = "🪪  Đăng nhập bằng USB Token / PKI",
+            Text = "🔌  Đăng nhập bằng USB Token / PKI",
             Size = new Size(404, 36),
             FlatStyle = FlatStyle.Flat,
             BackColor = Soft,
@@ -209,7 +227,7 @@ public class FrmLogin : Form
         };
         pki.FlatAppearance.BorderColor = Line;
         pki.Click += (_, _) => MessageBox.Show(this, "Chức năng chưa được cập nhật.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        Add(pki, 10);
+        Add(pki, 8);
 
         Add(BuildWarning(), 12, 8);
         return card;
@@ -237,7 +255,7 @@ public class FrmLogin : Form
         try
         {
             using var db = Program.NewDb();
-            var (ket, tk, thongBao) = await new AuthService(db).DangNhapAsync(user, txtPass.Text);
+            var (ket, tk, thongBao) = await new AuthService(db).DangNhapAsync(user, txtPass.Text, cboDonVi.Text);
 
             if (ket == KetQuaDangNhap.ThanhCong)
             {
@@ -247,11 +265,11 @@ public class FrmLogin : Form
                 DialogResult = DialogResult.OK;
             }
             else if (ket == KetQuaDangNhap.TaiKhoanKhoa)
-                HienLoi("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên để được mở khóa.");
+                HienLoi(thongBao ?? "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên để được mở khóa.");
             else if (ket == KetQuaDangNhap.TamKhoa)
                 HienLoi(thongBao ?? "Tài khoản đang bị khóa tạm thời.");
             else
-                HienLoi("Sai tên đăng nhập hoặc mật khẩu.");
+                HienLoi(thongBao ?? "Sai tên đăng nhập hoặc mật khẩu.");
         }
         catch (Exception ex)
         {
@@ -274,6 +292,99 @@ public class FrmLogin : Form
     {
         lblLoi.Text = noiDung;
         lblLoi.Visible = true;
+    }
+
+    void ShowCitizenRegisterDialog()
+    {
+        using var dlg = new Form
+        {
+            Text = "Đăng ký tài khoản công dân (CCCD)",
+            ClientSize = new Size(420, 390),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = Color.White,
+            Font = F(9),
+        };
+
+        TextBox Input(string placeholder, int top, bool isPass = false)
+        {
+            var tb = new TextBox
+            {
+                PlaceholderText = placeholder,
+                UseSystemPasswordChar = isPass,
+                Bounds = new Rectangle(24, top, 372, 28),
+                Font = F(9.5f),
+            };
+            dlg.Controls.Add(tb);
+            return tb;
+        }
+
+        Label Lbl(string text, int top)
+        {
+            var l = new Label { Text = text, Bounds = new Rectangle(24, top, 372, 18), Font = F(8.5f, FontStyle.Bold), ForeColor = Navy };
+            dlg.Controls.Add(l);
+            return l;
+        }
+
+        Lbl("Số CCCD (12 chữ số) *", 16);
+        var txtCccd = Input("VD: 079092000111", 36);
+        Lbl("Họ và tên *", 74);
+        var txtName = Input("Nguyễn Văn A", 94);
+        Lbl("Số điện thoại (hoặc nhập Email bên dưới) *", 132);
+        var txtPhone = Input("0912345678", 152);
+        Lbl("Email", 190);
+        var txtEmail = Input("email@example.com", 210);
+        Lbl("Mật khẩu (tối thiểu 6 ký tự) *", 248);
+        var txtRegPass = Input("Nhập mật khẩu", 268, true);
+
+        var lblErr = new Label { Bounds = new Rectangle(24, 302, 372, 24), ForeColor = Red, Font = F(8.25f) };
+        dlg.Controls.Add(lblErr);
+
+        var btnSubmit = new Button
+        {
+            Text = "ĐĂNG KÝ & ĐĂNG NHẬP",
+            Bounds = new Rectangle(24, 332, 372, 38),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Blue,
+            ForeColor = Color.White,
+            Font = F(9.25f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+        };
+        btnSubmit.FlatAppearance.BorderSize = 0;
+        btnSubmit.Click += async (_, _) =>
+        {
+            btnSubmit.Enabled = false;
+            lblErr.Text = "";
+            try
+            {
+                using var db = Program.NewDb();
+                var req = new RegisterCitizenRequest(txtCccd.Text, txtName.Text, txtPhone.Text, txtEmail.Text, txtRegPass.Text);
+                var (ok, msg, tk) = await new AuthService(db).DangKyCongDanAsync(req);
+                if (!ok || tk is null)
+                {
+                    lblErr.Text = msg;
+                    return;
+                }
+                Session.TaiKhoan = tk;
+                Session.DonVi = "Người dân / Thân nhân (tự tra cứu)";
+                LuuTenDangNhap(tk.TenDangNhap);
+                dlg.DialogResult = DialogResult.OK;
+                DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex)
+            {
+                lblErr.Text = ex.Message;
+            }
+            finally
+            {
+                btnSubmit.Enabled = true;
+            }
+        };
+        dlg.Controls.Add(btnSubmit);
+        dlg.AcceptButton = btnSubmit;
+        dlg.ShowDialog(this);
     }
 
     static string DocTenDangNhap()

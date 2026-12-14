@@ -1,24 +1,47 @@
-# Cơ Sở Dữ Liệu (Database Scripts)
+# Cơ sở dữ liệu — Hệ thống Quản lý Thi thể & Xác minh Danh tính (`QL_XACMINHTHITHE`)
 
-## 1. Tổng quan
-Hệ thống sử dụng SQL Server. Các tập lệnh SQL được phân chia tuần tự theo thứ tự thực thi từ 01 đến 11 để đảm bảo tính toàn vẹn dữ liệu.
+Thư mục này là **nguồn chuẩn duy nhất (Single Source of Truth)** cho toàn bộ script SQL Server của hệ thống.
 
-## 2. Danh mục kịch bản SQL (01 - 10)
-1. `01_create_database.sql`: Khởi tạo cơ sở dữ liệu và cấu hình collation/encoding UTF-8.
-2. `02_create_tables.sql`: Định nghĩa các bảng chính:
-   - `TaiKhoan`, `NguoiDung`, `CanBo`, `NguoiThan`
-   - `HoSoNguoiMatTich`, `HoSoChuaXacDinh`, `HoSoNguoiDaXacDinh`, `VuViec`
-   - `HinhAnh`, `KetQuaAI`, `AI_Matching`, `YeuCauXacNhan`, `ThongBao`, `NhatKyHeThong`
-3. `03_constraints.sql`: Ràng buộc khóa ngoại (Foreign Keys), khóa duy nhất (Unique), kiểm tra logic (Check Constraints).
-4. `04_indexes.sql`: Thiết lập chỉ mục (Indexes) trên các cột tìm kiếm thường xuyên (CCCD, Họ tên, Ngày mất tích, Khu vực, Trạng thái, Điểm matching).
-5. `05_views.sql`: Khung nhìn phục vụ tra cứu tổng hợp và thống kê Dashboard.
-6. `06_procedures.sql`: Thủ tục lưu trữ xử lý các luồng nghiệp vụ phức tạp.
-7. `07_functions.sql`: Hàm tính toán tiện ích (tính tuổi, chuẩn hóa chuỗi, tính điểm trọng số cơ bản).
-8. `08_triggers.sql`: Tự động ghi nhật ký hệ thống (`NhatKyHeThong`) khi có thay đổi trạng thái hồ sơ.
-9. `09_seed_data.sql`: Dữ liệu mẫu (Tài khoản Admin mặc định, các vai trò, dữ liệu mẫu ban đầu phục vụ kiểm thử).
+## Cấu trúc thư mục
 
-## 3. Nâng cấp cho theo dõi tin báo
-`10_incident_tracking.sql` bổ sung cột phản hồi công khai riêng cho người báo và cập nhật `sp_XuLyTinBao`. Chạy sau bộ script 01-09 trên cơ sở dữ liệu đang tồn tại; script có thể chạy lại an toàn. Cài đặt mới cũng chạy script này sau bước tạo dữ liệu mẫu.
+```text
+database/
+├── README.md                      # Tài liệu hướng dẫn này
+├── setup.ps1                      # Script chạy tự động bằng PowerShell + sqlcmd
+├── schema/                        # 1. Cấu trúc DDL nền (chạy khi dựng mới DB)
+│   ├── 01_create_database.sql
+│   ├── 02_create_tables.sql
+│   ├── 03_constraints.sql
+│   ├── 04_indexes.sql
+│   ├── 05_views.sql
+│   ├── 06_procedures.sql
+│   ├── 07_functions.sql
+│   └── 08_triggers.sql
+├── migrations/                    # 2. Bản vá / nâng cấp schema theo phiên bản
+│   ├── V001__incident_tracking.sql
+│   └── V002__matching_threshold.sql
+├── seeds/                         # 3. Dữ liệu khởi tạo & dữ liệu test
+│   ├── 01_core_seed.sql           # Vai trò, quyền, tham số, tài khoản mẫu chuẩn
+│   └── 02_full_test_data.sql      # Dữ liệu mẫu đầy đủ cho 27 bảng (Dev/Test)
+└── tests/                         # 4. Kiểm thử cấu trúc, view, function, trigger
+    └── verify_database.sql
+```
 
-## 4. Nâng cấp kết quả đối sánh
-`11_matching_threshold.sql` cập nhật `sp_ChayDoiSanh` để kết quả chỉ gồm ứng viên đạt ngưỡng của lần chạy hiện tại, tính lại điểm cho cặp đang chờ và ẩn cặp đã loại. Chạy sau script 06 trên CSDL hiện có; cài đặt mới chạy sau script 10. Script có thể chạy lại an toàn.
+## Hướng dẫn sử dụng nhanh
+
+### 1. Dựng mới hoàn toàn cho môi trường Dev / Test
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -CreateDatabase -IncludeTestData -RunTests
+```
+
+### 2. Dựng mới cho môi trường triển khai thật (không nạp dữ liệu test)
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -CreateDatabase
+```
+
+### 3. Cập nhật migration + kiểm tra DB đang có sẵn
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -IncludeTestData -RunTests
+```
+
+> Lưu ý: `setup.ps1` tự động truyền cờ `-C -I -b` cho `sqlcmd` (`TrustServerCertificate`, `QUOTED_IDENTIFIER ON`, dừng ngay khi có lỗi).

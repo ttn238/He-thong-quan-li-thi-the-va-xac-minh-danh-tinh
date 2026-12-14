@@ -104,6 +104,8 @@ public class FrmDashboard : Form
             AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate), ShowQuanLyTinBao);
         AddNavButton(pnlNavList, isCitizen ? "👤  Tìm người thân" : "👤  Người mất tích",
             AccessControl.Can(ResourceMissingPerson, ActionView), ShowQuanLyNguoiMatTich);
+        AddNavButton(pnlNavList, "🪪  Kho công dân (CCCD)",
+            !isCitizen && AccessControl.Can(ResourceMissingPerson, ActionView), ShowKhoCongDan);
         AddNavButton(pnlNavList, "🗂️  Thi thể", AccessControl.Can(ResourceBody, ActionView), ShowQuanLyThiThe);
         AddNavButton(pnlNavList, "🔍  Đối chiếu - Xác minh",
             !isCitizen && (AccessControl.Can(ResourceAiResult, ActionView) || AccessControl.Can(ResourceMatching, ActionView)), ShowDoiChieuXacMinh);
@@ -818,6 +820,12 @@ public class FrmDashboard : Form
     {
         if (!PermissionUi.Check(this, ResourceMissingPerson, ActionView)) return;
         EmbedForm("Quản lý hồ sơ người mất tích", new FrmQuanLyNguoiMatTich());
+    }
+
+    private void ShowKhoCongDan()
+    {
+        if (!PermissionUi.Check(this, ResourceMissingPerson, ActionView)) return;
+        EmbedForm("Kho Hồ sơ Công dân (CCCD) & Đối chiếu", new FrmHoSoCongDan());
     }
 
     private void ShowQuanLyThiThe()
