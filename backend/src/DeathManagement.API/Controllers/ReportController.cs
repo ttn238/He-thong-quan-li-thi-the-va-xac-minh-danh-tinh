@@ -74,4 +74,31 @@ public class ReportController : ControllerBase
             return StatusCode(500, new { message = "Không thể tải dữ liệu bàn làm việc công an.", detail = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Lấy thống kê chuyên đề theo khoảng thời gian và địa bàn (Task 11.3 / QLTT-113).
+    /// GET /api/v1/reports/statistics?tuNgay=...&amp;denNgay=...&amp;diaBan=...
+    /// </summary>
+    [HttpGet("statistics")]
+    public async Task<ActionResult<ThematicStatisticsDto>> GetThematicStatistics(
+        [FromQuery] ThematicStatisticsFilterRequest filter)
+    {
+        try
+        {
+            var data = await _service.GetThematicStatisticsAsync(filter);
+            return Ok(data);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
 }

@@ -8,6 +8,8 @@ import AiResultPage from '../pages/identification/AiResultPage';
 import MatchingPage from '../pages/identification/MatchingPage';
 import RoleManagement from '../pages/roles/RoleManagement';
 import AuditLogPage from '../pages/audit/AuditLogPage';
+import CaseHistoryPage from '../pages/audit/CaseHistoryPage';
+import ReportsPage from '../pages/reports/ReportsPage';
 import StorageManagement from '../pages/storage/StorageManagement';
 import { BodyDetailPage, BodyListPage } from '../pages/bodies';
 import MissingPersonManagement from '../pages/missing-persons/MissingPersonManagement';
@@ -63,6 +65,8 @@ export default function AppRoutes() {
                 <Route path="/identification/ai-result/:requestId" element={<AiResultPage />} />
                 <Route path="/identification/matching" element={<MatchingPage />} />
                 <Route path="/verifications/history" element={<VerificationHistoryPage />} />
+                <Route path="/case-history" element={<CaseHistoryPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
             </Route>
 
             {/* Khu vực Quản trị hệ thống (ADMIN) */}

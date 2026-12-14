@@ -191,6 +191,20 @@ export function buildDefaultNavItems(): AppNavItem[] {
             visible: canViewAi,
         },
         {
+            to: '/reports',
+            label: 'Báo cáo & thống kê',
+            icon: 'audit',
+            matchPrefixes: ['/reports'],
+            visible: isOfficer || isApprover || isAdmin || isMorgue,
+        },
+        {
+            to: '/case-history',
+            label: 'Lịch sử Case',
+            icon: 'audit',
+            matchPrefixes: ['/case-history'],
+            visible: isOfficer || isApprover || isAdmin || isMorgue,
+        },
+        {
             to: '/users',
             label: 'Quản trị người dùng',
             icon: 'users',

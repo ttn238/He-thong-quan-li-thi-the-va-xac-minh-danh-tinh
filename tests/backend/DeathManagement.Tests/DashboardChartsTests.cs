@@ -28,6 +28,9 @@ public class DashboardChartsTests
             return Task.FromResult(_officerSummary ?? new OfficerDashboardSummaryDto());
         }
 
+        public Task<ThematicStatisticsDto> GetThematicStatisticsAsync(ThematicStatisticsFilterRequest? filter = null)
+            => Task.FromResult(new ThematicStatisticsDto());
+
         public Task<DashboardChartsDto> GetDashboardChartsAsync(int? year = null)
         {
             AccessControl.RequireAny(

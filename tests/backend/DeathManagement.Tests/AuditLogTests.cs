@@ -112,6 +112,9 @@ public sealed class AuditLogTests : IDisposable
         }
 
         public Task<AuditLogFilterOptionsDto> GetFilterOptionsAsync() => Task.FromResult(Options);
+
+        public Task<CaseTimelineResponseDto> GetCaseHistoryTimelineAsync(long? maHoSoThiThe, long? maTinBao)
+            => Task.FromResult(new CaseTimelineResponseDto { MaHoSoThiThe = maHoSoThiThe, MaTinBao = maTinBao });
     }
 
     [Fact]

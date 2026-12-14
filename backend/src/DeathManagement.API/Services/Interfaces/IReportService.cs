@@ -13,4 +13,9 @@ public interface IReportService
     /// Lấy 7 chỉ số tổng quan từ view v_BangDieuKhien và danh sách công việc cần xử lý ngay (Task 10.5).
     /// </summary>
     Task<OfficerDashboardSummaryDto> GetOfficerDashboardAsync();
+
+    /// <summary>
+    /// Lấy số liệu thống kê chuyên đề theo khoảng thời gian và địa bàn (Task 11.3 / QLTT-113).
+    /// </summary>
+    Task<ThematicStatisticsDto> GetThematicStatisticsAsync(ThematicStatisticsFilterRequest? filter = null);
 }
