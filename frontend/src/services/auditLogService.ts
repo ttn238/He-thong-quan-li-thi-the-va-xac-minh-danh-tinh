@@ -8,6 +8,26 @@ import type {
   PagedLogResponse,
 } from '../types/AuditLog';
 
+export interface CaseTimelineEvent {
+  thoiGian: string;
+  giaiDoan: string;
+  tieuDe: string;
+  moTa: string;
+  trangThai?: string | null;
+  nguoiThucHien?: string | null;
+  doiTuong?: string | null;
+  mauSac: string;
+}
+
+export interface CaseTimelineResponse {
+  maHoSoThiThe?: number | null;
+  maTinBao?: number | null;
+  maTin?: string | null;
+  trangThaiHienTai?: string | null;
+  tongSuKien: number;
+  suKien: CaseTimelineEvent[];
+}
+
 function buildQuery(params: Record<string, string | number | boolean | undefined | null>): string {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -31,6 +51,11 @@ export const auditLogService = {
 
   getFilterOptions(): Promise<AuditLogFilterOptions> {
     return ApiClient.get<AuditLogFilterOptions>('/audit-logs/filters');
+  },
+
+  getCaseTimeline(params: { maHoSoThiThe?: number; maTinBao?: number }): Promise<CaseTimelineResponse> {
+    const qs = buildQuery({ ...params });
+    return ApiClient.get<CaseTimelineResponse>(`/case-history/timeline${qs}`);
   },
 };
 

@@ -22,6 +22,7 @@ public class ReportService : IReportService
     private readonly Func<int, Task<DashboardChartsDto>>? _customLoader;
     private readonly Func<Task<OfficerDashboardSummaryDto>>? _customOfficerLoader;
     private readonly Func<string, int?, DateTime?, DateTime?, Task<IReadOnlyList<ReportSectionData>>>? _customExportLoader;
+    private readonly Func<ThematicStatisticsFilterRequest, Task<ThematicStatisticsDto>>? _customStatsLoader;
 
     public ReportService(ApplicationDbContext? db = null)
     {
@@ -41,6 +42,11 @@ public class ReportService : IReportService
     public ReportService(Func<string, int?, DateTime?, DateTime?, Task<IReadOnlyList<ReportSectionData>>> customExportLoader)
     {
         _customExportLoader = customExportLoader;
+    }
+
+    public ReportService(Func<ThematicStatisticsFilterRequest, Task<ThematicStatisticsDto>> customStatsLoader)
+    {
+        _customStatsLoader = customStatsLoader;
     }
 
     public async Task<OfficerDashboardSummaryDto> GetOfficerDashboardAsync()
@@ -82,6 +88,26 @@ public class ReportService : IReportService
 
         await using var db = Program.NewDb();
         return await QueryDatabaseAsync(db, targetYear);
+    }
+
+    public async Task<ThematicStatisticsDto> GetThematicStatisticsAsync(ThematicStatisticsFilterRequest? filter = null)
+    {
+        AccessControl.RequireAny(
+            (ResourceReport, ActionView),
+            (ResourceVerification, ActionApprove));
+
+        filter ??= new ThematicStatisticsFilterRequest();
+        if (filter.TuNgay.HasValue && filter.DenNgay.HasValue && filter.TuNgay.Value.Date > filter.DenNgay.Value.Date)
+            throw new ArgumentException("Từ ngày không được lớn hơn Đến ngày.", nameof(filter));
+
+        if (_customStatsLoader != null)
+            return await _customStatsLoader(filter);
+
+        if (_injectedDb != null)
+            return await QueryThematicStatisticsAsync(_injectedDb, filter);
+
+        await using var db = Program.NewDb();
+        return await QueryThematicStatisticsAsync(db, filter);
     }
 
     private static async Task<DashboardChartsDto> QueryDatabaseAsync(ApplicationDbContext db, int year)
@@ -295,6 +321,25 @@ public class ReportService : IReportService
             var p = cmd.CreateParameter();
             p.ParameterName = "@Year";
             p.Value = year.Value;
+            cmd.Parameters.Add(p);
+        }
+        return cmd;
+    }
+
+    private static DbCommand CreateCmd(
+        DbConnection conn,
+        DbTransaction? tx,
+        string sql,
+        params (string Name, object? Value)[] parameters)
+    {
+        var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (name, val) in parameters)
+        {
+            var p = cmd.CreateParameter();
+            p.ParameterName = name;
+            p.Value = val ?? DBNull.Value;
             cmd.Parameters.Add(p);
         }
         return cmd;
@@ -617,6 +662,311 @@ public class ReportService : IReportService
         }
     }
 
+    // ───────────────────────────────────────────────────────────────────────────
+    // Task 11.3: Thống kê chuyên đề theo khoảng thời gian và địa bàn
+    // ───────────────────────────────────────────────────────────────────────────
+
+    private static async Task<ThematicStatisticsDto> QueryThematicStatisticsAsync(
+        ApplicationDbContext db,
+        ThematicStatisticsFilterRequest filter)
+    {
+        var dto = new ThematicStatisticsDto
+        {
+            TuNgay = filter.TuNgay,
+            DenNgay = filter.DenNgay,
+            DiaBan = string.IsNullOrWhiteSpace(filter.DiaBan) ? null : filter.DiaBan.Trim(),
+            ThoiGianTaoBaoCao = DateTime.Now
+        };
+
+        var toExclusive = filter.DenNgay?.Date.AddDays(1);
+        var diaBanPattern = string.IsNullOrWhiteSpace(dto.DiaBan) ? null : $"%{dto.DiaBan}%";
+
+        var conn = db.Database.GetDbConnection();
+        var shouldClose = conn.State != ConnectionState.Open;
+        if (shouldClose) await conn.OpenAsync();
+
+        try
+        {
+            var tx = db.Database.CurrentTransaction?.GetDbTransaction();
+
+            // 1. Tin báo theo trạng thái & mức độ ưu tiên
+            var incidentStatusMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var incidentPriorityMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TrangThai, MucDoUuTien, COUNT(*) AS SoLuong
+                FROM dbo.TinBao
+                WHERE (@TuNgay IS NULL OR ThoiGianTao >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianTao < @DenExclusive)
+                  AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan)
+                GROUP BY TrangThai, MucDoUuTien;
+                """,
+                ("@TuNgay", filter.TuNgay?.Date),
+                ("@DenExclusive", toExclusive),
+                ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var st = r.IsDBNull(0) ? "Khac" : r.GetString(0);
+                    var pr = r.IsDBNull(1) ? "BinhThuong" : r.GetString(1);
+                    var cnt = Convert.ToInt32(r.GetValue(2));
+                    dto.TongTinBao += cnt;
+                    incidentStatusMap[st] = incidentStatusMap.GetValueOrDefault(st) + cnt;
+                    incidentPriorityMap[pr] = incidentPriorityMap.GetValueOrDefault(pr) + cnt;
+                }
+            }
+
+            dto.TinBaoTheoTrangThai = BuildBreakdown(incidentStatusMap, dto.TongTinBao,
+            [
+                ("MoiTiepNhan", "Mới tiếp nhận", "#2563eb"),
+                ("DaTiepNhan", "Đã tiếp nhận", "#0284c7"),
+                ("YeuCauBoSung", "Yêu cầu bổ sung", "#d97706"),
+                ("DangXacMinh", "Đang xác minh", "#7c3aed"),
+                ("DaXuLy", "Đã xử lý", "#16a34a"),
+                ("TuChoi", "Từ chối", "#dc2626"),
+            ]);
+
+            dto.TinBaoTheoMucDoUuTien = BuildBreakdown(incidentPriorityMap, dto.TongTinBao,
+            [
+                ("KhanCap", "Khẩn cấp", "#dc2626"),
+                ("Cao", "Cao", "#ea580c"),
+                ("BinhThuong", "Bình thường", "#2563eb"),
+                ("Thap", "Thấp", "#64748b"),
+            ]);
+
+            // 2. Thi thể: Đã xác định danh tính vs Chưa xác định danh tính
+            var bodyStatusMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TrangThai, COUNT(*) AS SoLuong
+                FROM dbo.HoSoThiThe
+                WHERE (@TuNgay IS NULL OR ThoiGianPhatHien >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianPhatHien < @DenExclusive)
+                  AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan)
+                GROUP BY TrangThai;
+                """,
+                ("@TuNgay", filter.TuNgay?.Date),
+                ("@DenExclusive", toExclusive),
+                ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var st = r.IsDBNull(0) ? "Khac" : r.GetString(0);
+                    var cnt = Convert.ToInt32(r.GetValue(1));
+                    dto.TongThiThe += cnt;
+                    bodyStatusMap[st] = bodyStatusMap.GetValueOrDefault(st) + cnt;
+                    if (st is "DaXacDinh" or "DaBanGiao" or "DongHoSo")
+                        dto.ThiTheDaXacDinh += cnt;
+                    else
+                        dto.ThiTheChuaXacDinh += cnt;
+                }
+            }
+
+            dto.ThiTheTheoTrangThai = BuildBreakdown(bodyStatusMap, dto.TongThiThe,
+            [
+                ("MoiTiepNhan", "Mới tiếp nhận (Chưa xác định)", "#0284c7"),
+                ("DangLuuGiu", "Đang lưu giữ (Chưa xác định)", "#0d9488"),
+                ("DangXacMinh", "Đang xác minh (Chưa xác định)", "#d97706"),
+                ("TiepTucLuuGiu", "Tiếp tục lưu giữ (Chưa xác định)", "#6366f1"),
+                ("DaXacDinh", "Đã xác định danh tính", "#16a34a"),
+                ("DaBanGiao", "Đã bàn giao", "#15803d"),
+                ("DongHoSo", "Đã đóng hồ sơ", "#64748b"),
+            ]);
+
+            // 3. Người mất tích: Đã tìm thấy vs Đang tìm kiếm
+            var missingMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TrangThai, COUNT(*) AS SoLuong
+                FROM dbo.HoSoNguoiMatTich
+                WHERE (@TuNgay IS NULL OR ThoiGianMatTich IS NULL OR ThoiGianMatTich >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianMatTich IS NULL OR ThoiGianMatTich < @DenExclusive)
+                  AND (@DiaBan IS NULL OR NoiMatTich LIKE @DiaBan)
+                GROUP BY TrangThai;
+                """,
+                ("@TuNgay", filter.TuNgay?.Date),
+                ("@DenExclusive", toExclusive),
+                ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var st = r.IsDBNull(0) ? "DangTimKiem" : r.GetString(0);
+                    var cnt = Convert.ToInt32(r.GetValue(1));
+                    dto.TongNguoiMatTich += cnt;
+                    missingMap[st] = missingMap.GetValueOrDefault(st) + cnt;
+                    switch (st)
+                    {
+                        case "DaTimThay": dto.MatTichDaTimThay += cnt; break;
+                        case "DangTimKiem": dto.MatTichDangTimKiem += cnt; break;
+                        case "CoHoSoNghiVan": dto.MatTichCoHoSoNghiVan += cnt; break;
+                        case "DaDong": dto.MatTichDaDong += cnt; break;
+                    }
+                }
+            }
+
+            dto.MatTichTheoTrangThai = BuildBreakdown(missingMap, dto.TongNguoiMatTich,
+            [
+                ("DangTimKiem", "Đang tìm kiếm", "#2563eb"),
+                ("CoHoSoNghiVan", "Có hồ sơ nghi vấn", "#d97706"),
+                ("DaTimThay", "Đã tìm thấy", "#16a34a"),
+                ("DaDong", "Đã đóng hồ sơ", "#64748b"),
+            ]);
+
+            // 4. Tỷ lệ Đối sánh & Xác minh thành công
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT ds.TrangThai, COUNT(*) AS SoLuong
+                FROM dbo.DoiSanh ds
+                INNER JOIN dbo.HoSoThiThe h ON ds.MaHoSoThiThe = h.MaHoSoThiThe
+                WHERE (@TuNgay IS NULL OR ds.ThoiGianYeuCau >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ds.ThoiGianYeuCau < @DenExclusive)
+                  AND (@DiaBan IS NULL OR h.DiaDiem LIKE @DiaBan)
+                GROUP BY ds.TrangThai;
+                """,
+                ("@TuNgay", filter.TuNgay?.Date),
+                ("@DenExclusive", toExclusive),
+                ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var st = r.IsDBNull(0) ? "ChoXuLy" : r.GetString(0);
+                    var cnt = Convert.ToInt32(r.GetValue(1));
+                    dto.TongCapDoiSanh += cnt;
+                    if (st == "ChuyenXacMinh") dto.CapDoiSanhChuyenXacMinh += cnt;
+                    else if (st == "LoaiBo") dto.CapDoiSanhLoaiBo += cnt;
+                }
+            }
+
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT xm.KetQua, xm.TrangThai, COUNT(*) AS SoLuong
+                FROM dbo.XacMinh xm
+                INNER JOIN dbo.DoiSanh ds ON xm.MaDoiSanh = ds.MaDoiSanh
+                INNER JOIN dbo.HoSoThiThe h ON ds.MaHoSoThiThe = h.MaHoSoThiThe
+                WHERE (@TuNgay IS NULL OR xm.ThoiGianTao >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR xm.ThoiGianTao < @DenExclusive)
+                  AND (@DiaBan IS NULL OR h.DiaDiem LIKE @DiaBan)
+                GROUP BY xm.KetQua, xm.TrangThai;
+                """,
+                ("@TuNgay", filter.TuNgay?.Date),
+                ("@DenExclusive", toExclusive),
+                ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var kq = r.IsDBNull(0) ? null : r.GetString(0);
+                    var st = r.IsDBNull(1) ? "DangThamTra" : r.GetString(1);
+                    var cnt = Convert.ToInt32(r.GetValue(2));
+                    dto.TongPhienXacMinh += cnt;
+                    if (kq == "Khop") dto.XacMinhKhop += cnt;
+                    else if (kq == "KhongKhop") dto.XacMinhKhongKhop += cnt;
+                    else dto.XacMinhChoKetLuan += cnt;
+                    if (st == "DaDuyet") dto.XacMinhDaDuyet += cnt;
+                }
+            }
+
+            // 5. Thống kê theo Địa bàn (nhóm theo Tỉnh/Thành phố hoặc Địa điểm)
+            var areaMap = new Dictionary<string, AreaStatisticsRowDto>(StringComparer.OrdinalIgnoreCase);
+            AreaStatisticsRowDto GetArea(string raw)
+            {
+                var key = NormalizeAreaName(raw);
+                if (!areaMap.TryGetValue(key, out var row))
+                {
+                    row = new AreaStatisticsRowDto { DiaBan = key };
+                    areaMap[key] = row;
+                }
+                return row;
+            }
+
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT ISNULL(DiaDiem, N'Chưa rõ')
+                FROM dbo.TinBao
+                WHERE (@TuNgay IS NULL OR ThoiGianTao >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianTao < @DenExclusive)
+                  AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan);
+                """, ("@TuNgay", filter.TuNgay?.Date), ("@DenExclusive", toExclusive), ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync()) GetArea(r.GetString(0)).SoTinBao++;
+            }
+
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT ISNULL(DiaDiem, N'Chưa rõ'), TrangThai
+                FROM dbo.HoSoThiThe
+                WHERE (@TuNgay IS NULL OR ThoiGianPhatHien >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianPhatHien < @DenExclusive)
+                  AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan);
+                """, ("@TuNgay", filter.TuNgay?.Date), ("@DenExclusive", toExclusive), ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var row = GetArea(r.GetString(0));
+                    var st = r.GetString(1);
+                    if (st is "DaXacDinh" or "DaBanGiao" or "DongHoSo") row.ThiTheDaXacDinh++;
+                    else row.ThiTheChuaXacDinh++;
+                }
+            }
+
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT ISNULL(NoiMatTich, N'Chưa rõ'), TrangThai
+                FROM dbo.HoSoNguoiMatTich
+                WHERE (@TuNgay IS NULL OR ThoiGianMatTich IS NULL OR ThoiGianMatTich >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianMatTich IS NULL OR ThoiGianMatTich < @DenExclusive)
+                  AND (@DiaBan IS NULL OR NoiMatTich LIKE @DiaBan);
+                """, ("@TuNgay", filter.TuNgay?.Date), ("@DenExclusive", toExclusive), ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    var row = GetArea(r.GetString(0));
+                    var st = r.GetString(1);
+                    if (st == "DaTimThay") row.NguoiMatTichDaTimThay++;
+                    else if (st == "DangTimKiem" || st == "CoHoSoNghiVan") row.NguoiMatTichDangTim++;
+                }
+            }
+
+            dto.ThongKeTheoDiaBan = areaMap.Values
+                .OrderByDescending(x => x.SoTinBao + x.ThiTheChuaXacDinh + x.ThiTheDaXacDinh + x.NguoiMatTichDangTim)
+                .Take(20)
+                .ToList();
+
+            // 6. Danh sách các trường hợp thi thể chưa xác định danh tính gần đây
+            await using (var cmd = CreateCmd(conn, tx, """
+                SELECT TOP (20) MaHoSoThiThe, ThoiGianPhatHien, ISNULL(DiaDiem, N'Chưa rõ'),
+                       ISNULL(GioiTinh, N'KhongXacDinh'), TuoiUocLuong, TrangThai
+                FROM dbo.HoSoThiThe
+                WHERE TrangThai IN (N'MoiTiepNhan', N'DangLuuGiu', N'DangXacMinh', N'TiepTucLuuGiu')
+                  AND (@TuNgay IS NULL OR ThoiGianPhatHien >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR ThoiGianPhatHien < @DenExclusive)
+                  AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan)
+                ORDER BY ThoiGianPhatHien DESC;
+                """, ("@TuNgay", filter.TuNgay?.Date), ("@DenExclusive", toExclusive), ("@DiaBan", diaBanPattern)))
+            await using (var r = await cmd.ExecuteReaderAsync())
+            {
+                while (await r.ReadAsync())
+                {
+                    dto.ThiTheChuaXacDinhGanDay.Add(new UnidentifiedBodySummaryDto
+                    {
+                        MaHoSoThiThe = r.GetInt64(0),
+                        ThoiGianPhatHien = r.GetDateTime(1),
+                        DiaDiem = r.GetString(2),
+                        GioiTinh = r.GetString(3),
+                        TuoiUocLuong = r.IsDBNull(4) ? null : r.GetInt16(4),
+                        TrangThai = r.GetString(5)
+                    });
+                }
+            }
+
+            return dto;
+        }
+        finally
+        {
+            if (shouldClose && conn.State == ConnectionState.Open)
+                await conn.CloseAsync();
+        }
+    }
+
     internal static IReadOnlyList<ReportSectionData> BuildStatisticsSections(DashboardChartsDto charts)
     {
         var monthlyRows = charts.ThongKeTheoThang
@@ -927,5 +1277,32 @@ public class ReportService : IReportService
         }
         parts.Add($"Tổng số dòng dữ liệu: {totalRows}");
         return string.Join(" | ", parts);
+    }
+
+    private static List<CountBreakdownItemDto> BuildBreakdown(
+        Dictionary<string, int> counts,
+        int total,
+        (string Key, string Label, string Color)[] defs)
+    {
+        return defs.Select(d =>
+        {
+            var cnt = counts.GetValueOrDefault(d.Key, 0);
+            return new CountBreakdownItemDto
+            {
+                Key = d.Key,
+                Label = d.Label,
+                Count = cnt,
+                Percentage = total == 0 ? 0m : Math.Round(cnt * 100m / total, 1),
+                ColorHex = d.Color
+            };
+        }).ToList();
+    }
+
+    private static string NormalizeAreaName(string raw)
+    {
+        var trimmed = raw.Trim();
+        if (string.IsNullOrEmpty(trimmed)) return "Chưa rõ";
+        var parts = trimmed.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return parts.Length > 0 ? parts[^1] : trimmed;
     }
 }

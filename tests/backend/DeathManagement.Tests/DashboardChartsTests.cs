@@ -36,6 +36,9 @@ public class DashboardChartsTests
             string dataset = ReportDatasets.ThongKe, int? year = null, DateTime? fromDate = null, DateTime? toDate = null, string? preparedBy = null)
             => Task.FromResult(new ExportFileResultDto { Dataset = dataset, Format = "pdf-html" });
 
+        public Task<ThematicStatisticsDto> GetThematicStatisticsAsync(ThematicStatisticsFilterRequest? filter = null)
+            => Task.FromResult(new ThematicStatisticsDto());
+
         public Task<DashboardChartsDto> GetDashboardChartsAsync(int? year = null)
         {
             AccessControl.RequireAny(

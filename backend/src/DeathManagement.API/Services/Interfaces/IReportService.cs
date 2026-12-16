@@ -33,4 +33,9 @@ public interface IReportService
         DateTime? fromDate = null,
         DateTime? toDate = null,
         string? preparedBy = null);
+
+    /// <summary>
+    /// Lấy số liệu thống kê chuyên đề theo khoảng thời gian và địa bàn (Task 11.3 / QLTT-113).
+    /// </summary>
+    Task<ThematicStatisticsDto> GetThematicStatisticsAsync(ThematicStatisticsFilterRequest? filter = null);
 }

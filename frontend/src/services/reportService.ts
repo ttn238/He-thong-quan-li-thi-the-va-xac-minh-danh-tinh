@@ -4,6 +4,8 @@ import type {
   ExportReportParams,
   ExportSummaryParams,
   OfficerDashboardSummary,
+  ThematicStatisticsData,
+  ThematicStatisticsFilter,
 } from '../types/Report';
 
 function buildExportQuery(params: Record<string, string | number | boolean | undefined>): string {
@@ -119,6 +121,19 @@ export const reportService = {
     printWin.document.write(html);
     printWin.document.close();
     printWin.focus();
+  },
+
+  /**
+   * Lấy thống kê chuyên đề theo khoảng thời gian và địa bàn (Task 11.3 / QLTT-113)
+   * GET /api/v1/reports/statistics
+   */
+  async getThematicStatistics(filter: ThematicStatisticsFilter = {}): Promise<ThematicStatisticsData> {
+    const sp = new URLSearchParams();
+    if (filter.tuNgay) sp.set('tuNgay', filter.tuNgay);
+    if (filter.denNgay) sp.set('denNgay', filter.denNgay);
+    if (filter.diaBan?.trim()) sp.set('diaBan', filter.diaBan.trim());
+    const qs = sp.toString();
+    return await ApiClient.request<ThematicStatisticsData>(`/reports/statistics${qs ? `?${qs}` : ''}`);
   },
 };
 

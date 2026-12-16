@@ -213,6 +213,13 @@ export function buildDefaultNavItems(): AppNavItem[] {
             visible: canViewStorage,
         },
         {
+            to: '/case-history',
+            label: 'Lịch sử Case',
+            icon: 'audit',
+            matchPrefixes: ['/case-history'],
+            visible: isOfficer || isApprover || isAdmin || isMorgue,
+        },
+        {
             to: '/users',
             label: 'Quản trị người dùng',
             icon: 'users',

@@ -13,4 +13,6 @@ public interface IAuditLogService
     Task<PagedResult<LoginHistoryDto>> GetLoginHistoryAsync(LoginHistoryFilterRequest filter);
 
     Task<AuditLogFilterOptionsDto> GetFilterOptionsAsync();
+
+    Task<CaseTimelineResponseDto> GetCaseHistoryTimelineAsync(long? maHoSoThiThe, long? maTinBao);
 }

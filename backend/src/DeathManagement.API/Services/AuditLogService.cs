@@ -47,6 +47,17 @@ public class AuditLogService : IAuditLogService
         return await _repository.GetFilterOptionsAsync();
     }
 
+    public async Task<CaseTimelineResponseDto> GetCaseHistoryTimelineAsync(long? maHoSoThiThe, long? maTinBao)
+    {
+        AccessControl.RequireAny((ResourceBody, ActionView), (ResourceIncident, ActionView), (ResourceAudit, ActionView));
+        if (!maHoSoThiThe.HasValue && !maTinBao.HasValue)
+            throw new ArgumentException("Vui lòng cung cấp Mã hồ sơ thi thể hoặc Mã tin báo để truy vết lịch sử vụ việc.");
+        if (maHoSoThiThe is <= 0 || maTinBao is <= 0)
+            throw new ArgumentException("Mã hồ sơ thi thể và Mã tin báo phải là số nguyên dương.");
+
+        return await _repository.GetCaseHistoryTimelineAsync(maHoSoThiThe, maTinBao);
+    }
+
     private static void RequireAdminAuditAccess()
     {
         AccessControl.Require(ResourceAudit, ActionView);

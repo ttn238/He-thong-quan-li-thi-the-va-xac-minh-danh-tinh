@@ -542,9 +542,24 @@ public class FrmDashboard : Form
                 using var f = new FrmTiepNhanTinBao();
                 if (f.ShowDialog(this) == DialogResult.OK) ShowTrangChu();
             }, AccessControl.Can(ResourceIncident, ActionCreate));
+            AddQuickAction("🔎 Theo dõi tin báo", UITheme.Blue, () =>
+            {
+                using var f = new FrmTheoDoiTinBao();
+                f.ShowDialog(this);
+            }, AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate));
             AddQuickAction("🔍 Chạy đối sánh AI", ColorTranslator.FromHtml("#9A7418"), ShowDoiChieuXacMinh,
                 AccessControl.Can(ResourceMatching, ActionView) || AccessControl.Can(ResourceAiResult, ActionView));
             AddQuickAction("🧊 Xem kho lưu trữ", UITheme.MagnusGreen, ShowViTriLuuTru, AccessControl.Can(ResourceStorage, ActionView));
+            AddQuickAction("📜 Lịch sử Case", UITheme.Navy, () =>
+            {
+                using var f = new FrmLichSuCase();
+                f.ShowDialog(this);
+            }, AccessControl.Can(ResourceBody, ActionView) || AccessControl.Can(ResourceAudit, ActionView));
+            AddQuickAction("📊 Báo cáo thống kê", UITheme.Blue, () =>
+            {
+                using var f = new FrmThongKeBaoCao();
+                f.ShowDialog(this);
+            }, AccessControl.Can(ResourceReport, ActionView) || AccessControl.Can(ResourceVerification, ActionApprove));
 
             pnlContent.Controls.Add(pnlQuickActions);
             pnlQuickActions.BringToFront();

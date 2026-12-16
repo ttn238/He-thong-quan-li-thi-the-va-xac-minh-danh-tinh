@@ -19,6 +19,7 @@
 		<Compile Include="Controllers\AuditLogController.cs" />
 		<Compile Include="Controllers\AuthController.cs" />
 		<Compile Include="Controllers\BodyController.cs" />
+		<Compile Include="Controllers\CaseHistoryController.cs" />
 		<Compile Include="Controllers\CitizenController.cs" />
 		<Compile Include="Controllers\HandoverController.cs" />
 		<Compile Include="Controllers\IdentificationController.cs" />

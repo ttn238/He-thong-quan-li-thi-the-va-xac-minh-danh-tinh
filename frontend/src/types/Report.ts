@@ -80,3 +80,75 @@ export interface ExportSummaryParams {
   preparedBy?: string;
   download?: boolean;
 }
+
+export interface ThematicStatisticsFilter {
+  tuNgay?: string;
+  denNgay?: string;
+  diaBan?: string;
+}
+
+export interface CountBreakdownItem {
+  key: string;
+  label: string;
+  count: number;
+  percentage: number;
+  colorHex: string;
+}
+
+export interface AreaStatisticsRow {
+  diaBan: string;
+  soTinBao: number;
+  thiTheChuaXacDinh: number;
+  thiTheDaXacDinh: number;
+  nguoiMatTichDangTim: number;
+  nguoiMatTichDaTimThay: number;
+}
+
+export interface UnidentifiedBodySummary {
+  maHoSoThiThe: number;
+  thoiGianPhatHien: string;
+  diaDiem: string;
+  gioiTinh: string;
+  tuoiUocLuong?: number | null;
+  trangThai: string;
+}
+
+export interface ThematicStatisticsData {
+  tuNgay?: string | null;
+  denNgay?: string | null;
+  diaBan?: string | null;
+  thoiGianTaoBaoCao: string;
+
+  tongTinBao: number;
+  tinBaoTheoTrangThai: CountBreakdownItem[];
+  tinBaoTheoMucDoUuTien: CountBreakdownItem[];
+
+  tongThiThe: number;
+  thiTheDaXacDinh: number;
+  thiTheChuaXacDinh: number;
+  tyLeXacDinhDanhTinh: number;
+  thiTheTheoTrangThai: CountBreakdownItem[];
+
+  tongNguoiMatTich: number;
+  matTichDaTimThay: number;
+  matTichDangTimKiem: number;
+  matTichCoHoSoNghiVan: number;
+  matTichDaDong: number;
+  tyLeTimThay: number;
+  matTichTheoTrangThai: CountBreakdownItem[];
+
+  tongCapDoiSanh: number;
+  capDoiSanhChuyenXacMinh: number;
+  capDoiSanhLoaiBo: number;
+  tyLeDoiSanhThanhCong: number;
+
+  tongPhienXacMinh: number;
+  xacMinhKhop: number;
+  xacMinhKhongKhop: number;
+  xacMinhChoKetLuan: number;
+  xacMinhDaDuyet: number;
+  tyLeXacMinhThanhCong: number;
+
+  thongKeTheoDiaBan: AreaStatisticsRow[];
+  thiTheChuaXacDinhGanDay: UnidentifiedBodySummary[];
+}

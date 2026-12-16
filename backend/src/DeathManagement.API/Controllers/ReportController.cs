@@ -76,6 +76,33 @@ public class ReportController : ControllerBase
     }
 
     /// <summary>
+    /// Lấy thống kê chuyên đề theo khoảng thời gian và địa bàn (Task 11.3 / QLTT-113).
+    /// GET /api/v1/reports/statistics?tuNgay=...&amp;denNgay=...&amp;diaBan=...
+    /// </summary>
+    [HttpGet("statistics")]
+    public async Task<ActionResult<ThematicStatisticsDto>> GetThematicStatistics(
+        [FromQuery] ThematicStatisticsFilterRequest filter)
+    {
+        try
+        {
+            var data = await _service.GetThematicStatisticsAsync(filter);
+            return Ok(data);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (UnauthenticatedException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+        catch (ForbiddenException ex)
+        {
+            return StatusCode(403, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Kết xuất dữ liệu thống kê hoặc danh sách hồ sơ ra CSV (UTF-8 BOM) hoặc Excel (.xlsx) (Task 11.4).
     /// GET /api/v1/reports/export/excel-csv?dataset=ThongKe&amp;format=xlsx&amp;year=2026
     /// </summary>
