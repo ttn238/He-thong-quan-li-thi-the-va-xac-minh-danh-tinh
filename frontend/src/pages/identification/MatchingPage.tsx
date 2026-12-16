@@ -253,6 +253,28 @@ export default function MatchingPage() {
     try {
       const res = await identificationService.compareImages(selectedCandidate.maHoSoThiThe, selectedCandidate.maHoSoMatTich);
       setAiCompareResult(res);
+
+      // Tự động kết hợp điểm dữ liệu + điểm ảnh AI (30/25/20/15/10) và lưu lại vào bảng DoiSanh
+      const combined = await identificationService.combinedScore({
+        maDoiSanh: selectedCandidate.maDoiSanh,
+        maHoSoThiThe: selectedCandidate.maHoSoThiThe,
+        maHoSoMatTich: selectedCandidate.maHoSoMatTich,
+        diemHinhAnh: res.similarityScore,
+        capNhatDb: true,
+      });
+      if (combined.diemDoiSanh != null) {
+        setResult((prev) => prev ? {
+          ...prev,
+          ungVien: prev.ungVien.map((c) => c.maDoiSanh === selectedCandidate.maDoiSanh
+            ? {
+                ...c,
+                diemDoiSanh: combined.diemDoiSanh ?? c.diemDoiSanh,
+                mucDoPhuHop: combined.mucDoPhuHop ?? c.mucDoPhuHop,
+                tieuChi: combined.tieuChi ?? c.tieuChi,
+              }
+            : c),
+        } : prev);
+      }
     } catch (err) {
       setAiCompareError(err instanceof ApiError ? err.message : 'Không thể so sánh ảnh bằng AI Service.');
     } finally {
@@ -297,7 +319,7 @@ export default function MatchingPage() {
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={matching || loadingBodies || !selectedBodyId} className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
-          {matching ? 'Đang chạy đối sánh…' : 'Chạy đối sánh AI & dữ liệu'}
+          {matching ? 'Đang chạy đối sánh…' : '1. Chấm điểm đối sánh dữ liệu'}
         </button>
         <button
           type="button"
@@ -308,7 +330,7 @@ export default function MatchingPage() {
           Đặt lại
         </button>
       </div>
-      <p className="text-xs text-slate-500 md:col-span-3">Kết quả điểm số hiện dùng đối sánh dữ liệu hồ sơ từ thủ tục <code>sp_ChayDoiSanh</code>. Ảnh được tải riêng qua API có phân quyền để cán bộ tự đối chiếu; điểm AI khuôn mặt chưa được tính trong thủ tục này.</p>
+      <p className="text-xs text-slate-500 md:col-span-3">Bước 1 xếp hạng ứng viên theo dữ liệu hồ sơ (<code>sp_ChayDoiSanh</code>). Sau khi chọn ứng viên bên dưới, bấm <strong>2. So sánh ảnh AI &amp; Cập nhật điểm</strong> để tính thêm điểm ảnh và lưu tổng điểm 5 tiêu chí vào DB.</p>
     </form>
 
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
@@ -332,6 +354,12 @@ export default function MatchingPage() {
       <div className="space-y-4">
         {loadingComparison && <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Đang tải hai hồ sơ và ảnh được phép xem…</div>}
         {!loadingComparison && comparison && <>
+          {selectedCandidate && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-900 flex flex-wrap items-center justify-between gap-2">
+              <span>Đang đối sánh: Thi thể #{selectedCandidate.maHoSoThiThe} ↔ Người mất tích #{selectedCandidate.maHoSoMatTich} ({selectedCandidate.hoTen})</span>
+              <span>Điểm tổng hiện tại: {selectedCandidate.diemDoiSanh?.toFixed(1) ?? '—'}%</span>
+            </div>
+          )}
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

@@ -46,5 +46,6 @@ if ($RunTests) {
     Invoke-SqlFile (Join-Path $root "tests\verify_database.sql") $Database
 }
 
+
 Write-Host "Hoan tat cap nhat database [$Database]!" -ForegroundColor Green
 

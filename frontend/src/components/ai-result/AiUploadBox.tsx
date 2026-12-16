@@ -1,20 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import { aiResultService } from '../../services/aiResultService';
+import { get } from '../../services/api';
 import { S } from './aiResultStyles';
 
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
 const MAX_BYTES = 10 * 1024 * 1024;
 
+interface RecordOption {
+    value: string;
+    label: string;
+}
+
 export default function AiUploadBox({ onUploaded }: { onUploaded: (requestId: string) => void }) {
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [linked, setLinked] = useState('');
+    const [recordOptions, setRecordOptions] = useState<RecordOption[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [dragging, setDragging] = useState(false);
     const input = useRef<HTMLInputElement>(null);
 
     useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+    useEffect(() => {
+        let cancelled = false;
+        Promise.all([
+            get<any>('/bodies').catch(() => []),
+            get<any>('/incidents?pageSize=15').catch(() => ({ items: [] })),
+        ]).then(([bodiesRes, incRes]) => {
+            if (cancelled) return;
+            const opts: RecordOption[] = [];
+            const bodies = Array.isArray(bodiesRes) ? bodiesRes : (bodiesRes?.items ?? []);
+            for (const b of bodies.slice(0, 15)) {
+                opts.push({
+                    value: `Body#${b.maHoSoThiThe}`,
+                    label: `Thi thể #${b.maHoSoThiThe} · ${b.diaDiem || 'Chưa rõ địa điểm'}`,
+                });
+            }
+            const incs = Array.isArray(incRes) ? incRes : (incRes?.items ?? []);
+            for (const inc of incs.slice(0, 15)) {
+                opts.push({
+                    value: `TinBao#${inc.maTinBao}`,
+                    label: `Tin báo #${inc.maTinBao} · ${inc.tieuDe || 'Chưa có tiêu đề'}`,
+                });
+            }
+            setRecordOptions(opts);
+        });
+        return () => { cancelled = true; };
+    }, []);
 
     const choose = (next?: File) => {
         if (!next) return;
@@ -57,9 +91,21 @@ export default function AiUploadBox({ onUploaded }: { onUploaded: (requestId: st
                     onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
             </div>
             <label className="mt-3 block text-sm">
-                <span className="text-muted">Mã tin báo liên kết (nếu có)</span>
+                <span className="text-muted font-medium">Gắn kết với Hồ sơ đang xử lý (tùy chọn)</span>
+                {recordOptions.length > 0 && (
+                    <select
+                        value={recordOptions.some((o) => o.value === linked) ? linked : ''}
+                        onChange={(e) => setLinked(e.target.value)}
+                        className="mt-1 block w-full rounded border border-line bg-white px-2 py-1.5 text-sm"
+                    >
+                        <option value="">-- Chọn hồ sơ thi thể hoặc tin báo cần phân tích --</option>
+                        {recordOptions.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
+                    </select>
+                )}
                 <input value={linked} onChange={(e) => setLinked(e.target.value)} maxLength={120}
-                    placeholder="Ví dụ: TB-20261014-0412" className="mt-1 block w-full rounded border border-line px-2 py-1.5 text-sm" />
+                    placeholder="Hoặc nhập mã thủ công (VD: Body#1, TinBao#5)" className="mt-1.5 block w-full rounded border border-line px-2 py-1.5 text-sm" />
             </label>
             {error && <p role="alert" className="my-2 text-[13px] text-red-700">{error}</p>}
             <div className="mt-3">

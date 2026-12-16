@@ -7,7 +7,8 @@ namespace DeathManagement.API.Forms;
 public class FrmHoSoCongDan : Form
 {
     private readonly TextBox txtSearch = new() { PlaceholderText = "Tìm CCCD, họ tên, quê quán, đặc điểm...", Width = 260 };
-    private readonly ComboBox cboGioiTinh = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
+    private readonly ComboBox cboGioiTinh = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 95 };
+    private readonly ComboBox cboTrangThai = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
     private readonly ComboBox cboThiThe = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
     private readonly Button btnTim = new() { Text = "🔍 Tìm kiếm", Width = 100, Height = 30 };
     private readonly Button btnDoiChieu = new() { Text = "⚖️ Đối chiếu thi thể", Width = 145, Height = 30 };
@@ -30,8 +31,10 @@ public class FrmHoSoCongDan : Form
         BackColor = Color.FromArgb(245, 247, 250);
         Font = new Font("Segoe UI", 9f);
 
-        cboGioiTinh.Items.AddRange(new object[] { "Tất cả", "Nam", "Nu" });
+        cboGioiTinh.Items.AddRange(new object[] { "Tất cả", "Nam", "Nữ" });
         cboGioiTinh.SelectedIndex = 0;
+        cboTrangThai.Items.AddRange(new object[] { "Tất cả", "Hoạt động", "Đang mất tích", "Đã mất" });
+        cboTrangThai.SelectedIndex = 0;
 
         var top = new FlowLayoutPanel
         {
@@ -45,6 +48,8 @@ public class FrmHoSoCongDan : Form
         top.Controls.Add(txtSearch);
         top.Controls.Add(new Label { Text = "Giới tính:", AutoSize = true, Margin = new Padding(10, 6, 6, 0) });
         top.Controls.Add(cboGioiTinh);
+        top.Controls.Add(new Label { Text = "Trạng thái:", AutoSize = true, Margin = new Padding(10, 6, 6, 0) });
+        top.Controls.Add(cboTrangThai);
         top.Controls.Add(btnTim);
         top.Controls.Add(new Label { Text = "Thi thể:", AutoSize = true, Margin = new Padding(14, 6, 6, 0) });
         top.Controls.Add(cboThiThe);
@@ -81,6 +86,7 @@ public class FrmHoSoCongDan : Form
         btnTim.Click += async (_, _) => await LoadCitizensAsync();
         txtSearch.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await LoadCitizensAsync(); } };
         cboGioiTinh.SelectedIndexChanged += async (_, _) => await LoadCitizensAsync();
+        cboTrangThai.SelectedIndexChanged += async (_, _) => await LoadCitizensAsync();
         btnDoiChieu.Click += async (_, _) => await MatchWithSelectedBodyAsync();
         dgv.SelectionChanged += (_, _) => ShowSelectedDetails();
 
@@ -129,7 +135,15 @@ public class FrmHoSoCongDan : Form
         try
         {
             using var db = Program.NewDb();
-            _items = await new CitizenService(db).GetAllAsync(txtSearch.Text, cboGioiTinh.Text);
+            var gtFilter = cboGioiTinh.Text == "Nữ" ? "Nu" : cboGioiTinh.Text;
+            var ttFilter = cboTrangThai.Text switch
+            {
+                "Hoạt động" => "HoatDong",
+                "Đang mất tích" => "MatTich",
+                "Đã mất" => "DaMat",
+                _ => "Tất cả"
+            };
+            _items = await new CitizenService(db).GetAllAsync(txtSearch.Text, gtFilter, ttFilter);
             lblMatchInfo.Text = $"Danh sách kho công dân: {_items.Count} hồ sơ";
             dgv.DataSource = _items.Select(x => new
             {
@@ -137,10 +151,16 @@ public class FrmHoSoCongDan : Form
                 x.CCCD,
                 HọTên = x.HoTen,
                 NgàySinh = x.NgaySinh?.ToString("dd/MM/yyyy") ?? "",
-                GiớiTính = x.GioiTinh ?? "",
+                GiớiTính = x.GioiTinh == "Nu" ? "Nữ" : (x.GioiTinh ?? ""),
                 Cao = x.ChieuCao?.ToString("0") ?? "",
                 NhómMáu = x.NhomMau ?? "",
-                TrạngThái = x.TrangThai
+                TrạngThái = x.TrangThai switch
+                {
+                    "HoatDong" => "Hoạt động",
+                    "MatTich" => "Đang mất tích",
+                    "DaMat" => "Đã mất",
+                    _ => x.TrangThai
+                }
             }).ToList();
             ShowSelectedDetails();
         }

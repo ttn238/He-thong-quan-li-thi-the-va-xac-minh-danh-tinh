@@ -230,8 +230,8 @@ public class FrmKetQuaAI : Form
 
         var btnLichSu = new Button
         {
-            Text = "Trang chủ / Lịch sử AI",
-            Size = new Size(175, 30),
+            Text = "Chọn ảnh mới",
+            Size = new Size(140, 30),
             Margin = new Padding(0, 0, 12, 0),
             FlatStyle = FlatStyle.Flat,
             BackColor = Color.White,
@@ -253,6 +253,9 @@ public class FrmKetQuaAI : Form
             Font = UITheme.FontRegular(8.5f),
             Cursor = Cursors.Hand
         };
+#if !DEBUG
+        btnToggleDemo.Visible = false;
+#endif
         btnToggleDemo.FlatAppearance.BorderColor = CLine;
         btnToggleDemo.Click += (s, e) =>
         {
@@ -552,7 +555,8 @@ public class FrmKetQuaAI : Form
         if (_data == null && !_busy && _ex == null && !_demo)
         {
             Dat(_full, TheSanSang());
-            lblCrumb.Text = "Hệ Thống DVI   ›   Phân Tích AI & Đối Chiếu   ›   Sẵn sàng phân tích";
+            var linkedTag = string.IsNullOrWhiteSpace(_linkedRecordId) ? "Chưa gắn hồ sơ" : $"Hồ sơ: {_linkedRecordId}";
+            lblCrumb.Text = $"Hệ Thống DVI   ›   Phân Tích AI & Đối Chiếu   ›   {linkedTag}   ›   Sẵn sàng phân tích";
             lblNguon.Text = "";
             btnApDungHoSo.Enabled = false;
             pnlBody.AutoScrollPosition = new Point(0, 0);

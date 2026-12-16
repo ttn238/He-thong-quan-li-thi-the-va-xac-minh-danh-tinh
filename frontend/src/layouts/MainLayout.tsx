@@ -132,20 +132,20 @@ export function buildDefaultNavItems(): AppNavItem[] {
         {
             to: '/incidents/report',
             label: 'Gửi tin báo',
-            icon: 'home',
+            icon: 'audit',
             matchPrefixes: ['/incidents/report'],
             visible: isCitizen || isOfficer || isAdmin,
         },
         {
             to: '/incidents',
             label: 'Danh sách tin báo',
-            icon: 'storage',
+            icon: 'audit',
             visible: isAdmin || isOfficer || isApprover,
         },
         {
             to: '/incidents/track',
             label: 'Theo dõi tin báo',
-            icon: 'shield',
+            icon: 'ai',
             matchPrefixes: ['/incidents/track'],
             visible: isCitizen || isOfficer || isAdmin || isApprover,
         },

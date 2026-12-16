@@ -9,8 +9,28 @@ namespace DeathManagement.API.Services;
 
 public class CitizenService(ApplicationDbContext db) : ICitizenService
 {
+    private static void RequireCitizenRegistryRead()
+    {
+        if (!AccessControl.IsAuthenticated)
+            throw AccessControl.NotLoggedIn(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionView);
+
+        var canViewAllMissing = string.Equals(
+            AccessControl.ScopeOf(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionView),
+            AuthorizationPolicies.ScopeAll,
+            StringComparison.OrdinalIgnoreCase);
+
+        if (canViewAllMissing || AccessControl.Can(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionView))
+            return;
+
+        throw new ForbiddenException(
+            "Chỉ cán bộ chuyên trách mới có quyền tra cứu kho hồ sơ công dân.",
+            AuthorizationPolicies.ResourceMissingPerson,
+            AuthorizationPolicies.ActionView);
+    }
+
     public async Task<List<CitizenProfileDto>> GetAllAsync(string? keyword = null, string? gioiTinh = null, string? trangThai = null)
     {
+        RequireCitizenRegistryRead();
         var q = db.Citizens.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -36,12 +56,14 @@ public class CitizenService(ApplicationDbContext db) : ICitizenService
 
     public async Task<CitizenProfileDto?> GetByIdAsync(long id)
     {
+        RequireCitizenRegistryRead();
         var c = await db.Citizens.AsNoTracking().FirstOrDefaultAsync(x => x.MaCongDan == id);
         return c is null ? null : ToDto(c);
     }
 
     public async Task<CitizenProfileDto?> GetByCccdAsync(string cccd)
     {
+        RequireCitizenRegistryRead();
         var clean = cccd.Trim();
         var c = await db.Citizens.AsNoTracking().FirstOrDefaultAsync(x => x.CCCD == clean);
         return c is null ? null : ToDto(c);
@@ -79,8 +101,31 @@ public class CitizenService(ApplicationDbContext db) : ICitizenService
         return ToDto(entity);
     }
 
+    public async Task<CitizenProfileDto> UpdateStatusAsync(long id, string trangThai)
+    {
+        AccessControl.RequireAny(
+            (AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate),
+            (AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate));
+
+        var normalized = (trangThai ?? string.Empty).Trim();
+        if (normalized is not ("HoatDong" or "MatTich" or "DaMat"))
+            throw new ArgumentException("Trạng thái công dân chỉ chấp nhận HoatDong, MatTich hoặc DaMat.", nameof(trangThai));
+
+        var entity = await db.Citizens.FirstOrDefaultAsync(x => x.MaCongDan == id)
+            ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ công dân #{id}.");
+
+        entity.TrangThai = normalized;
+        await db.SaveChangesAsync();
+        return ToDto(entity);
+    }
+
     public async Task<List<CitizenMatchResultDto>> MatchBodyWithCitizensAsync(long bodyId)
     {
+        AccessControl.RequireAny(
+            (AuthorizationPolicies.ResourceMatching, AuthorizationPolicies.ActionView),
+            (AuthorizationPolicies.ResourceMatching, AuthorizationPolicies.ActionCreate));
+        AccessControl.Require(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionView);
+
         var body = await db.Bodies.AsNoTracking().FirstOrDefaultAsync(x => x.MaHoSoThiThe == bodyId)
             ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ thi thể #{bodyId}.");
 
@@ -90,6 +135,49 @@ public class CitizenService(ApplicationDbContext db) : ICitizenService
             .OrderByDescending(x => x.DiemPhuHop)
             .Take(10)
             .ToList();
+
+        // Kết hợp thêm điểm ảnh AI nếu hồ sơ thi thể và công dân đều có ảnh trên đĩa
+        try
+        {
+            var bodyImgId = await db.Images.AsNoTracking()
+                .Where(x => x.MaHoSoThiThe == bodyId && x.TrangThai == "HoatDong")
+                .OrderByDescending(x => x.ThoiGianTaiLen)
+                .Select(x => (long?)x.MaHinhAnh)
+                .FirstOrDefaultAsync();
+
+            if (bodyImgId.HasValue)
+            {
+                var imageSvc = new ImageService(db);
+                var bodyBytes = await imageSvc.DocDuLieuHinhAnhAsync(bodyImgId.Value, coQuyenXemNhayCam: true);
+                if (bodyBytes is { Length: > 0 })
+                {
+                    var root = Program.Config["Storage:RootPath"] ?? @"D:\DeathManagementStorage";
+                    for (var i = 0; i < Math.Min(3, results.Count); i++)
+                    {
+                        var r = results[i];
+                        if (string.IsNullOrWhiteSpace(r.AnhChanDung)) continue;
+                        var rel = r.AnhChanDung.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+                        var full = Path.IsPathRooted(r.AnhChanDung) ? r.AnhChanDung : Path.Combine(root, rel);
+                        if (!File.Exists(full)) continue;
+
+                        var citizenBytes = await File.ReadAllBytesAsync(full);
+                        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        var ai = await AiResultClient.CompareFacesAsync(bodyBytes, $"body_{bodyImgId.Value}.jpg", citizenBytes, Path.GetFileName(full), ct: cts.Token);
+                        var aiScore = (decimal)ai.SimilarityScore;
+                        var combined = Math.Round(r.DiemPhuHop * 0.75m + aiScore * 0.25m, 1);
+                        var level = combined >= 75m ? "UuTien" : combined >= 55m ? "CanXacMinh" : combined >= 35m ? "CoKhaNang" : "Thap";
+                        results[i] = r with
+                        {
+                            DiemPhuHop = combined,
+                            MucDoPhuHop = level,
+                            LyDoKhop = $"{r.LyDoKhop}; AI ảnh {ai.SimilarityScore:0.#}%"
+                        };
+                    }
+                    results = results.OrderByDescending(x => x.DiemPhuHop).ToList();
+                }
+            }
+        }
+        catch { /* Nếu AI Service chưa bật, giữ nguyên điểm đối chiếu hồ sơ văn bản */ }
 
         return results;
     }

@@ -312,7 +312,7 @@ public sealed class FrmDoiSanhXacMinh : Form
         cardsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         cardsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         cardsRow.Controls.Add(CreateProfileCard("ẢNH 1 · ĐỐI TƯỢNG CẦN XÁC MINH", picBody, lblBody, isBodySide: true), 0, 0);
-        cardsRow.Controls.Add(CreateProfileCard("ẢNH 2 · HỒ SƠ CÔNG DÂN KHỚP NHẤT", picMissing, lblMissing, isBodySide: false), 1, 0);
+        cardsRow.Controls.Add(CreateProfileCard("ẢNH 2 · HỒ SƠ NGƯỜI MẤT TÍCH ỨNG VIÊN", picMissing, lblMissing, isBodySide: false), 1, 0);
 
         btnCompareAi.FlatAppearance.BorderSize = 0;
 
@@ -722,7 +722,7 @@ public sealed class FrmDoiSanhXacMinh : Form
                 cmd.CommandText = "SELECT MaHoSoThiThe, ISNULL(DiaDiem, N'Chưa rõ'), TrangThai FROM dbo.HoSoThiThe WHERE TrangThai NOT IN (N'DaBanGiao', N'DongHoSo') ORDER BY MaHoSoThiThe DESC";
                 using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
-                    bodyItems.Add(new BodyOption(reader.GetInt64(0), $"#{reader.GetInt64(0)} · {reader.GetString(2)} · {reader.GetString(1)}"));
+                    bodyItems.Add(new BodyOption(reader.GetInt64(0), $"#{reader.GetInt64(0)} · {FormatSqlStatus(reader.GetString(2))} · {reader.GetString(1)}"));
             }
             cboThiThe.DataSource = bodyItems;
 
@@ -733,7 +733,7 @@ public sealed class FrmDoiSanhXacMinh : Form
                 cmdM.CommandText = "SELECT MaHoSoMatTich, HoTen, TrangThai FROM dbo.HoSoNguoiMatTich WHERE TrangThai IN (N'DangTimKiem', N'CoHoSoNghiVan') ORDER BY MaHoSoMatTich DESC";
                 using var readerM = await cmdM.ExecuteReaderAsync();
                 while (await readerM.ReadAsync())
-                    missingItems.Add(new MissingOption(readerM.GetInt64(0), $"#{readerM.GetInt64(0)} · {readerM.GetString(1)} ({readerM.GetString(2)})"));
+                    missingItems.Add(new MissingOption(readerM.GetInt64(0), $"#{readerM.GetInt64(0)} · {readerM.GetString(1)} ({FormatSqlStatus(readerM.GetString(2))})"));
             }
             cboMatTich.DataSource = missingItems;
 
@@ -990,6 +990,30 @@ public sealed class FrmDoiSanhXacMinh : Form
             var res = await AiResultClient.CompareFacesAsync(_lastBodyBytes, "body.jpg", _lastMissingBytes, "missing.jpg");
             _criteriaValues["HinhAnh"] = (decimal)res.SimilarityScore;
             if (_currentScore <= 0) _currentScore = (decimal)res.SimilarityScore;
+
+            // Kết hợp điểm dữ liệu + điểm ảnh AI (30/25/20/15/10) và lưu lại vào bảng DoiSanh
+            try
+            {
+                var bodyId = (cboThiThe.SelectedItem as BodyOption)?.Id;
+                var selMatch = grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as MatchOption : null;
+                var missingId = selMatch?.MissingId ?? (cboMatTich.SelectedItem is MissingOption mo && mo.Id > 0 ? mo.Id : (long?)null);
+                if (bodyId.HasValue && missingId.HasValue)
+                {
+                    var combined = await new IdentificationService().CalculateCombinedMatchScoreAsync(
+                        new DeathManagement.API.DTOs.Identification.CombinedMatchScoreRequest
+                        {
+                            MaDoiSanh = selMatch?.Id,
+                            MaHoSoThiThe = bodyId.Value,
+                            MaHoSoMatTich = missingId.Value,
+                            DiemHinhAnh = (decimal)res.SimilarityScore,
+                            CapNhatDb = true
+                        });
+                    if (combined.DiemDoiSanh.HasValue)
+                        _currentScore = combined.DiemDoiSanh.Value;
+                }
+            }
+            catch { /* Nếu cặp chưa có trong DoiSanh, giữ điểm tạm trên giao diện */ }
+
             var faceTag = (res.FaceDetectedA || res.FaceDetectedB) ? "Có nhận diện khuôn mặt" : "So khớp toàn ảnh (Embedding)";
             lblAiFaceResult.Text = $"🤖 AI Ảnh: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag})";
             SyncResultView();
@@ -997,6 +1021,18 @@ public sealed class FrmDoiSanhXacMinh : Form
         catch (Exception ex) { lblAiFaceResult.Text = $"⚠ AI: {ex.Message}"; }
         finally { btnCompareAi.Enabled = _lastBodyBytes != null && _lastMissingBytes != null; }
     }
+
+    private static string FormatSqlStatus(string status) => status switch
+    {
+        "MoiTiepNhan" => "Mới tiếp nhận",
+        "DangLuuGiu" => "Đang lưu giữ",
+        "DangXacMinh" => "Đang xác minh",
+        "TiepTucLuuGiu" => "Tiếp tục lưu giữ",
+        "DaXacDinh" => "Đã xác định",
+        "DangTimKiem" => "Đang tìm kiếm",
+        "CoHoSoNghiVan" => "Có hồ sơ nghi vấn",
+        _ => status
+    };
 
     private async Task<byte[]?> LoadFirstImageAsync(long profileId, string foreignKey, PictureBox target)
     {

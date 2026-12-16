@@ -1,10 +1,72 @@
+using System.Security.Claims;
+using DeathManagement.API.Data;
 using DeathManagement.API.Entities;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeathManagement.Tests;
 
+[Collection("Epic9 matching")]
 public class CitizenMatchingTests
 {
+    private static void SetUser(string userId, string role, params string[] perms)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtTokenService.ClaimSub, userId),
+            new(JwtTokenService.ClaimRole, role)
+        };
+        foreach (var perm in perms)
+            claims.Add(new(JwtTokenService.ClaimPerm, perm));
+        AccessControl.PrincipalProvider = () => new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+    }
+
+    private static ApplicationDbContext CreateDummyDb()
+    {
+        var opts = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlServer("Server=.;Database=Dummy;Trusted_Connection=True;")
+            .Options;
+        return new ApplicationDbContext(opts);
+    }
+
+    [Fact]
+    public async Task CitizenService_CitizenRole_ThrowsForbidden()
+    {
+        var prev = AccessControl.PrincipalProvider;
+        SetUser("99", "NGUOI_DAN", "MISSING_PERSON:VIEW:OWN");
+        try
+        {
+            await using var db = CreateDummyDb();
+            var svc = new CitizenService(db);
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.GetAllAsync());
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.GetByIdAsync(1));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.GetByCccdAsync("079098001001"));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.MatchBodyWithCitizensAsync(1));
+            await Assert.ThrowsAsync<ForbiddenException>(() => svc.UpdateStatusAsync(1, "MatTich"));
+        }
+        finally
+        {
+            AccessControl.PrincipalProvider = prev;
+        }
+    }
+
+    [Fact]
+    public async Task CitizenService_OfficerRole_InvalidStatus_ThrowsArgumentException()
+    {
+        var prev = AccessControl.PrincipalProvider;
+        SetUser("2", "CONG_AN", "MISSING_PERSON:VIEW:ALL", "MISSING_PERSON:UPDATE:ALL", "BODY:VIEW:ALL");
+        try
+        {
+            await using var db = CreateDummyDb();
+            var svc = new CitizenService(db);
+            await Assert.ThrowsAsync<ArgumentException>(() => svc.UpdateStatusAsync(10, "InvalidStatus"));
+        }
+        finally
+        {
+            AccessControl.PrincipalProvider = prev;
+        }
+    }
     [Fact]
     public void ScoreCandidate_HighMatchOnGenderAgeHeightLocationAndTrait_ReturnsHighScore()
     {

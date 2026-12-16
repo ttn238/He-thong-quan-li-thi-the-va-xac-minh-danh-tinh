@@ -47,3 +47,18 @@ export interface CompareProfileImagesResult {
   embeddingDim: number;
   modelName: string;
 }
+
+export interface CombinedMatchScoreResult {
+  maDoiSanh?: number | null;
+  maHoSoThiThe?: number | null;
+  maHoSoMatTich?: number | null;
+  diemThongTinCaNhan?: number | null;
+  diemHinhAnh?: number | null;
+  diemDacDiemNhanDang?: number | null;
+  diemDiaDiem?: number | null;
+  diemThoiGian?: number | null;
+  diemDoiSanh?: number | null;
+  mucDoPhuHop?: string | null;
+  tieuChi?: string | null;
+  daCapNhatDoiSanh: boolean;
+}

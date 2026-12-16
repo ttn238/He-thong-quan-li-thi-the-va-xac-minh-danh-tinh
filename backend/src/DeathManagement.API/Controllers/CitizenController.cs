@@ -36,12 +36,30 @@ public class CitizenController(ICitizenService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.MaCongDan }, created);
     }
 
+    [HttpPatch("{id:long}/status")]
+    public async Task<IActionResult> UpdateStatus(long id, [FromBody] UpdateCitizenStatusRequest req)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        try
+        {
+            var updated = await service.UpdateStatusAsync(id, req.TrangThai);
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("match-body/{bodyId:long}")]
     public async Task<IActionResult> MatchBody(long bodyId)
         => Ok(await service.MatchBodyWithCitizensAsync(bodyId));
 
     [HttpGet("{id:long}/photo")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetPhoto(long id)
     {
         var item = await service.GetByIdAsync(id);

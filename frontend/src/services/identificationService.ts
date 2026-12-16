@@ -1,5 +1,11 @@
 import { ApiClient } from './api';
-import type { CompareProfileImagesResult, CreateVerificationResult, MatchRunRequest, MatchRunResult } from '../types/Identification';
+import type {
+  CombinedMatchScoreResult,
+  CompareProfileImagesResult,
+  CreateVerificationResult,
+  MatchRunRequest,
+  MatchRunResult,
+} from '../types/Identification';
 
 export const identificationService = {
   async runMatch(request: MatchRunRequest): Promise<MatchRunResult> {
@@ -18,6 +24,16 @@ export const identificationService = {
       maHoSoThiThe,
       maHoSoMatTich,
     });
+  },
+
+  async combinedScore(payload: {
+    maDoiSanh?: number;
+    maHoSoThiThe?: number;
+    maHoSoMatTich?: number;
+    diemHinhAnh?: number;
+    capNhatDb?: boolean;
+  }): Promise<CombinedMatchScoreResult> {
+    return ApiClient.post<CombinedMatchScoreResult>('/identification/combined-score', payload);
   },
 };
 

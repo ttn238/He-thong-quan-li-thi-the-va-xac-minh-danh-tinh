@@ -19,10 +19,16 @@ database/
 │   └── 08_triggers.sql
 ├── migrations/                    # 2. Bản vá / nâng cấp schema theo phiên bản
 │   ├── V001__incident_tracking.sql
-│   └── V002__matching_threshold.sql
+│   ├── V002__matching_threshold.sql
+│   └── V003__citizen_registry.sql
 ├── seeds/                         # 3. Dữ liệu khởi tạo & dữ liệu test
 │   ├── 01_core_seed.sql           # Vai trò, quyền, tham số, tài khoản mẫu chuẩn
-│   └── 02_full_test_data.sql      # Dữ liệu mẫu đầy đủ cho 27 bảng (Dev/Test)
+│   ├── 02_full_test_data.sql      # Dữ liệu mẫu đầy đủ cho 27 bảng (Dev/Test)
+│   ├── 03_citizens_batch_01.sql   # Kho công dân CCCD đợt 1
+│   ├── 04_citizens_batch_02.sql   # Kho công dân CCCD đợt 2
+│   ├── 05_citizen_registry_seed.sql
+│   ├── 06_citizens_23_to_50_and_fill_images.sql
+│   └── 07_rich_cases_and_workflows.sql
 └── tests/                         # 4. Kiểm thử cấu trúc, view, function, trigger
     └── verify_database.sql
 ```

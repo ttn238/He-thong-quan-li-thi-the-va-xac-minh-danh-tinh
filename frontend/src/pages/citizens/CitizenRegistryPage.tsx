@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { get } from '../../services/api';
 import { citizenService, type CitizenMatchResult, type CitizenProfile } from '../../services/citizenService';
 
@@ -9,23 +10,56 @@ interface BodyLite {
     diaDiem?: string;
 }
 
+function ProtectedCitizenPhoto({ citizenId, alt }: { citizenId: number; alt: string }) {
+    const [url, setUrl] = useState('');
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+        let objUrl = '';
+        setUrl('');
+        setFailed(false);
+        citizenService.getPhotoBlob(citizenId).then((blob) => {
+            if (cancelled) return;
+            objUrl = URL.createObjectURL(blob);
+            setUrl(objUrl);
+        }).catch(() => {
+            if (!cancelled) setFailed(true);
+        });
+        return () => {
+            cancelled = true;
+            if (objUrl) URL.revokeObjectURL(objUrl);
+        };
+    }, [citizenId]);
+
+    if (failed) {
+        return <div className="h-56 w-44 flex items-center justify-center text-xs text-slate-400">Không tải được ảnh</div>;
+    }
+    if (!url) {
+        return <div className="h-56 w-44 flex items-center justify-center text-xs text-slate-400">Đang tải ảnh…</div>;
+    }
+    return <img src={url} alt={alt} className="h-56 w-44 object-cover rounded border border-slate-300 bg-white" />;
+}
+
 export default function CitizenRegistryPage() {
     const [citizens, setCitizens] = useState<CitizenProfile[]>([]);
     const [matches, setMatches] = useState<CitizenMatchResult[] | null>(null);
     const [bodies, setBodies] = useState<BodyLite[]>([]);
     const [selectedBodyId, setSelectedBodyId] = useState<string>('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [selectedDetail, setSelectedDetail] = useState<CitizenProfile | null>(null);
     const [keyword, setKeyword] = useState('');
     const [gioiTinh, setGioiTinh] = useState('Tất cả');
+    const [trangThai, setTrangThai] = useState('Tất cả');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    async function loadCitizens(kw = keyword, gt = gioiTinh) {
+    async function loadCitizens(kw = keyword, gt = gioiTinh, tt = trangThai) {
         setLoading(true);
         setError(null);
         setMatches(null);
         try {
-            const list = await citizenService.getAll(kw, gt);
+            const list = await citizenService.getAll(kw, gt, tt);
             setCitizens(list);
             setSelectedId(list[0]?.maCongDan ?? null);
         } catch (err) {
@@ -59,7 +93,38 @@ export default function CitizenRegistryPage() {
         }
     }
 
-    const selectedCitizen = citizens.find((c) => c.maCongDan === selectedId) ?? null;
+    useEffect(() => {
+        if (!selectedId) {
+            setSelectedDetail(null);
+            return;
+        }
+        const fromList = citizens.find((c) => c.maCongDan === selectedId);
+        if (fromList) {
+            setSelectedDetail(fromList);
+            return;
+        }
+        let cancelled = false;
+        citizenService.getById(selectedId).then((item) => {
+            if (!cancelled) setSelectedDetail(item);
+        }).catch(() => {});
+        return () => { cancelled = true; };
+    }, [selectedId, citizens]);
+
+    const selectedMatch = matches?.find((m) => m.maCongDan === selectedId) ?? null;
+    const selectedCitizen = selectedDetail ?? (selectedMatch ? {
+        maCongDan: selectedMatch.maCongDan,
+        cccd: selectedMatch.cccd,
+        hoTen: selectedMatch.hoTen,
+        gioiTinh: selectedMatch.gioiTinh,
+        chieuCao: selectedMatch.chieuCao,
+        noiThuongTru: selectedMatch.noiThuongTru,
+        dacDiemNhanDang: selectedMatch.dacDiemNhanDang,
+        anhChanDung: selectedMatch.anhChanDung,
+        nguoiLienHeKhanCap: selectedMatch.nguoiLienHeKhanCap,
+        sdtLienHeKhanCap: selectedMatch.sdtLienHeKhanCap,
+        trangThai: 'HoatDong',
+        ngayTao: '',
+    } : null);
 
     return (
         <div className="p-6 space-y-5">
@@ -82,12 +147,22 @@ export default function CitizenRegistryPage() {
                 />
                 <select
                     value={gioiTinh}
-                    onChange={(e) => { setGioiTinh(e.target.value); void loadCitizens(keyword, e.target.value); }}
+                    onChange={(e) => { setGioiTinh(e.target.value); void loadCitizens(keyword, e.target.value, trangThai); }}
                     className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
                 >
                     <option value="Tất cả">Tất cả giới tính</option>
                     <option value="Nam">Nam</option>
                     <option value="Nu">Nữ</option>
+                </select>
+                <select
+                    value={trangThai}
+                    onChange={(e) => { setTrangThai(e.target.value); void loadCitizens(keyword, gioiTinh, e.target.value); }}
+                    className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                >
+                    <option value="Tất cả">Tất cả trạng thái</option>
+                    <option value="HoatDong">Hoạt động</option>
+                    <option value="MatTich">Đang mất tích</option>
+                    <option value="DaMat">Đã mất</option>
                 </select>
                 <button
                     type="button"
@@ -96,6 +171,15 @@ export default function CitizenRegistryPage() {
                 >
                     Tìm kiếm
                 </button>
+                {matches && (
+                    <button
+                        type="button"
+                        onClick={() => { setKeyword(''); setGioiTinh('Tất cả'); setTrangThai('Tất cả'); void loadCitizens('', 'Tất cả', 'Tất cả'); }}
+                        className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
+                    >
+                        Xem tất cả công dân
+                    </button>
+                )}
 
                 <div className="h-6 w-px bg-slate-200 mx-1 hidden md:block" />
 
@@ -124,8 +208,15 @@ export default function CitizenRegistryPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-                    <div className="px-4 py-3 border-b border-slate-200 text-sm font-semibold text-slate-700">
-                        {matches ? `Top ${matches.length} công dân phù hợp nhất với thi thể TT#${selectedBodyId}` : `Danh sách công dân (${citizens.length})`}
+                    <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-slate-700">
+                        <span>
+                            {matches ? `Top ${matches.length} công dân phù hợp nhất với thi thể TT#${selectedBodyId}` : `Danh sách công dân (${citizens.length})`}
+                        </span>
+                        {matches && selectedBodyId && (
+                            <Link to={`/bodies/${selectedBodyId}`} className="text-xs font-semibold text-blue-700 hover:underline">
+                                Xem chi tiết thi thể TT#{selectedBodyId} →
+                            </Link>
+                        )}
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
@@ -171,11 +262,7 @@ export default function CitizenRegistryPage() {
                         <>
                             <div className="flex justify-center bg-slate-50 rounded-lg p-3 border border-slate-200">
                                 {selectedCitizen.anhChanDung ? (
-                                    <img
-                                        src={citizenService.photoUrl(selectedCitizen.maCongDan)}
-                                        alt={selectedCitizen.hoTen}
-                                        className="h-56 w-44 object-cover rounded border border-slate-300 bg-white"
-                                    />
+                                    <ProtectedCitizenPhoto citizenId={selectedCitizen.maCongDan} alt={selectedCitizen.hoTen} />
                                 ) : (
                                     <div className="h-56 w-44 flex items-center justify-center text-xs text-slate-400">
                                         Chưa có ảnh CCCD

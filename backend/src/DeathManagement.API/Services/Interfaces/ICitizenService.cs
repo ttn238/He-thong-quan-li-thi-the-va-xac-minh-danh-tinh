@@ -8,6 +8,7 @@ public interface ICitizenService
     Task<CitizenProfileDto?> GetByIdAsync(long id);
     Task<CitizenProfileDto?> GetByCccdAsync(string cccd);
     Task<CitizenProfileDto> CreateAsync(CreateCitizenRequest req);
+    Task<CitizenProfileDto> UpdateStatusAsync(long id, string trangThai);
     Task<List<CitizenMatchResultDto>> MatchBodyWithCitizensAsync(long bodyId);
 }
 

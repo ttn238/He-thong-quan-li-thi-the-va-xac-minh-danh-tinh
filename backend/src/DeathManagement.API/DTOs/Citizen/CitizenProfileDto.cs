@@ -55,3 +55,7 @@ public record CitizenMatchResultDto(
     string MucDoPhuHop,
     string LyDoKhop);
 
+public record UpdateCitizenStatusRequest(
+    [property: Required(ErrorMessage = "Vui lòng chọn trạng thái.")]
+    string TrangThai);
+
