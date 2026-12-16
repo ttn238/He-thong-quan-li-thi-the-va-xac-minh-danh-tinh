@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import bodyService from '../../services/bodyService';
 import authHelper from '../../features/auth/authHelper';
@@ -31,23 +31,42 @@ export const BodyListPage: React.FC = () => {
 
   const canCreate = authHelper.isAdmin() || authHelper.isOfficer() || authHelper.isApprover();
 
-  const fetchList = useCallback(async () => {
+  useEffect(() => {
+    let disposed = false;
+    let pending = false;
+    async function fetchList() {
+      if (pending) return;
+      pending = true;
+      try {
+        const res = await bodyService.getBodies(filters);
+        if (disposed) return;
+        setItems(res.items || []);
+        setTotal(res.total || 0);
+        setError(null);
+      } catch (err) {
+        if (!disposed) setError(err instanceof Error ? err.message : 'Không thể tải danh sách hồ sơ thi thể.');
+      } finally {
+        pending = false;
+        if (!disposed) setLoading(false);
+      }
+    }
+
     setLoading(true);
     setError(null);
-    try {
-      const res = await bodyService.getBodies(filters);
-      setItems(res.items || []);
-      setTotal(res.total || 0);
-    } catch (err: any) {
-      setError(err?.message || 'Không thể tải danh sách hồ sơ thi thể.');
-    } finally {
-      setLoading(false);
-    }
+    void fetchList();
+    const refresh = () => {
+      if (!document.hidden) void fetchList();
+    };
+    const timer = window.setInterval(refresh, 5000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [filters]);
-
-  useEffect(() => {
-    fetchList();
-  }, [fetchList]);
 
   const totalPages = Math.max(1, Math.ceil(total / (filters.soLuong || 20)));
   const currentPage = filters.trang || 1;
@@ -252,11 +271,7 @@ export const BodyListPage: React.FC = () => {
         onClose={() => setCreateOpen(false)}
         onCreated={() => {
           setCreateOpen(false);
-          if (filters.trang !== 1) {
-            setFilters((p) => ({ ...p, trang: 1 }));
-          } else {
-            void fetchList();
-          }
+          setFilters((p) => ({ ...p, trang: 1 }));
         }}
       />
     </div>

@@ -215,7 +215,14 @@ public class FrmQuanLyThiThe : Form
         };
         previous.Click += async (_, _) => { page--; await LoadPageAsync(); };
         next.Click += async (_, _) => { page++; await LoadPageAsync(); };
-        Shown += async (_, _) => await LoadPageAsync();
+        Shown += async (_, _) =>
+        {
+            // Dashboard nhúng form này nên cửa sổ nhận Activated là Dashboard.
+            var host = TopLevelControl as Form ?? this;
+            host.Activated += RefreshOnReturn;
+            Disposed += (_, _) => host.Activated -= RefreshOnReturn;
+            await LoadPageAsync();
+        };
         AcceptButton = search;
     }
 
@@ -276,6 +283,20 @@ public class FrmQuanLyThiThe : Form
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             await LoadPageAsync();
+        }
+    }
+
+    private async void RefreshOnReturn(object? sender, EventArgs e)
+    {
+        if (!Visible || IsDisposed || loading) return;
+        var id = (grid.CurrentRow?.DataBoundItem as BodyDto)?.MaHoSoThiThe;
+        await LoadPageAsync();
+        if (IsDisposed || id is null) return;
+        foreach (DataGridViewRow row in grid.Rows)
+        {
+            if ((row.DataBoundItem as BodyDto)?.MaHoSoThiThe != id) continue;
+            grid.CurrentCell = row.Cells[grid.Columns.GetFirstColumn(DataGridViewElementStates.Visible)!.Index];
+            break;
         }
     }
 

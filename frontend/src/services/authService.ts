@@ -24,19 +24,8 @@ export const authService = {
     getSession(): Session | null {
         return session.get();
     },
-    /** JWT stateless: server không giữ phiên, nên logout = xóa token phía client.
-     *  Có gọi /auth/logout (nếu server có) theo kiểu best-effort, lỗi cũng bỏ qua. */
+    // Backend dùng JWT và không có endpoint đăng xuất.
     async logout(): Promise<void> {
-        const had = session.get();
-        session.clear();                       // xóa trước để mọi request sau đó đều không còn token
-        if (had?.token) {
-            try {
-                await fetch(`${import.meta.env.VITE_API_URL || 'https://localhost:7196/api/v1'}/auth/logout`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${had.token}` },
-                    keepalive: true,
-                });
-            } catch { /* bỏ qua */ }
-        }
+        session.clear();
     },
 };
