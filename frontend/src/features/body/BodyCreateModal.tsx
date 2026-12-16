@@ -119,7 +119,8 @@ export const BodyCreateModal: React.FC<BodyCreateModalProps> = ({
     setSaving(true);
     try {
       const created = await bodyService.createBody({
-        thoiGianPhatHien: parsedDate.toISOString(),
+        // SQL datetime2 và WinForms dùng giờ địa phương như màn hình chỉnh sửa.
+        thoiGianPhatHien,
         diaDiem: trimmedAddress,
         gioiTinh,
         tuoiUocLuong: ageVal,

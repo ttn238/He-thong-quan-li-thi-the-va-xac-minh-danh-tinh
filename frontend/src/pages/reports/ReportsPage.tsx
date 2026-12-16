@@ -52,7 +52,7 @@ const ReportExportSection: React.FC = () => {
   const [year, setYear] = useState<string>(String(currentYear));
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
-  const [preparedBy, setPreparedBy] = useState<string>(session?.fullName || session?.username || '');
+  const [preparedBy, setPreparedBy] = useState<string>(session?.user.hoTen || session?.user.tenDangNhap || '');
 
   const [chartsPreview, setChartsPreview] = useState<DashboardChartsData | null>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
