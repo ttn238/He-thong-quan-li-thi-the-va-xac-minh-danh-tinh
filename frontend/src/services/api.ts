@@ -5,7 +5,7 @@
 import { session } from './session';
 
 // Địa chỉ gốc của backend; mọi lời gọi AI đi qua backend để kiểm tra quyền.
-const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1';
+export const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1';
 
 export interface ApiResponse<T = any> {
     data?: T;

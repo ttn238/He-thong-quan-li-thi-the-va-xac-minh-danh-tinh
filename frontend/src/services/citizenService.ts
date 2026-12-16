@@ -1,4 +1,4 @@
-import { ApiClient, get, post } from './api';
+import { API_BASE_URL, ApiClient, get, post } from './api';
 
 export interface CitizenProfile {
     maCongDan: number;
@@ -36,8 +36,6 @@ export interface CitizenMatchResult {
     lyDoKhop: string;
 }
 
-const API_ORIGIN = import.meta.env.VITE_API_URL || 'https://localhost:7196/api/v1';
-
 export const citizenService = {
     getAll(keyword?: string, gioiTinh?: string, trangThai?: string): Promise<CitizenProfile[]> {
         const params = new URLSearchParams();
@@ -60,7 +58,7 @@ export const citizenService = {
         return ApiClient.getBlob(`/citizens/${maCongDan}/photo`);
     },
     photoUrl(maCongDan: number): string {
-        return `${API_ORIGIN}/citizens/${maCongDan}/photo`;
+        return `${API_BASE_URL}/citizens/${maCongDan}/photo`;
     },
 };
 
