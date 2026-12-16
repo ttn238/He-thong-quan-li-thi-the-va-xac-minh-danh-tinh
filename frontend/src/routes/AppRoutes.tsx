@@ -22,7 +22,6 @@ import TrackIncidentPage from '../pages/incidents/TrackIncidentPage';
 import VerificationHistoryPage from '../pages/verification/VerificationHistoryPage';
 import VerificationSessionPage from '../pages/verification/VerificationSessionPage';
 import HandoverPage from '../pages/handover/HandoverPage';
-import ReportsPage from '../pages/reports/ReportsPage';
 import UserManagement from '../pages/users/UserManagement';
 import { authService } from '../services/authService';
 

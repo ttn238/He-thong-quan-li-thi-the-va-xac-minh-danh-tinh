@@ -498,16 +498,26 @@ export const BodyDetailPage: React.FC = () => {
                       />
                     )}
                     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                      <div className="mb-3 flex items-center justify-between">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-sm font-bold text-[#0f2b4d]">
                           Hình ảnh hồ sơ thi thể ({body.hinhAnh?.length ?? 0})
                         </h2>
-                        <Link
-                          to={`/bodies/${body.maHoSoThiThe}/images`}
-                          className="text-xs font-semibold text-[#1f5fae] hover:underline"
-                        >
-                          Mở chế độ xem riêng →
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {canUploadImage && (
+                            <Link
+                              to={`/identification/ai-result?bodyId=${body.maHoSoThiThe}`}
+                              className="text-xs font-semibold text-[#0f2b4d] hover:underline"
+                            >
+                              Tải ảnh mới lên AI →
+                            </Link>
+                          )}
+                          <Link
+                            to={`/bodies/${body.maHoSoThiThe}/images`}
+                            className="text-xs font-semibold text-[#1f5fae] hover:underline"
+                          >
+                            Mở chế độ xem riêng →
+                          </Link>
+                        </div>
                       </div>
                       <BodyImageGallery
                         maHoSoThiThe={body.maHoSoThiThe}
@@ -569,9 +579,19 @@ export const BodyDetailPage: React.FC = () => {
             {/* Tab 5: Kết quả đối sánh */}
             {activeTab === 'matches' && (
               <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-sm font-bold text-[#0f2b4d]">
-                  Kết quả đối sánh với hồ sơ người mất tích
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-[#0f2b4d]">
+                    Kết quả đối sánh với hồ sơ người mất tích
+                  </h2>
+                  {!closed && (
+                    <Link
+                      to={`/identification/matching?bodyId=${body.maHoSoThiThe}`}
+                      className="inline-flex items-center rounded-lg bg-[#0f2b4d] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#173d6d]"
+                    >
+                      Chạy đối sánh mới →
+                    </Link>
+                  )}
+                </div>
                 {!body.ketQuaDoiSanh || body.ketQuaDoiSanh.length === 0 ? (
                   <p className="mt-2 text-sm text-slate-500">Chưa có kết quả đối sánh nào.</p>
                 ) : (

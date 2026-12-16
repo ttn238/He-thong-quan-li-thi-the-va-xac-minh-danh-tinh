@@ -7,6 +7,7 @@ export default defineConfig({
     server: {
         port: 5173,
         proxy: {
+            '/api/v1/identification/images': 'http://localhost:5001',
             '/api': 'http://localhost:5000',
         },
     },

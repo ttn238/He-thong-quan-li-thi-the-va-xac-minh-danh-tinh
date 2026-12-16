@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../services/api';
 import bodyService from '../../services/bodyService';
 import identificationService from '../../services/identificationService';
 import missingPersonService from '../../services/missingPersonService';
 import { authService } from '../../services/authService';
+import { canVerifyAiFeature } from '../../components/ai-result/aiResultUtils';
 import type { BodyDetail, BodyRecord } from '../../types/Body';
 import type { MissingPersonDetail } from '../../types/MissingPerson';
 import type { CompareProfileImagesResult, MatchCandidate, MatchRunResult } from '../../types/Identification';
@@ -158,9 +159,15 @@ function ProfileCompare({
 
 export default function MatchingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialBodyIdParam = Number(searchParams.get('bodyId'));
+  const initialBodyId = Number.isInteger(initialBodyIdParam) && initialBodyIdParam > 0
+    ? String(initialBodyIdParam)
+    : '';
+
   const [bodies, setBodies] = useState<BodyRecord[]>([]);
   const [bodyQuery, setBodyQuery] = useState('');
-  const [selectedBodyId, setSelectedBodyId] = useState('');
+  const [selectedBodyId, setSelectedBodyId] = useState(initialBodyId);
   const [minimumScore, setMinimumScore] = useState(50.01);
   const [result, setResult] = useState<MatchRunResult | null>(null);
   const [selectedCandidateId, setSelectedCandidateId] = useState<number | null>(null);
@@ -175,6 +182,12 @@ export default function MatchingPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (initialBodyId) {
+      setSelectedBodyId(initialBodyId);
+    }
+  }, [initialBodyId]);
+
+  useEffect(() => {
     let active = true;
     const timer = window.setTimeout(() => {
     setLoadingBodies(true);
@@ -182,8 +195,6 @@ export default function MatchingPage() {
       if (!active) return;
       const available = data.items.filter((body) => !['DaXacDinh', 'DaBanGiao', 'DongHoSo'].includes(body.trangThai));
       setBodies(available);
-      if (available.length && !available.some((body) => String(body.maHoSoThiThe) === selectedBodyId))
-        setSelectedBodyId(String(available[0].maHoSoThiThe));
     }).catch((err) => {
       if (active) setError(err instanceof ApiError ? err.message : 'Không tải được danh sách hồ sơ thi thể.');
     }).finally(() => { if (active) setLoadingBodies(false); });
@@ -195,7 +206,7 @@ export default function MatchingPage() {
     .sort((a, b) => (b.diemDoiSanh ?? -1) - (a.diemDoiSanh ?? -1)), [result]);
   const selectedCandidate: MatchCandidate | undefined = candidates.find((item) => item.maDoiSanh === selectedCandidateId);
   const session = authService.getSession();
-  const canStartVerification = session?.user.maVaiTro === 2 || session?.user.maVaiTro === 3;
+  const canStartVerification = canVerifyAiFeature(session?.user);
 
   useEffect(() => {
     if (!selectedCandidate) { setComparison(null); setAiCompareResult(null); setAiCompareError(''); return; }
@@ -239,10 +250,12 @@ export default function MatchingPage() {
   function resetFilters() {
     setBodyQuery('');
     setMinimumScore(50.01);
-    setSelectedBodyId(bodies.length ? String(bodies[0].maHoSoThiThe) : '');
+    setSelectedBodyId('');
     setResult(null);
     setSelectedCandidateId(null);
     setComparison(null);
+    setAiCompareResult(null);
+    setAiCompareError('');
     setError('');
   }
 
@@ -303,23 +316,46 @@ export default function MatchingPage() {
       <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Xếp hạng hồ sơ người mất tích theo điểm từ các tiêu chí dữ liệu, rồi so sánh ảnh và đặc điểm để quyết định có chuyển sang thẩm tra hay không. Điểm số chỉ là gợi ý, không xác nhận danh tính.</p>
     </header>
 
-    <form onSubmit={runMatch} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-[minmax(0,1.4fr)_minmax(200px,.6fr)_auto] md:items-end">
-      <label className="block text-sm font-semibold text-slate-700">Chọn hồ sơ thi thể
-        <input value={bodyQuery} onChange={(e) => setBodyQuery(e.target.value)} placeholder="Lọc theo mã, địa điểm hoặc đặc điểm" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" />
-        <select value={selectedBodyId} onChange={(e) => setSelectedBodyId(e.target.value)} disabled={loadingBodies || bodies.length === 0} className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+    <form onSubmit={runMatch} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(190px,.7fr)_auto] md:items-end">
+      <div>
+        <label htmlFor="match-body-filter" className="block text-sm font-semibold text-slate-700">Tìm hồ sơ thi thể</label>
+        <input
+          id="match-body-filter"
+          value={bodyQuery}
+          onChange={(e) => setBodyQuery(e.target.value)}
+          placeholder="Lọc theo mã, địa điểm hoặc đặc điểm"
+          className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal"
+        />
+      </div>
+      <div>
+        <label htmlFor="match-body-select" className="block text-sm font-semibold text-slate-700">Chọn hồ sơ thi thể</label>
+        <select
+          id="match-body-select"
+          value={selectedBodyId}
+          onChange={(e) => setSelectedBodyId(e.target.value)}
+          disabled={loadingBodies || bodies.length === 0}
+          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"
+        >
           {loadingBodies && <option value="">Đang tải hồ sơ…</option>}
           {!loadingBodies && bodies.length === 0 && <option value="">Không có hồ sơ phù hợp</option>}
+          {!loadingBodies && bodies.length > 0 && <option value="">-- Chọn hồ sơ thi thể --</option>}
           {bodies.map((body) => <option key={body.maHoSoThiThe} value={body.maHoSoThiThe}>#{body.maHoSoThiThe} · {body.diaDiem || 'Chưa có địa điểm'} · {body.nhanTrangThai ?? body.trangThai}</option>)}
         </select>
-      </label>
-      <label className="block text-sm font-semibold text-slate-700">Ngưỡng hiển thị ứng viên
-        <select value={minimumScore} onChange={(e) => setMinimumScore(Number(e.target.value))} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal">
+      </div>
+      <div>
+        <label htmlFor="match-min-score" className="block text-sm font-semibold text-slate-700">Ngưỡng hiển thị ứng viên</label>
+        <select
+          id="match-min-score"
+          value={minimumScore}
+          onChange={(e) => setMinimumScore(Number(e.target.value))}
+          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal"
+        >
           <option value={0}>Tất cả điểm (≥0%)</option><option value={50.01}>Có khả năng trở lên (&gt;50%)</option><option value={75.01}>Cần xác minh trở lên (&gt;75%)</option><option value={90.01}>Ưu tiên xác minh (&gt;90%)</option>
         </select>
-      </label>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button disabled={matching || loadingBodies || !selectedBodyId} className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
-          {matching ? 'Đang chạy đối sánh…' : '1. Chấm điểm đối sánh dữ liệu'}
+        <button type="submit" disabled={matching || loadingBodies || !selectedBodyId} className="rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
+          {matching ? 'Đang tìm ứng viên…' : '1. Tìm ứng viên theo dữ liệu'}
         </button>
         <button
           type="button"
@@ -330,7 +366,9 @@ export default function MatchingPage() {
           Đặt lại
         </button>
       </div>
-      <p className="text-xs text-slate-500 md:col-span-3">Bước 1 xếp hạng ứng viên theo dữ liệu hồ sơ (<code>sp_ChayDoiSanh</code>). Sau khi chọn ứng viên bên dưới, bấm <strong>2. So sánh ảnh AI &amp; Cập nhật điểm</strong> để tính thêm điểm ảnh và lưu tổng điểm 5 tiêu chí vào DB.</p>
+      <p className="text-xs text-slate-500 md:col-span-4">
+        <strong>Quy trình 2 bước:</strong> Bước 1 lọc và xếp hạng ứng viên theo thông tin hồ sơ (giới tính, độ tuổi, địa điểm, thời gian). Sau khi chọn một ứng viên bên dưới, bấm <strong>2. So sánh ảnh bằng AI</strong> để tính thêm điểm tương đồng khuôn mặt/hình ảnh và cập nhật điểm tổng.
+      </p>
     </form>
 
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
@@ -373,7 +411,7 @@ export default function MatchingPage() {
                   onClick={() => void runAiImageCompare()}
                   className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                 >
-                  {comparingAi ? 'Đang so sánh ảnh AI…' : '🤖 So sánh ảnh AI (CLIP)'}
+                  {comparingAi ? 'Đang so sánh ảnh AI…' : '2. So sánh ảnh bằng AI'}
                 </button>
                 {selectedCandidate && <span className={`rounded-full border px-3 py-1.5 text-sm font-bold ${scoreBadge(selectedCandidate.diemDoiSanh)}`}>{selectedCandidate.diemDoiSanh?.toFixed(1) ?? '—'}% · {scoreLabel(selectedCandidate.diemDoiSanh)}</span>}
               </div>
@@ -386,7 +424,7 @@ export default function MatchingPage() {
                 { key: 'CoBan', label: 'Cơ bản (Giới tính, Tuổi)', val: parsed.CoBan },
                 { key: 'DiaDiem', label: 'Địa điểm', val: parsed.DiaDiem },
                 { key: 'ThoiGian', label: 'Thời gian', val: parsed.ThoiGian },
-                { key: 'HinhAnh', label: 'Hình ảnh (AI CLIP)', val: imgScore },
+                { key: 'HinhAnh', label: 'Hình ảnh (AI)', val: imgScore },
               ];
               return <div className="border-t border-slate-100 pt-3">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -400,10 +438,26 @@ export default function MatchingPage() {
                     </div>
                   </div>)}
                 </div>
-                {selectedCandidate.tieuChi && <p className="mt-2 text-xs text-slate-500">Chi tiết tiêu chí: <code>{selectedCandidate.tieuChi}</code></p>}
                 {aiCompareResult && <p className="mt-2 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-900">
-                  <strong>Kết quả AI Embedding ({aiCompareResult.modelName}):</strong> Tương đồng <strong>{aiCompareResult.similarityScore.toFixed(2)}%</strong> · Cosine={aiCompareResult.cosineSimilarity.toFixed(4)} · {aiCompareResult.faceDetectedA || aiCompareResult.faceDetectedB ? 'Có phát hiện khuôn mặt' : 'So khớp toàn ảnh'}.
+                  <strong>Kết quả so sánh ảnh AI:</strong> Độ tương đồng <strong>{aiCompareResult.similarityScore.toFixed(2)}%</strong> · {aiCompareResult.faceDetectedA || aiCompareResult.faceDetectedB ? 'Có phát hiện khuôn mặt để đối chiếu' : 'Đối chiếu đặc trưng toàn ảnh'}.
                 </p>}
+                {(selectedCandidate.tieuChi || aiCompareResult) && (
+                  <details className="mt-2 text-xs text-slate-500">
+                    <summary className="cursor-pointer select-none font-medium text-slate-600 hover:underline">
+                      Chi tiết kỹ thuật điểm số
+                    </summary>
+                    <div className="mt-1.5 space-y-1 rounded bg-slate-50 p-2">
+                      {selectedCandidate.tieuChi && (
+                        <div>Điểm thành phần thô: <code>{selectedCandidate.tieuChi}</code></div>
+                      )}
+                      {aiCompareResult && (
+                        <div>
+                          Mô hình: <code>{aiCompareResult.modelName}</code> · Cosine: <code>{aiCompareResult.cosineSimilarity.toFixed(4)}</code>
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                )}
                 {aiCompareError && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{aiCompareError}</p>}
               </div>;
             })()}
