@@ -1,5 +1,5 @@
 import ApiClient from './api';
-import type { AiResult, ReviewInput, ReviewRecord } from '../types/AiResult';
+import type { AiHistoryItem, AiResult, ReviewInput, ReviewRecord } from '../types/AiResult';
 
 const BASE = '/identification/images';
 
@@ -17,6 +17,11 @@ function normalize(raw: Partial<AiResult>): AiResult {
 }
 
 export const aiResultService = {
+    async getHistory(limit = 20): Promise<AiHistoryItem[]> {
+        const list = await ApiClient.get<AiHistoryItem[]>(`${BASE}?limit=${limit}`);
+        return Array.isArray(list) ? list : [];
+    },
+
     async analyze(file: File, linkedRecordId?: string): Promise<AiResult> {
         const form = new FormData();
         form.append('file', file);

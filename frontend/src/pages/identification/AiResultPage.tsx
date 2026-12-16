@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AiResultView from '../../components/ai-result/AiResultView';
 import AiUploadBox from '../../components/ai-result/AiUploadBox';
+import AiHistoryCard from '../../components/ai-result/AiHistoryCard';
 import { S } from '../../components/ai-result/aiResultStyles';
 import {
     canAccessAiFeature,
@@ -240,6 +241,11 @@ export default function AiResultPage() {
                         onUploaded={(ctx) => {
                             navigate(buildResultUrl(ctx.requestId, ctx.bodyId, ctx.incidentId));
                         }}
+                    />
+                    <AiHistoryCard
+                        defaultBodyId={bodyId}
+                        defaultIncidentId={incidentId}
+                        buildTargetUrl={buildResultUrl}
                     />
                 </div>
             )}

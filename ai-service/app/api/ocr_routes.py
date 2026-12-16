@@ -8,13 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.deps import get_detector, get_ocr_engine, run_limited
 from app.core.errors import AppError, ImageTooLargeError, ModelUnavailableError
 from app.schemas.prediction_schema import (
-    AiResultOut, ImageInfo, MissingField, OcrItem, ReviewIn, ReviewRecord,
+    AiHistoryItemOut, AiResultOut, ImageInfo, MissingField, OcrItem, ReviewIn, ReviewRecord,
 )
 from app.services.object_detection import analyze_image
 from app.utils.image_processing import decode_image
@@ -178,6 +178,37 @@ def _image_path(request: Request, request_id: str) -> Path:
         if path.is_file():
             return path
     raise HTTPException(404, "Không tìm thấy ảnh.")
+
+
+@router.get("", response_model=list[AiHistoryItemOut], response_model_by_alias=True)
+def list_results(request: Request, limit: int = Query(20, ge=1, le=50)):
+    data_dir = _data_dir(request)
+    candidates = sorted(
+        (p for p in data_dir.glob("AI-REQ-*.json") if p.is_file()),
+        key=lambda p: (p.stat().st_mtime, p.name),
+        reverse=True,
+    )[: max(limit * 4, 100)]
+    items: list[AiHistoryItemOut] = []
+    for path in candidates:
+        try:
+            res = AiResultOut.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        items.append(
+            AiHistoryItemOut(
+                request_id=res.request_id,
+                file_name=res.image.file_name if res.image else "—",
+                linked_record_id=res.linked_record_id,
+                submitted_at=res.submitted_at,
+                status=res.status,
+                review_decision=res.review.decision if res.review else None,
+                ocr_count=len(res.ocr),
+                object_count=len(res.objects),
+                location_count=len(res.locations),
+            )
+        )
+    items.sort(key=lambda x: x.submitted_at, reverse=True)
+    return items[:limit]
 
 
 @router.get("/{request_id}", response_model=AiResultOut, response_model_by_alias=True)

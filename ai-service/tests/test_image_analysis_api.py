@@ -129,3 +129,33 @@ async def test_invalid_image_is_rejected_without_internal_details(app):
     assert body["success"] is False
     assert body["error"]["code"] == "INVALID_IMAGE"
     assert "traceback" not in response.text.lower()
+
+
+@pytest.mark.anyio
+async def test_list_results_returns_recent_history_ordered_newest_first(app):
+    async with asgi_client(app) as client:
+        first = (await upload(client)).json()
+        second = (await client.post(
+            "/v1/results",
+            files={"file": ("second.png", png_bytes(), "image/png")},
+            data={"linked_record_id": "Body#9"},
+        )).json()
+        await client.post(
+            f"/v1/results/{first['requestId']}/review",
+            json={"decision": "confirm", "checkedItems": ["group-ocr"], "note": ""},
+        )
+
+        history_resp = await client.get("/v1/results?limit=10")
+
+    assert history_resp.status_code == 200
+    history = history_resp.json()
+    assert len(history) == 2
+    ids = {item["requestId"] for item in history}
+    assert ids == {first["requestId"], second["requestId"]}
+    first_item = next(item for item in history if item["requestId"] == first["requestId"])
+    assert first_item["fileName"] == "sample.png"
+    assert first_item["linkedRecordId"] == "TB-TEST"
+    assert first_item["reviewDecision"] == "confirm"
+    assert first_item["ocrCount"] == 1
+    assert first_item["objectCount"] == 1
+

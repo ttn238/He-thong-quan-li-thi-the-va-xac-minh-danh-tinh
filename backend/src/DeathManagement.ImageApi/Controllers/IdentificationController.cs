@@ -49,6 +49,11 @@ public sealed class IdentificationController(AiServiceClient ai, ILogger<Identif
         }
     }
 
+    [HttpGet]
+    [Authorize(Policy = "AiView")]
+    public async Task<IActionResult> ListResults([FromQuery] int limit = 20, CancellationToken cancellationToken = default)
+        => await ForwardGetAsync($"v1/results?limit={Math.Clamp(limit, 1, 50)}", cancellationToken);
+
     [HttpGet("{requestId}")]
     [Authorize(Policy = "AiView")]
     public async Task<IActionResult> GetResult(string requestId, CancellationToken cancellationToken)

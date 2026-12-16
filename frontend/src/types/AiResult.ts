@@ -89,3 +89,15 @@ export interface AiResult {
 // Trạng thái hiển thị của giao diện (suy ra từ AiResult + trạng thái tải)
 export type AiViewState =
     | 'loading' | 'processing' | 'retrying' | 'success' | 'partial' | 'empty' | 'error';
+
+export interface AiHistoryItem {
+    requestId: string;
+    fileName: string;
+    linkedRecordId?: string;
+    submittedAt: string;
+    status: AiJobStatus;
+    reviewDecision?: ReviewDecision;
+    ocrCount: number;
+    objectCount: number;
+    locationCount: number;
+}

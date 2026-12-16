@@ -94,3 +94,15 @@ class AiResultOut(CamelModel):
     missing_fields: list[MissingField] = Field(default_factory=list)
     error: Optional[ErrorBody] = None
     review: Optional[ReviewRecord] = None
+
+
+class AiHistoryItemOut(CamelModel):
+    request_id: str
+    file_name: str
+    linked_record_id: Optional[str] = None
+    submitted_at: datetime
+    status: Literal["processing", "retrying", "completed", "failed"]
+    review_decision: Optional[str] = None
+    ocr_count: int = 0
+    object_count: int = 0
+    location_count: int = 0
