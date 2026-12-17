@@ -1,4 +1,5 @@
 using DeathManagement.API.DTOs.Body;
+using DeathManagement.API.Helpers;
 using DeathManagement.API.Repositories;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
@@ -171,9 +172,40 @@ public sealed class FrmLapHoSoThiThe : Form
         // Dòng: Thời gian phát hiện
         ThemDong(tbl, "Thời gian phát hiện (*)", dtpThoiGian);
 
-        // Dòng: Địa điểm
+        // Dòng: Địa điểm + nút bắt định vị GPS
         var pnlDiaDiem = new Panel { Dock = DockStyle.Fill, Height = 28 };
+        var btnGps = new Button
+        {
+            Text = "📍 Bắt GPS",
+            Dock = DockStyle.Right,
+            Width = 96,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = ColorTranslator.FromHtml("#0f766e"),
+            ForeColor = Color.White,
+            Font = UITheme.FontBold(8.5f),
+            Cursor = Cursors.Hand
+        };
+        btnGps.FlatAppearance.BorderSize = 0;
+        btnGps.Click += (_, _) =>
+        {
+            double? lat = null, lon = null;
+            if (GpsLocationHelper.TryExtractGpsTag(txtDiaDiem.Text, out var exLat, out var exLon))
+            {
+                lat = exLat;
+                lon = exLon;
+            }
+            using var picker = new FrmGpsPicker(txtDiaDiem.Text, lat, lon);
+            if (picker.ShowDialog(this) == DialogResult.OK && picker.SelectedLocation is { } loc)
+            {
+                var baseAddr = string.Join(", ",
+                    new[] { loc.DiaChiCuThe, loc.XaPhuong, loc.QuanHuyen, loc.TinhThanh }
+                    .Where(s => !string.IsNullOrWhiteSpace(s)));
+                if (string.IsNullOrWhiteSpace(baseAddr)) baseAddr = txtDiaDiem.Text;
+                txtDiaDiem.Text = GpsLocationHelper.AppendOrReplaceGpsTag(baseAddr, loc.Latitude, loc.Longitude, 255);
+            }
+        };
         pnlDiaDiem.Controls.Add(txtDiaDiem);
+        pnlDiaDiem.Controls.Add(btnGps);
         ThemDong(tbl, "Địa điểm phát hiện (*)", pnlDiaDiem);
 
         // Dòng: Giới tính
