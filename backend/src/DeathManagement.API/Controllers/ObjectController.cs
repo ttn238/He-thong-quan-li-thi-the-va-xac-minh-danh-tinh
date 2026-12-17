@@ -1,8 +1,10 @@
 using DeathManagement.API.DTOs.Object;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -19,6 +21,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpGet]
+    [RequirePermission(ResourceObject, ActionView)]
     public async Task<ActionResult<List<ObjectItemDto>>> GetList([FromQuery] ObjectFilterRequest filter)
     {
         var items = await _objectService.GetListAsync(filter);
@@ -26,6 +29,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpGet("categories")]
+    [RequirePermission(ResourceObject, ActionView)]
     public async Task<ActionResult<List<ObjectCategoryDto>>> GetCategories()
     {
         var categories = await _objectService.GetCategoriesAsync();
@@ -33,6 +37,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpGet("{id:long}")]
+    [RequirePermission(ResourceObject, ActionView)]
     public async Task<ActionResult<ObjectItemDto>> GetById(long id)
     {
         var item = await _objectService.GetByIdAsync(id);
@@ -41,6 +46,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpPost]
+    [RequirePermission(ResourceObject, ActionCreate)]
     public async Task<ActionResult<ObjectItemDto>> Create([FromBody] CreateObjectItemRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -49,6 +55,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [RequirePermission(ResourceObject, ActionUpdate)]
     public async Task<ActionResult<ObjectItemDto>> Update(long id, [FromBody] UpdateObjectItemRequest request)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
@@ -57,6 +64,7 @@ public class ObjectController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
+    [RequirePermission(ResourceObject, ActionDelete)]
     public async Task<IActionResult> Delete(long id)
     {
         await _objectService.DeleteAsync(id);

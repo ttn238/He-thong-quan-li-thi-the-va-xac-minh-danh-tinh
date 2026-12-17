@@ -7,6 +7,7 @@ using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -30,6 +31,7 @@ public class MissingPersonController : ControllerBase
     /// GET /api/v1/missing-persons
     /// </summary>
     [HttpGet]
+    [RequirePermission(ResourceMissingPerson, ActionView)]
     public async Task<ActionResult> GetPaged([FromQuery] MissingPersonFilterRequest request)
     {
         try
@@ -56,6 +58,7 @@ public class MissingPersonController : ControllerBase
     /// POST /api/v1/missing-persons/filter
     /// </summary>
     [HttpPost("filter")]
+    [RequirePermission(ResourceMissingPerson, ActionView)]
     public async Task<ActionResult> Filter([FromBody] MissingPersonFilterRequest request)
     {
         try
@@ -82,6 +85,7 @@ public class MissingPersonController : ControllerBase
     /// GET /api/v1/missing-persons/{id}
     /// </summary>
     [HttpGet("{id:long}")]
+    [RequirePermission(ResourceMissingPerson, ActionView)]
     public async Task<ActionResult<MissingPersonDetailDto>> GetById(long id)
     {
         if (id <= 0)
@@ -109,6 +113,7 @@ public class MissingPersonController : ControllerBase
     /// POST /api/v1/missing-persons
     /// </summary>
     [HttpPost]
+    [RequirePermission(ResourceMissingPerson, ActionCreate)]
     public async Task<ActionResult<MissingPersonDto>> Create([FromBody] CreateMissingPersonRequest request)
     {
         if (!ModelState.IsValid)
@@ -134,6 +139,7 @@ public class MissingPersonController : ControllerBase
     /// PUT /api/v1/missing-persons/{id}
     /// </summary>
     [HttpPut("{id:long}")]
+    [RequirePermission(ResourceMissingPerson, ActionUpdate)]
     public async Task<ActionResult<MissingPersonDto>> Update(long id, [FromBody] UpdateMissingPersonRequest request)
     {
         if (!ModelState.IsValid)
@@ -178,6 +184,7 @@ public class MissingPersonController : ControllerBase
     /// PUT /api/v1/missing-persons/{id}/characteristics
     /// </summary>
     [HttpPut("{id:long}/characteristics")]
+    [RequirePermission(ResourceMissingPerson, ActionUpdate)]
     public async Task<ActionResult<MissingPersonDto>> UpdateCharacteristics(long id, [FromBody] UpdateMissingPersonCharacteristicsRequest request)
     {
         if (!ModelState.IsValid)
@@ -211,6 +218,7 @@ public class MissingPersonController : ControllerBase
     /// PATCH /api/v1/missing-persons/{id}/status
     /// </summary>
     [HttpPatch("{id:long}/status")]
+    [RequirePermission(ResourceMissingPerson, ActionUpdate)]
     public async Task<ActionResult<MissingPersonDto>> ChangeStatus(long id, [FromBody] ChangeMissingPersonStatusRequest request)
     {
         if (!ModelState.IsValid)
@@ -248,6 +256,8 @@ public class MissingPersonController : ControllerBase
     /// POST /api/v1/missing-persons/{id}/images
     /// </summary>
     [HttpPost("{id:long}/images")]
+    [RequirePermission(ResourceMissingPerson, ActionView)]
+    [RequirePermission(ResourceFile, ActionCreate)]
     [RequestSizeLimit(FileHelper.MaxFileSizeInBytes * 2)]
     public async Task<IActionResult> UploadImage(
         long id,
@@ -325,6 +335,7 @@ public class MissingPersonController : ControllerBase
     /// GET /api/v1/missing-persons/{id}/images/{imageId}
     /// </summary>
     [HttpGet("{id:long}/images/{imageId:long}")]
+    [RequirePermission(ResourceFile, ActionView)]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> GetImage(long id, long imageId)
     {
@@ -371,6 +382,7 @@ public class MissingPersonController : ControllerBase
     /// DELETE /api/v1/missing-persons/{id}/images/{imageId}
     /// </summary>
     [HttpDelete("{id:long}/images/{imageId:long}")]
+    [RequirePermission(ResourceMissingPerson, ActionUpdate)]
     public async Task<IActionResult> DeleteImage(long id, long imageId)
     {
         if (_images is null)

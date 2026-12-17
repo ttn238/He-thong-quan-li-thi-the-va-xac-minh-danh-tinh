@@ -56,6 +56,7 @@ public sealed class AuthorizationSaveChangesInterceptor : SaveChangesInterceptor
                 case User user: CheckUser(entry, user); break;
                 case EntityImage img: CheckImage(entry, img); break;
                 case Body body: CheckBody(entry, body); break;
+                case MissingPerson mp: CheckMissingPerson(entry, mp); break;
             }
         }
     }
@@ -88,6 +89,40 @@ public sealed class AuthorizationSaveChangesInterceptor : SaveChangesInterceptor
 
             case EntityState.Deleted:
                 AccessControl.Require(ResourceBody, ActionDelete);
+                break;
+        }
+    }
+
+    // ------------------------------------------------------------------ NGƯỜI MẤT TÍCH (OWN Scope & State Machine)
+    private static void CheckMissingPerson(EntityEntry entry, MissingPerson mp)
+    {
+        switch (entry.State)
+        {
+            case EntityState.Added:
+                AccessControl.Require(ResourceMissingPerson, ActionCreate);
+                break;
+
+            case EntityState.Modified:
+                {
+                    // Kiểm tra quyền + phạm vi OWN (NGUOI_DAN chỉ sửa được hồ sơ của chính mình, chống IDOR)
+                    AccessControl.RequireOwnerOrAll(ResourceMissingPerson, ActionUpdate, mp.MaNguoiTao);
+                    var prop = entry.Property(nameof(MissingPerson.TrangThai));
+                    if (prop.IsModified)
+                    {
+                        var oldStatus = prop.OriginalValue?.ToString();
+                        var newStatus = prop.CurrentValue?.ToString();
+                        if (!string.IsNullOrEmpty(oldStatus) && oldStatus != newStatus &&
+                            !MissingPerson.IsValidStatusTransition(oldStatus, newStatus ?? string.Empty))
+                        {
+                            throw new InvalidOperationException(
+                                $"Không cho phép chuyển trạng thái hồ sơ mất tích từ '{oldStatus}' sang '{newStatus}'.");
+                        }
+                    }
+                    break;
+                }
+
+            case EntityState.Deleted:
+                AccessControl.Require(ResourceMissingPerson, ActionDelete);
                 break;
         }
     }

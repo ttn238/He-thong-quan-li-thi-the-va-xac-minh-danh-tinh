@@ -32,6 +32,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>Chạy đối sánh cho một hồ sơ thi thể qua sp_ChayDoiSanh (Task 9.1).</summary>
     [HttpPost("match")]
+    [RequirePermission(ResourceMatching, ActionCreate)]
     public async Task<ActionResult<IdentificationMatchResultDto>> RunMatch(
         [FromBody] IdentificationMatchRequest request)
     {
@@ -52,6 +53,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>Tính trực tiếp 3 điểm thành phần (fn_DiemCoBan, fn_DiemDiaDiem, fn_DiemThoiGian) cho một cặp hồ sơ (Task 9.1).</summary>
     [HttpGet("component-scores")]
+    [RequirePermission(ResourceMatching, ActionView)]
     public async Task<ActionResult<ComponentMatchScores>> GetComponentScores(
         [FromQuery] long maHoSoThiThe,
         [FromQuery] long maHoSoMatTich)
@@ -73,6 +75,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>Tạo/cập nhật danh sách ứng viên đối sánh cho một hồ sơ thi thể và truy vấn từ v_DoiSanhChiTiet (Task 9.3).</summary>
     [HttpPost("bodies/{maHoSoThiThe:long}/candidates")]
+    [RequirePermission(ResourceMatching, ActionCreate)]
     public async Task<ActionResult<List<CandidateDetailDto>>> GenerateCandidates(
         long maHoSoThiThe,
         [FromQuery] decimal diemToiThieu = 50)
@@ -94,6 +97,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>Lấy danh sách ứng viên đối sánh của một hồ sơ thi thể từ v_DoiSanhChiTiet (Task 9.3).</summary>
     [HttpGet("bodies/{maHoSoThiThe:long}/candidates")]
+    [RequirePermission(ResourceMatching, ActionView)]
     public async Task<ActionResult<List<CandidateDetailDto>>> GetCandidatesByBodyId(
         long maHoSoThiThe,
         [FromQuery] decimal? diemToiThieu = null)
@@ -154,6 +158,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>Tạo phiên thẩm tra từ một ứng viên đối sánh.</summary>
     [HttpPost("matches/{maDoiSanh:long}/verification")]
+    [RequirePermission(ResourceVerification, ActionCreate)]
     public async Task<ActionResult<CreateVerificationResultDto>> CreateVerification(
         long maDoiSanh,
         [FromBody] CreateVerificationFromMatchRequest? request)
@@ -207,6 +212,7 @@ public sealed class IdentificationController : ControllerBase
 
     /// <summary>So sánh trực tiếp ảnh thi thể và ảnh người mất tích qua AI CLIP/Embedding (Task 9.4 & 9.5).</summary>
     [HttpPost("compare-images")]
+    [RequireAnyPermission("MATCHING:VIEW", "MATCHING:CREATE")]
     public async Task<ActionResult<object>> CompareImages(
         [FromBody] CompareProfileImagesRequest request,
         CancellationToken ct = default)
