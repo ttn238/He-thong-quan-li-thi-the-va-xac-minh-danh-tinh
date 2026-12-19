@@ -44,64 +44,74 @@ export default function ChangePassword() {
         }
     };
 
+    const inputCls =
+        'w-full bg-[#060605] border border-[#2A2620] px-3.5 py-2.5 text-sm text-[#F1EFEA] noir-mono placeholder:text-[#8C8473] focus:border-[#B72C32] focus:outline-none';
+
     return (
-        <div className="max-w-lg mx-auto bg-white rounded-xl border border-slate-200 shadow-xs p-6">
-            <h2 className="text-lg font-bold text-slate-900 mb-1">Đổi mật khẩu tài khoản</h2>
-            <p className="text-xs text-slate-500 mb-5">Mật khẩu mới cần tối thiểu 6 ký tự.</p>
+        <div className="max-w-lg mx-auto dossier-panel dossier-corners p-6 sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#1E1B17] pb-3 mb-4 text-[11px] noir-mono">
+                <span className="text-[#968D7E]">03 / BẢO MẬT TÀI KHOẢN</span>
+                <span className="text-[#CA9A4E] font-bold">PASSWORD</span>
+            </div>
+            <h2 className="text-xl font-extrabold uppercase text-[#F1EFEA] mb-1">ĐỔI MẬT KHẨU TÀI KHOẢN</h2>
+            <p className="text-xs noir-mono text-[#968D7E] mb-5">Mật khẩu mới cần tối thiểu 6 ký tự.</p>
 
             {error && (
-                <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-                    {error}
+                <div className="mb-4 border border-[#B72C32] bg-[#B72C32]/15 px-3 py-2 text-xs noir-mono text-[#F1EFEA]">
+                    [ERR] {error}
                 </div>
             )}
             {success && (
-                <div className="mb-4 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-sm text-emerald-700">
-                    {success}
+                <div className="mb-4 border border-[#4FAE90] bg-[#4F817A]/15 px-3 py-2 text-xs noir-mono text-[#4FAE90]">
+                    [OK] {success}
                 </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu hiện tại</label>
+                    <label className="block text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                        MẬT KHẨU HIỆN TẠI
+                    </label>
                     <input
                         type="password"
                         value={matKhauCu}
                         onChange={(e) => setMatKhauCu(e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        required
+                        className={inputCls}
+                        placeholder="••••••••"
                     />
                 </div>
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Mật khẩu mới</label>
+                    <label className="block text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                        MẬT KHẨU MỚI
+                    </label>
                     <input
                         type="password"
                         value={matKhauMoi}
                         onChange={(e) => setMatKhauMoi(e.target.value)}
-                        minLength={6}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        required
+                        className={inputCls}
+                        placeholder="Tối thiểu 6 ký tự"
                     />
                 </div>
                 <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
+                    <label className="block text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                        XÁC NHẬN MẬT KHẨU MỚI
+                    </label>
                     <input
                         type="password"
                         value={xacNhan}
                         onChange={(e) => setXacNhan(e.target.value)}
-                        minLength={6}
-                        className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        required
+                        className={inputCls}
+                        placeholder="Nhập lại mật khẩu mới"
                     />
                 </div>
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition disabled:opacity-50"
+                    className="w-full bg-[#B72C32] hover:bg-[#9c2227] py-3 text-xs noir-mono font-bold uppercase tracking-widest text-[#F1EFEA] noir-glow-red disabled:opacity-50"
                 >
-                    {loading ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+                    {loading ? 'ĐANG LƯU...' : 'CẬP NHẬT MẬT KHẨU'}
                 </button>
             </form>
         </div>
     );
 }
-

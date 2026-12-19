@@ -63,7 +63,7 @@ public class FrmTiepNhanTinBao : Form
     private readonly TextBox txtQuanHuyen = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Quận / Huyện..." };
     private readonly TextBox txtXaPhuong = new() { MaxLength = 100, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Xã / Phường..." };
     private readonly TextBox txtDiaDiem = new() { Dock = DockStyle.Fill, MaxLength = 250, Font = UITheme.FontRegular(9.5f), PlaceholderText = "Số nhà, tên đường, địa điểm cụ thể..." };
-    private readonly Button btnBanDo = TaoNut("Bản đồ GIS", 105, Color.White, UITheme.Navy);
+    private readonly Button btnBanDo = TaoNut("📍 Định vị GPS", 115, ColorTranslator.FromHtml("#0f766e"), Color.White);
     private readonly TextBox txtMoTa = new() { Dock = DockStyle.Fill, Multiline = true, MaxLength = MaxMoTa, ScrollBars = ScrollBars.Vertical, MinimumSize = new Size(0, 78), Font = UITheme.FontRegular(9.5f), PlaceholderText = "Nêu rõ mô tả chi tiết" };
     private readonly Label lblDem = new() { AutoSize = true, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8.5f), Anchor = AnchorStyles.Right };
 
@@ -270,7 +270,8 @@ public class FrmTiepNhanTinBao : Form
         btnPhanTichAi.Enabled = false;
         btnMoKetQuaAi.Enabled = false;
 
-        foreach (var b in new[] { btnWebcam, btnBanDo, btnIn }) b.Visible = false;
+        foreach (var b in new[] { btnWebcam, btnIn }) b.Visible = false;
+        btnBanDo.Visible = true;
     }
 
     private void GanSuKien()
@@ -284,6 +285,7 @@ public class FrmTiepNhanTinBao : Form
         };
         btnChonAnh.Click += (s, e) => ChonAnh();
         btnXoaAnh.Click += (s, e) => XoaAnh();
+        btnBanDo.Click += (_, _) => MoDinhViGps();
         btnHuy.Click += (s, e) => HuyBo();
         btnGui.Click += async (s, e) => await GuiTinBaoAsync();
         btnPhanTichAi.Click += async (s, e) => await ChayPhanTichAiAsync();
@@ -294,6 +296,29 @@ public class FrmTiepNhanTinBao : Form
     }
 
     private void CapNhatBoDem() => lblDem.Text = $"Ký tự: {txtMoTa.TextLength} / {MaxMoTa}";
+
+    private void MoDinhViGps()
+    {
+        double? lat = null, lon = null;
+        if (GpsLocationHelper.TryExtractGpsTag(txtDiaDiem.Text, out var exLat, out var exLon))
+        {
+            lat = exLat;
+            lon = exLon;
+        }
+        var currentAddr = string.Join(", ",
+            new[] { txtDiaDiem.Text, txtXaPhuong.Text, txtQuanHuyen.Text, txtTinhThanh.Text }
+            .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        using var picker = new FrmGpsPicker(currentAddr, lat, lon);
+        if (picker.ShowDialog(this) != DialogResult.OK || picker.SelectedLocation is not { } loc)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(loc.TinhThanh)) txtTinhThanh.Text = loc.TinhThanh;
+        if (!string.IsNullOrWhiteSpace(loc.QuanHuyen)) txtQuanHuyen.Text = loc.QuanHuyen;
+        if (!string.IsNullOrWhiteSpace(loc.XaPhuong)) txtXaPhuong.Text = loc.XaPhuong;
+        var baseAddr = !string.IsNullOrWhiteSpace(loc.DiaChiCuThe) ? loc.DiaChiCuThe : txtDiaDiem.Text;
+        txtDiaDiem.Text = GpsLocationHelper.AppendOrReplaceGpsTag(baseAddr, loc.Latitude, loc.Longitude, 250);
+    }
 
     private void ChonAnh()
     {

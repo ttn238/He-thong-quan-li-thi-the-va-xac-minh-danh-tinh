@@ -106,7 +106,7 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
               type="text"
               aria-label="Tìm kiếm hồ sơ người mất tích"
               className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="🔍 Tìm họ tên, nơi mất tích, đặc điểm, tên/SĐT thân nhân..."
+              placeholder="Tìm họ tên, nơi mất tích, đặc điểm, tên/SĐT thân nhân..."
               value={keyword}
               onChange={e => setKeyword(e.target.value)}
             />
@@ -138,11 +138,11 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
           <button
             type="button"
             onClick={() => setDrawerOpen(v => !v)}
-            className={`px-4 py-2 rounded-lg border text-sm font-medium flex items-center gap-1.5 transition ${drawerOpen ? 'bg-blue-50 border-blue-400 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+            className="px-4 py-2 border border-slate-200 bg-slate-100 text-slate-700 text-sm font-medium flex items-center gap-1.5 transition"
           >
-            <span>⚙ Lọc nâng cao</span>
+            <span>Lọc nâng cao</span>
             {activeFilterCount > 0 && (
-              <span className="bg-blue-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{activeFilterCount}</span>
+              <span className="bg-blue-600 text-white text-xs font-bold px-1.5 py-0.5">{activeFilterCount}</span>
             )}
             <span className="text-xs">{drawerOpen ? '▲' : '▼'}</span>
           </button>
@@ -151,7 +151,7 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
           <button
             type="submit"
             disabled={isLoading}
-            className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition disabled:opacity-50"
+            className="px-5 py-2 bg-blue-600 text-white text-sm font-medium transition disabled:opacity-50"
           >
             {isLoading ? 'Đang tải...' : 'Tìm kiếm'}
           </button>
@@ -161,9 +161,9 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
             type="button"
             onClick={handleReset}
             disabled={isLoading}
-            className="px-4 py-2 border border-slate-200 text-slate-600 rounded-lg text-sm hover:bg-slate-50 transition disabled:opacity-50"
+            className="px-4 py-2 border border-slate-200 bg-slate-100 text-slate-700 text-sm transition disabled:opacity-50"
           >
-            🔄 Đặt lại
+            Đặt lại
           </button>
         </div>
 
@@ -173,7 +173,7 @@ const MissingPersonFilterDrawer: React.FC<MissingPersonFilterDrawerProps> = ({ o
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {/* Nơi mất tích */}
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">📍 Nơi mất tích (Tỉnh/TP, Quận/Huyện)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Nơi mất tích (Tỉnh/TP, Quận/Huyện)</label>
                 <input
                   type="text"
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"

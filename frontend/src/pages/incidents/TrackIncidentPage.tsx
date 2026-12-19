@@ -100,14 +100,14 @@ function TrackingCard({ item, onRefresh }: { item: IncidentTrackingResult; onRef
   const terminalReject = item.trangThai === 'TuChoi';
   const canProcess = authHelper.isOfficer() || authHelper.isApprover();
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <article className="dossier-panel dossier-corners p-5 sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E1B17] pb-4">
         <div>
-          <p className="font-mono text-sm font-bold tracking-wide text-blue-700">{item.maTin}</p>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">{item.tieuDe}</h2>
-          <p className="mt-1 text-sm text-slate-500">{item.tenLoaiTinBao} · Gửi lúc {formatDate(item.ngayTiepNhan)}</p>
+          <p className="noir-mono text-sm font-bold tracking-wide text-[#CA9A4E]">{item.maTin}</p>
+          <h2 className="mt-1 text-xl font-bold text-[#F1EFEA]">{item.tieuDe}</h2>
+          <p className="mt-1 text-xs noir-mono text-[#968D7E]">{item.tenLoaiTinBao} · Gửi lúc {formatDate(item.ngayTiepNhan)}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-sm font-semibold ${terminalReject ? 'bg-red-100 text-red-800' : item.trangThai === 'DaXuLy' ? 'bg-emerald-100 text-emerald-800' : item.trangThai === 'YeuCauBoSung' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}`}>
+        <span className={`border px-3 py-1 text-xs noir-mono font-bold uppercase ${terminalReject ? 'border-[#B72C32] bg-[#B72C32]/15 text-[#B72C32]' : item.trangThai === 'DaXuLy' ? 'border-[#4FAE90] bg-[#4F817A]/15 text-[#4FAE90]' : item.trangThai === 'YeuCauBoSung' ? 'border-[#CA9A4E] bg-[#C49A45]/15 text-[#CA9A4E]' : 'border-[#2A2620] bg-[#151310] text-[#F1EFEA]'}`}>
           {item.nhanTrangThai}
         </span>
       </div>
@@ -117,32 +117,32 @@ function TrackingCard({ item, onRefresh }: { item: IncidentTrackingResult; onRef
           const reached = index <= currentStep;
           const active = index === currentStep;
           return <li key={step} className="relative flex items-center gap-2 sm:flex-col sm:items-start sm:gap-2">
-            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${terminalReject && active ? 'bg-red-600 text-white' : reached ? 'bg-blue-700 text-white' : 'bg-slate-200 text-slate-500'}`}>
+            <span className={`grid h-8 w-8 shrink-0 place-items-center text-xs noir-mono font-bold ${terminalReject && active ? 'bg-[#B72C32] text-[#F1EFEA]' : reached ? 'bg-[#4FAE90] text-[#060605]' : 'bg-[#151310] border border-[#2A2620] text-[#8C8473]'}`}>
               {index < currentStep ? '✓' : index + 1}
             </span>
-            <span className={`text-sm ${active ? 'font-semibold text-slate-900' : reached ? 'text-slate-700' : 'text-slate-400'}`}>{step}</span>
-            {index < STEPS.length - 1 && <span className={`absolute left-9 top-4 hidden h-0.5 w-[calc(100%-2.5rem)] sm:block ${index < currentStep ? 'bg-blue-500' : 'bg-slate-200'}`} aria-hidden="true" />}
+            <span className={`text-xs noir-mono uppercase ${active ? 'font-bold text-[#F1EFEA]' : reached ? 'text-[#4FAE90]' : 'text-[#8C8473]'}`}>{step}</span>
+            {index < STEPS.length - 1 && <span className={`absolute left-9 top-4 hidden h-0.5 w-[calc(100%-2.5rem)] sm:block ${index < currentStep ? 'bg-[#4FAE90]' : 'bg-[#1E1B17]'}`} aria-hidden="true" />}
           </li>;
         })}
       </ol>
-      {item.trangThai === 'YeuCauBoSung' && <p className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">Cán bộ cần thêm thông tin để tiếp tục xử lý. Xem phản hồi bên dưới hoặc liên hệ đơn vị tiếp nhận theo hướng dẫn.</p>}
-      {item.trangThai === 'TuChoi' && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900">Tin báo chưa được tiếp nhận xử lý. Vui lòng xem lý do hoặc hướng dẫn của cán bộ trong phần phản hồi.</p>}
+      {item.trangThai === 'YeuCauBoSung' && <p className="mt-4 dossier-dashed p-3 text-xs noir-mono text-[#CA9A4E]">Cán bộ cần thêm thông tin để tiếp tục xử lý. Xem phản hồi bên dưới hoặc liên hệ đơn vị tiếp nhận theo hướng dẫn.</p>}
+      {item.trangThai === 'TuChoi' && <p className="mt-4 border border-[#B72C32] bg-[#B72C32]/15 p-3 text-xs noir-mono text-[#F1EFEA]">Tin báo chưa được tiếp nhận xử lý. Vui lòng xem lý do hoặc hướng dẫn của cán bộ trong phần phản hồi.</p>}
 
-      {item.phanHoiNguoiBao && <section className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-        <h3 className="text-sm font-bold text-emerald-900">Phản hồi từ cán bộ</h3>
-        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-emerald-950">{item.phanHoiNguoiBao}</p>
+      {item.phanHoiNguoiBao && <section className="mt-5 border border-[#4FAE90] bg-[#4F817A]/15 p-4">
+        <h3 className="text-xs noir-mono font-bold uppercase text-[#4FAE90]">Phản hồi từ cán bộ</h3>
+        <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-[#F1EFEA]">{item.phanHoiNguoiBao}</p>
       </section>}
 
       <section className="mt-6">
-        <h3 className="font-semibold text-slate-800">Lịch sử xử lý</h3>
-        <ol className="mt-3 space-y-3 border-l-2 border-slate-200 pl-4">
+        <h3 className="text-xs noir-mono font-bold uppercase tracking-wider text-[#968D7E]">Lịch sử xử lý</h3>
+        <ol className="mt-3 space-y-3 border-l-2 border-[#2A2620] pl-4">
           {item.lichSu.map((event, index) => <li key={`${event.thoiGian}-${index}`} className="relative">
-            <span className="absolute -left-[1.38rem] top-1.5 h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-white" />
-            <p className="text-sm font-medium text-slate-800">{event.nhanTrangThai}{event.tuTrangThai ? ` (từ ${event.tuTrangThai})` : ''}</p>
-            <time className="text-xs text-slate-500">{formatDate(event.thoiGian)}</time>
+            <span className="absolute -left-[1.38rem] top-1.5 h-2.5 w-2.5 bg-[#B72C32]" />
+            <p className="text-sm font-medium text-[#F1EFEA]">{event.nhanTrangThai}{event.tuTrangThai ? ` (từ ${event.tuTrangThai})` : ''}</p>
+            <time className="text-xs noir-mono text-[#8C8473]">{formatDate(event.thoiGian)}</time>
           </li>)}
         </ol>
-        <p className="mt-3 text-xs text-slate-500">Cập nhật lần cuối: {formatDate(item.ngayCapNhat)}</p>
+        <p className="mt-3 text-xs noir-mono text-[#8C8473]">Cập nhật lần cuối: {formatDate(item.ngayCapNhat)}</p>
       </section>
 
       {canProcess && <InlineEditor key={`${item.maTin}-${item.ngayCapNhat}`} item={item} onSaved={onRefresh} />}
@@ -176,39 +176,39 @@ export default function TrackIncidentPage() {
     }
   }
 
-  return <main className="mx-auto max-w-4xl space-y-6 p-5 sm:p-8">
-    <header>
-      <p className="text-sm font-semibold uppercase tracking-wider text-blue-700">Tin báo sự việc</p>
-      <h1 className="mt-1 text-2xl font-bold text-slate-900">Theo dõi trạng thái tin báo</h1>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Tra cứu tiến trình và phản hồi dành cho người gửi. Thông tin xử lý nội bộ và dữ liệu nhạy cảm không hiển thị tại đây.</p>
+  return <div className="space-y-6">
+    <header className="border-b border-[#1E1B17] pb-4">
+      <p className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[#B72C32]">01 / TIN BÁO CỦA TÔI (OWN)</p>
+      <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[#F1EFEA]">THEO DÕI TRẠNG THÁI TIN BÁO</h1>
+      <p className="mt-2 max-w-2xl text-xs noir-mono text-[#968D7E]">Tra cứu tiến trình và phản hồi dành cho người gửi. Thông tin xử lý nội bộ và dữ liệu nhạy cảm không hiển thị tại đây.</p>
     </header>
 
-    <form onSubmit={lookup} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-4 flex gap-2" role="tablist" aria-label="Cách tra cứu">
+    <form onSubmit={lookup} className="dossier-panel dossier-corners p-5 sm:p-6">
+      <div className="mb-4 grid grid-cols-2 border border-[#2A2620] bg-[#0C0B0A] max-w-sm" role="tablist" aria-label="Cách tra cứu">
         <button type="button" role="tab" aria-selected={mode === 'code'} onClick={() => setMode('code')}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === 'code' ? 'bg-[#0f2b4d] text-white' : 'bg-slate-100 text-slate-700'}`}>Mã tra cứu</button>
+          className={`py-2.5 text-xs noir-mono font-bold uppercase ${mode === 'code' ? 'bg-[#B72C32] text-[#F1EFEA]' : 'bg-[#0C0B0A] text-[#968D7E] hover:text-[#F1EFEA]'}`}>MÃ TRA CỨU</button>
         <button type="button" role="tab" aria-selected={mode === 'phone'} onClick={() => setMode('phone')}
-          className={`rounded-lg px-4 py-2 text-sm font-semibold ${mode === 'phone' ? 'bg-[#0f2b4d] text-white' : 'bg-slate-100 text-slate-700'}`}>Số điện thoại</button>
+          className={`py-2.5 text-xs noir-mono font-bold uppercase border-l border-[#2A2620] ${mode === 'phone' ? 'bg-[#B72C32] text-[#F1EFEA]' : 'bg-[#0C0B0A] text-[#968D7E] hover:text-[#F1EFEA]'}`}>SỐ ĐIỆN THOẠI</button>
       </div>
-      <label className="block text-sm font-semibold text-slate-700">
-        {mode === 'code' ? 'Mã tra cứu tin báo' : 'Số điện thoại đã cung cấp khi gửi tin'}
+      <label className="block text-[11px] noir-mono font-bold uppercase tracking-wider text-[#968D7E]">
+        {mode === 'code' ? 'MÃ TRA CỨU TIN BÁO' : 'SỐ ĐIỆN THOẠI ĐÃ CUNG CẤP KHI GỬI TIN'}
         <input autoComplete={mode === 'code' ? 'off' : 'tel'} value={mode === 'code' ? code : phone}
           onChange={(e) => mode === 'code' ? setCode(e.target.value.toUpperCase()) : setPhone(e.target.value)}
           placeholder={mode === 'code' ? 'Ví dụ: TB000123' : 'Ví dụ: 0901234567'}
-          className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+          className="mt-2 w-full bg-[#060605] border border-[#2A2620] px-3.5 py-2.5 text-sm text-[#F1EFEA] noir-mono placeholder:text-[#8C8473] focus:border-[#B72C32] focus:outline-none" />
       </label>
-      <p className="mt-2 text-xs text-slate-500">Tra cứu chỉ trả về tin báo thuộc tài khoản đang đăng nhập. Tin báo ẩn danh cần dùng mã tra cứu.</p>
+      <p className="mt-2 text-xs noir-mono text-[#8C8473]">Tra cứu chỉ trả về tin báo thuộc tài khoản đang đăng nhập. Tin báo ẩn danh cần dùng mã tra cứu.</p>
       <button disabled={loading || (mode === 'code' ? !code.trim() : !phone.trim())}
-        className="mt-4 rounded-lg bg-[#0f2b4d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#173d6d] disabled:cursor-not-allowed disabled:opacity-50">
-        {loading ? 'Đang tra cứu…' : 'Tra cứu tiến trình'}
+        className="mt-4 bg-[#B72C32] hover:bg-[#9c2227] px-6 py-2.5 text-xs noir-mono font-bold uppercase tracking-widest text-[#F1EFEA] noir-glow-red disabled:cursor-not-allowed disabled:opacity-50">
+        {loading ? 'ĐANG TRA CỨU…' : 'TRA CỨU TIẾN TRÌNH'}
       </button>
     </form>
 
-    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
-    {searched && !loading && !error && items.length === 0 && <p className="rounded-xl bg-white p-5 text-sm text-slate-600">Không có tin báo phù hợp với thông tin tra cứu.</p>}
+    {error && <div role="alert" className="border border-[#B72C32] bg-[#B72C32]/15 px-4 py-3 text-xs noir-mono text-[#F1EFEA]">[ERR] {error}</div>}
+    {searched && !loading && !error && items.length === 0 && <p className="dossier-panel p-5 text-xs noir-mono text-[#968D7E]">KHÔNG CÓ TIN BÁO PHÙ HỢP VỚI THÔNG TIN TRA CỨU.</p>}
     {items.length > 0 && <section className="space-y-4" aria-live="polite">
-      {items.length > 1 && <p className="text-sm text-slate-600">Tìm thấy {items.length} tin báo. Chọn tin báo cần xem tiến trình.</p>}
+      {items.length > 1 && <p className="text-xs noir-mono text-[#968D7E]">TÌM THẤY {items.length} TIN BÁO. CHỌN TIN BÁO CẦN XEM TIẾN TRÌNH.</p>}
       {items.map((item) => <TrackingCard key={item.maTin} item={item} onRefresh={() => lookup()} />)}
     </section>}
-  </main>;
+  </div>;
 }

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import incidentService from '../../services/incidentService';
 import {
   PRIORITY_OPTIONS,
@@ -7,6 +7,7 @@ import {
   type IncidentType,
   type SubmitIncidentResult,
 } from '../../types/Incident';
+import { offlineIncidentQueue } from '../../utils/offlineIncidentQueue';
 
 const MAX_FILES = 10;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -47,25 +48,84 @@ const FALLBACK_TYPES: IncidentType[] = [
 ];
 
 const ReportIncident: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const isQuickMode = searchParams.get('mode') === 'quick';
+
   const [types, setTypes] = useState<IncidentType[]>(FALLBACK_TYPES);
   const [maLoaiTinBao, setMaLoaiTinBao] = useState<number>(1);
-  const [tieuDe, setTieuDe] = useState('');
+  const [tieuDe, setTieuDe] = useState(isQuickMode ? 'Tin báo nhanh hiện trường (PWA)' : '');
   const [thoiGianXayRa, setThoiGianXayRa] = useState(defaultDateTimeLocal());
   const [tinhThanh, setTinhThanh] = useState('');
   const [quanHuyen, setQuanHuyen] = useState('');
   const [xaPhuong, setXaPhuong] = useState('');
   const [diaDiem, setDiaDiem] = useState('');
   const [noiDung, setNoiDung] = useState('');
-  const [mucDoUuTien, setMucDoUuTien] = useState<IncidentPriority>('BinhThuong');
+  const [mucDoUuTien, setMucDoUuTien] = useState<IncidentPriority>(isQuickMode ? 'KhanCap' : 'BinhThuong');
   const [anDanh, setAnDanh] = useState(false);
   const [hoTenNguoiBao, setHoTenNguoiBao] = useState('');
   const [soDienThoaiNguoiBao, setSoDienThoaiNguoiBao] = useState('');
   const [attachments, setAttachments] = useState<SelectedAttachment[]>([]);
 
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<string>('');
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [offlineSavedMsg, setOfflineSavedMsg] = useState<string | null>(null);
+
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmitIncidentResult | null>(null);
+
+  const detectGpsLocation = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setGpsStatus('Thiết bị không hỗ trợ định vị GPS. Vui lòng nhập địa chỉ thủ công.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsStatus('Đang lấy tọa độ GPS chính xác...');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+          setGpsStatus('Tọa độ GPS không hợp lệ. Vui lòng nhập địa chỉ thủ công.');
+          setGpsLoading(false);
+          return;
+        }
+        setGpsCoords({ lat, lng });
+        setGpsStatus(`Đã định vị GPS (${lat}, ${lng}). Đang chuyển đổi địa chỉ...`);
+        try {
+          const resp = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=vi`
+          );
+          if (resp.ok) {
+            const data = await resp.json();
+            const display = typeof data?.display_name === 'string' ? data.display_name : '';
+            if (display) {
+              setDiaDiem((prev) => (prev.trim() ? prev : display));
+              setGpsStatus(`GPS (${lat}, ${lng}) — Đã điền địa chỉ tự động.`);
+              setGpsLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Offline or geocoding blocked: fall back to coordinate string
+        }
+        setDiaDiem((prev) => (prev.trim() ? prev : `Tọa độ GPS: ${lat}, ${lng}`));
+        setGpsStatus(`GPS (${lat}, ${lng}) — Có thể chỉnh sửa lại địa chỉ nếu bị lệch.`);
+        setGpsLoading(false);
+      },
+      () => {
+        setGpsStatus('Không lấy được GPS (hết thời gian hoặc bị từ chối). Vui lòng nhập địa chỉ thủ công.');
+        setGpsLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+    );
+  }, []);
+
+  useEffect(() => {
+    detectGpsLocation();
+  }, [detectGpsLocation]);
 
   useEffect(() => {
     let active = true;
@@ -197,27 +257,58 @@ const ReportIncident: React.FC = () => {
     if (Object.keys(validationErrors).length > 0) return;
 
     setSubmitting(true);
+    setOfflineSavedMsg(null);
+    const payload = {
+      maLoaiTinBao,
+      tieuDe: tieuDe.trim(),
+      noiDung: noiDung.trim(),
+      thoiGianXayRa: new Date(thoiGianXayRa).toISOString(),
+      diaDiem: gpsCoords ? `${diaDiem.trim()} [GPS: ${gpsCoords.lat}, ${gpsCoords.lng}]` : diaDiem.trim(),
+      tinhThanh: tinhThanh.trim() || undefined,
+      quanHuyen: quanHuyen.trim() || undefined,
+      xaPhuong: xaPhuong.trim() || undefined,
+      hoTenNguoiBao: anDanh ? undefined : hoTenNguoiBao.trim() || undefined,
+      soDienThoaiNguoiBao: anDanh ? undefined : soDienThoaiNguoiBao.trim() || undefined,
+      mucDoUuTien,
+      anDanh,
+    };
+
     try {
+      if (!navigator.onLine) {
+        throw new Error('OFFLINE_MODE');
+      }
       const res = await incidentService.submitIncident(
-        {
-          maLoaiTinBao,
-          tieuDe: tieuDe.trim(),
-          noiDung: noiDung.trim(),
-          thoiGianXayRa: new Date(thoiGianXayRa).toISOString(),
-          diaDiem: diaDiem.trim(),
-          tinhThanh: tinhThanh.trim() || undefined,
-          quanHuyen: quanHuyen.trim() || undefined,
-          xaPhuong: xaPhuong.trim() || undefined,
-          hoTenNguoiBao: anDanh ? undefined : hoTenNguoiBao.trim() || undefined,
-          soDienThoaiNguoiBao: anDanh ? undefined : soDienThoaiNguoiBao.trim() || undefined,
-          mucDoUuTien,
-          anDanh,
-        },
+        payload,
         attachments.map((a) => a.file)
       );
       setResult(res);
     } catch (err: any) {
-      setSubmitError(err?.message || 'Không thể gửi tin báo. Vui lòng thử lại.');
+      if (!navigator.onLine || err?.message === 'OFFLINE_MODE') {
+        try {
+          const serializedFiles = await Promise.all(
+            attachments.map(async (a) => ({
+              name: a.file.name,
+              type: a.file.type,
+              buffer: await a.file.arrayBuffer(),
+            }))
+          );
+          await offlineIncidentQueue.enqueue({
+            id: `draft_${Date.now()}`,
+            createdAt: new Date().toISOString(),
+            ...payload,
+            latitude: gpsCoords?.lat,
+            longitude: gpsCoords?.lng,
+            files: serializedFiles,
+          });
+          setOfflineSavedMsg(
+            'Mất kết nối mạng: Tin báo + ảnh + tọa độ GPS đã được lưu tạm vào IndexedDB và sẽ gửi lại khi có mạng.'
+          );
+        } catch {
+          setSubmitError('Mất kết nối mạng và không thể lưu bộ nhớ tạm.');
+        }
+      } else {
+        setSubmitError(err?.message || 'Không thể gửi tin báo. Vui lòng thử lại.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -298,13 +389,79 @@ const ReportIncident: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Gửi Tin Báo Sự Việc / Hiện Trường</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Khai báo thông tin sự việc phát hiện tại hiện trường kèm hình ảnh đính kèm.
-          Các trường có dấu <span className="font-semibold text-red-600">*</span> là bắt buộc.
-        </p>
+      <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <Link to="/dashboard" className="text-xs font-mono font-bold text-[#B72C32] hover:underline">
+            &lt; QUAY LẠI
+          </Link>
+          <h1 className="mt-1 text-2xl font-bold uppercase tracking-tight text-slate-900">
+            {isQuickMode ? 'CHỤP NHANH & ĐỊNH VỊ GPS' : 'Gửi Tin Báo Sự Việc / Hiện Trường'}
+          </h1>
+        </div>
+        <span className="border border-[#4FAE90] bg-[#060605] px-2.5 py-1 text-[11px] font-mono font-bold text-[#4FAE90]">
+          PWA · GPS
+        </span>
       </div>
+
+      {/* Khối Chụp nhanh & GPS theo Wireframe 3.2 (Noir / Brutalist) */}
+      <div className="mb-6 border border-[#1E1B17] bg-[#0C0B0A] p-5 text-[#F1EFEA] space-y-4">
+        <div className="border border-[#1E1B17] bg-[#060605] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-mono font-bold text-[#4FAE90]">
+              ■ {gpsCoords ? 'GPS ĐÃ ĐỊNH VỊ' : 'ĐANG ĐỊNH VỊ GPS'}
+            </span>
+            <div className="flex items-center gap-2">
+              {gpsCoords && (
+                <span className="border border-[#4FAE90] px-2 py-0.5 text-[10px] font-mono uppercase text-[#4FAE90]">
+                  ĐỘ CHÍNH XÁC CAO
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={detectGpsLocation}
+                disabled={gpsLoading}
+                className="border border-[#2A2620] bg-[#151310] px-2.5 py-1 text-[11px] font-mono text-[#CA9A4E] hover:border-[#CA9A4E] disabled:opacity-50"
+              >
+                {gpsLoading ? 'ĐANG LẤY...' : 'LẤY LẠI GPS'}
+              </button>
+            </div>
+          </div>
+          <p className="mt-2 text-xs font-mono text-[#968D7E]">
+            {gpsStatus || 'Chưa có tọa độ GPS.'}
+          </p>
+          {gpsCoords && (
+            <div className="mt-1 text-[11px] font-mono text-[#F1EFEA]">
+              LAT: {gpsCoords.lat} · LNG: {gpsCoords.lng}
+            </div>
+          )}
+        </div>
+
+        <div className="border border-dashed border-[#C49A45] bg-[#C49A45]/5 p-3 text-xs font-mono text-[#CA9A4E]">
+          <strong>QUYỀN GPS ·</strong> Chỉ xin một lần khi mở màn hình này. Không theo dõi ngầm.
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 bg-[var(--noir-accent)] px-5 py-3 text-xs font-mono font-bold uppercase tracking-wider text-[#F5F3EE] shadow-md hover:opacity-90">
+            <span>MỞ CAMERA SAU (CHỤP NHANH)</span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+          </label>
+          <span className="text-[11px] font-mono text-[#968D7E]">
+            ĐÃ CHỌN: {attachments.length}/{MAX_FILES} ẢNH
+          </span>
+        </div>
+      </div>
+
+      {offlineSavedMsg && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {offlineSavedMsg}
+        </div>
+      )}
 
       {submitError && (
         <div

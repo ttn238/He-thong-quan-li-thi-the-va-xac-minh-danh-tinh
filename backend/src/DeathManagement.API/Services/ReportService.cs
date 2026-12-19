@@ -695,8 +695,8 @@ public class ReportService : IReportService
             await using (var cmd = CreateCmd(conn, tx, """
                 SELECT TrangThai, MucDoUuTien, COUNT(*) AS SoLuong
                 FROM dbo.TinBao
-                WHERE (@TuNgay IS NULL OR ThoiGianTao >= @TuNgay)
-                  AND (@DenExclusive IS NULL OR ThoiGianTao < @DenExclusive)
+                WHERE (@TuNgay IS NULL OR NgayTiepNhan >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR NgayTiepNhan < @DenExclusive)
                   AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan)
                 GROUP BY TrangThai, MucDoUuTien;
                 """,
@@ -842,8 +842,8 @@ public class ReportService : IReportService
                 FROM dbo.XacMinh xm
                 INNER JOIN dbo.DoiSanh ds ON xm.MaDoiSanh = ds.MaDoiSanh
                 INNER JOIN dbo.HoSoThiThe h ON ds.MaHoSoThiThe = h.MaHoSoThiThe
-                WHERE (@TuNgay IS NULL OR xm.ThoiGianTao >= @TuNgay)
-                  AND (@DenExclusive IS NULL OR xm.ThoiGianTao < @DenExclusive)
+                WHERE (@TuNgay IS NULL OR xm.ThoiGian >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR xm.ThoiGian < @DenExclusive)
                   AND (@DiaBan IS NULL OR h.DiaDiem LIKE @DiaBan)
                 GROUP BY xm.KetQua, xm.TrangThai;
                 """,
@@ -881,8 +881,8 @@ public class ReportService : IReportService
             await using (var cmd = CreateCmd(conn, tx, """
                 SELECT ISNULL(DiaDiem, N'Chưa rõ')
                 FROM dbo.TinBao
-                WHERE (@TuNgay IS NULL OR ThoiGianTao >= @TuNgay)
-                  AND (@DenExclusive IS NULL OR ThoiGianTao < @DenExclusive)
+                WHERE (@TuNgay IS NULL OR NgayTiepNhan >= @TuNgay)
+                  AND (@DenExclusive IS NULL OR NgayTiepNhan < @DenExclusive)
                   AND (@DiaBan IS NULL OR DiaDiem LIKE @DiaBan);
                 """, ("@TuNgay", filter.TuNgay?.Date), ("@DenExclusive", toExclusive), ("@DiaBan", diaBanPattern)))
             await using (var r = await cmd.ExecuteReaderAsync())

@@ -2,9 +2,12 @@ using DeathManagement.API.DTOs.Body;
 using DeathManagement.API.DTOs.Image;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Helpers;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -13,6 +16,7 @@ namespace DeathManagement.API.Controllers;
 /// Hỗ trợ cả hai đường dẫn gốc: api/bodies và api/v1/bodies.
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/bodies")]
 [Route("api/v1/bodies")]
 public class BodyController(IBodyService service, IImageService? images = null) : ControllerBase
@@ -21,6 +25,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Lấy danh sách hồ sơ thi thể có phân trang, tìm kiếm và lọc trạng thái (Yêu cầu quyền BODY:VIEW).
     /// </summary>
     [HttpGet]
+    [RequirePermission(ResourceBody, ActionView)]
     public async Task<IActionResult> Get([FromQuery] BodyFilterRequest filter)
     {
         var result = await service.LayDanhSachAsync(filter);
@@ -31,6 +36,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Lấy danh mục các trạng thái chính thức và quy tắc chuyển trạng thái hợp lệ (State Machine).
     /// </summary>
     [HttpGet("status-rules")]
+    [RequirePermission(ResourceBody, ActionView)]
     public IActionResult GetStatusRules()
     {
         var rules = Body.ValidStatuses.Select(s => new
@@ -54,6 +60,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// </summary>
     [HttpGet("{id:long}")]
     [HttpGet("{id:long}/detail")]
+    [RequirePermission(ResourceBody, ActionView)]
     public async Task<IActionResult> GetById(long id)
     {
         var body = await service.GetByIdAsync(id);
@@ -67,6 +74,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Lập hồ sơ thi thể mới (Yêu cầu quyền BODY:CREATE).
     /// </summary>
     [HttpPost]
+    [RequirePermission(ResourceBody, ActionCreate)]
     public async Task<IActionResult> Create([FromBody] CreateBodyRequest request)
     {
         var id = await service.TaoHoSoAsync(request);
@@ -78,6 +86,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Cập nhật thông tin hồ sơ thi thể và/hoặc trạng thái hồ sơ (Task 6.4 — Yêu cầu quyền BODY:UPDATE).
     /// </summary>
     [HttpPut("{id:long}")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> Update(long id, [FromBody] UpdateBodyRequest? request)
     {
         if (request == null)
@@ -97,6 +106,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// </summary>
     [HttpPut("{id:long}/status")]
     [HttpPatch("{id:long}/status")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> ChangeStatus(long id, [FromBody] ChangeBodyStatusRequest request)
     {
         var updated = await service.ChuyenTrangThaiAsync(id, request.TrangThaiMoi, request.LyDo);
@@ -111,6 +121,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Đóng hồ sơ thi thể sau khi đã bàn giao (DaBanGiao -> DongHoSo).
     /// </summary>
     [HttpPost("{id:long}/close")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> Close(long id, [FromBody] ChangeBodyStatusRequest? request = null)
     {
         var updated = await service.ChuyenTrangThaiAsync(id, Body.StatusDongHoSo, request?.LyDo);
@@ -125,6 +136,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Mở lại hồ sơ thi thể đã đóng (DongHoSo -> TiepTucLuuGiu), bắt buộc có lý do.
     /// </summary>
     [HttpPost("{id:long}/reopen")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> Reopen(long id, [FromBody] ChangeBodyStatusRequest request)
     {
         var updated = await service.ChuyenTrangThaiAsync(id, Body.StatusTiepTucLuuGiu, request.LyDo);
@@ -139,6 +151,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Lấy lịch sử thay đổi trạng thái của hồ sơ thi thể để phục vụ truy vết (Yêu cầu quyền BODY:VIEW).
     /// </summary>
     [HttpGet("{id:long}/status-history")]
+    [RequirePermission(ResourceBody, ActionView)]
     public async Task<IActionResult> GetStatusHistory(long id)
     {
         var history = await service.LayLichSuTrangThaiAsync(id);
@@ -149,6 +162,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Lấy danh sách đặc điểm nhận dạng của hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:VIEW đầy đủ).
     /// </summary>
     [HttpGet("{id:long}/characteristics")]
+    [RequirePermission(ResourceBody, ActionView)]
     public async Task<IActionResult> GetCharacteristics(long id)
     {
         var items = await service.LayDacDiemNhanDangAsync(id);
@@ -159,6 +173,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Thêm mới một đặc điểm nhận dạng cho hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:UPDATE đầy đủ).
     /// </summary>
     [HttpPost("{id:long}/characteristics")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> CreateCharacteristic(long id, [FromBody] SaveBodyCharacteristicRequest? request)
     {
         if (request == null)
@@ -176,6 +191,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Cập nhật một đặc điểm nhận dạng đã có của hồ sơ thi thể (Task 6.7 — Yêu cầu quyền BODY:UPDATE đầy đủ).
     /// </summary>
     [HttpPut("{id:long}/characteristics/{characteristicId:long}")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
     public async Task<IActionResult> UpdateCharacteristic(
         long id, long characteristicId, [FromBody] SaveBodyCharacteristicRequest? request)
     {
@@ -195,6 +211,8 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// Ảnh gắn hồ sơ thi thể luôn bị coi là ảnh nhạy cảm nên bắt buộc chuyển vào vùng lưu trữ riêng.
     /// </summary>
     [HttpPost("{id:long}/images")]
+    [RequirePermission(ResourceBody, ActionView)]
+    [RequirePermission(ResourceFile, ActionCreate)]
     // Ngân sách request phải lớn hơn trần dung lượng ảnh, nếu không ASP.NET cắt luồng trước
     // và người dùng nhận lỗi binding 400 thay vì thông báo 413 của hệ thống.
     [RequestSizeLimit(FileHelper.MaxFileSizeInBytes * 2)]
@@ -237,6 +255,7 @@ public class BodyController(IBodyService service, IImageService? images = null) 
     /// nên trình duyệt không thể lấy ảnh nếu không qua kiểm soát truy cập (NFR1.2).
     /// </summary>
     [HttpGet("{id:long}/images/{imageId:long}")]
+    [RequirePermission(ResourceFile, ActionView)]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> GetImage(long id, long imageId)
     {

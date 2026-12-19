@@ -94,10 +94,11 @@ public sealed class FrmTheoDoiTinBao : Form
             await conn.OpenAsync();
             using var cmd = conn.CreateCommand();
             var sql = """
-                SELECT tb.MaTin, tb.TieuDe, tb.TrangThai, tb.MucDoUuTien, tb.ThoiGianTao,
-                       tb.DiaDiem, tb.GhiChuXuLy, ISNULL(lt.TenLoai, N'Khác') AS TenLoai
+                SELECT tb.MaTin, tb.TieuDe, tb.TrangThai, tb.MucDoUuTien, tb.NgayTiepNhan,
+                       tb.DiaDiem, ISNULL(tb.PhanHoiNguoiBao, tb.GhiChuXuLy) AS PhanHoi,
+                       ISNULL(lt.TenLoaiTinBao, N'Khác') AS TenLoai
                 FROM dbo.TinBao tb
-                LEFT JOIN dbo.LoaiTinBao lt ON tb.MaLoaiTin = lt.MaLoaiTin
+                LEFT JOIN dbo.LoaiTinBao lt ON tb.MaLoaiTinBao = lt.MaLoaiTinBao
                 WHERE 1 = 1
                 """;
             if (!string.IsNullOrEmpty(code))
@@ -107,15 +108,15 @@ public sealed class FrmTheoDoiTinBao : Form
             }
             if (!string.IsNullOrEmpty(phone))
             {
-                sql += " AND REPLACE(REPLACE(REPLACE(ISNULL(tb.SoDienThoaiLienHe, ''), ' ', ''), '-', ''), '.', '') = @Phone";
+                sql += " AND REPLACE(REPLACE(REPLACE(ISNULL(tb.SoDienThoaiNguoiBao, ''), ' ', ''), '-', ''), '.', '') = @Phone";
                 AddParam(cmd, "@Phone", phone);
             }
             if (scope == ScopeOwn)
             {
-                sql += " AND tb.MaNguoiBao = @UserId";
+                sql += " AND tb.MaTaiKhoanTiepNhan = @UserId";
                 AddParam(cmd, "@UserId", userId);
             }
-            sql += " ORDER BY tb.ThoiGianTao DESC";
+            sql += " ORDER BY tb.NgayTiepNhan DESC";
             cmd.CommandText = sql;
 
             using var reader = await cmd.ExecuteReaderAsync();
