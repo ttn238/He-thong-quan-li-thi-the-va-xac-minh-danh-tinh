@@ -1,48 +1,98 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ThemeSwitcher from '../../components/common/ThemeSwitcher';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/authService';
 
-const DON_VI = [
-    'Công an Quận 1',
-    'Công an TP. Thủ Đức',
-    'Trung tâm Giám định Pháp y Quốc gia - Phòng Hồ sơ',
-    'Nhà xác Bệnh viện Chợ Rẫy',
-    'Nhà xác Trung tâm',
-    'Phòng Công nghệ thông tin',
-    'Người dân / Thân nhân (tự tra cứu)',
-];
 const LAST_USER = 'qltldt.lastUser';
+const GENERIC_LOGIN_ERROR = 'Thông tin đăng nhập hoặc mật khẩu không chính xác';
+const CITIZEN_UNIT = 'Người dân / Thân nhân (tự tra cứu)';
 
-// Ngôi sao 5 cánh của logo
-const STAR = Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 === 0 ? 9 : 3.8;
-    return `${(32 + r * Math.cos(a)).toFixed(2)},${(31 + r * Math.sin(a)).toFixed(2)}`;
-}).join(' ');
+type CitizenMode = 'password' | 'otp' | 'register' | 'set_password';
 
 export default function Login() {
     const nav = useNavigate();
-    const [user, setUser] = useState(() => localStorage.getItem(LAST_USER) ?? '');
+
+    const [citizenMode, setCitizenMode] = useState<CitizenMode>('password');
+    const [cccd, setCccd] = useState(() => localStorage.getItem(LAST_USER) ?? '');
     const [pass, setPass] = useState('');
     const [showPass, setShowPass] = useState(false);
-    const [donVi, setDonVi] = useState(DON_VI[0]);
-    const [nho, setNho] = useState(true);
-    const [loi, setLoi] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [mode, setMode] = useState<'login' | 'register'>('login');
-    const [cccd, setCccd] = useState('');
+
     const [hoTen, setHoTen] = useState('');
     const [sdt, setSdt] = useState('');
     const [email, setEmail] = useState('');
     const [regPass, setRegPass] = useState('');
 
+    const [otpCode, setOtpCode] = useState('');
+    const [otpSent, setOtpSent] = useState(false);
+    const [otpCountdown, setOtpCountdown] = useState(0);
+    const [maskedPhone, setMaskedPhone] = useState<string | null>(null);
+    const [tempToken, setTempToken] = useState('');
+    const [newPass, setNewPass] = useState('');
+    const [confirmNewPass, setConfirmNewPass] = useState('');
+
+    const [loi, setLoi] = useState<string | null>(null);
+    const [info, setInfo] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [sosOpen, setSosOpen] = useState(false);
+    const [sosGps, setSosGps] = useState<string>('');
+
+    function openSosPanel() {
+        setSosOpen((v) => !v);
+        if (!sosGps && 'geolocation' in navigator) {
+            setSosGps('Đang lấy tọa độ GPS...');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    setSosGps(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
+                },
+                () => {
+                    setSosGps('Không lấy được GPS (hãy bật định vị thiết bị).');
+                },
+                { enableHighAccuracy: true, timeout: 5000 }
+            );
+        }
+    }
+
+    useEffect(() => {
+        if (otpCountdown <= 0) return;
+        const timer = window.setInterval(() => {
+            setOtpCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [otpCountdown]);
+
+    async function handleSendCitizenOtp() {
+        setLoi(null);
+        setInfo(null);
+        if (!/^\d{12}$/.test(cccd.trim())) {
+            setLoi('Số CCCD phải gồm đúng 12 chữ số.');
+            return;
+        }
+        setBusy(true);
+        try {
+            const res = await authService.requestCitizenOtp(cccd.trim());
+            setOtpSent(true);
+            setOtpCountdown(res.expiresInSeconds ?? 120);
+            setMaskedPhone(res.maskedPhone ?? '09******89');
+            setInfo(
+                res.message ||
+                    `Mã OTP 6 số đã gửi tới ${res.maskedPhone ?? 'SĐT đã đăng ký'} (hiệu lực 2–5 phút).`
+            );
+        } catch (err) {
+            setLoi(err instanceof ApiError ? err.message : GENERIC_LOGIN_ERROR);
+        } finally {
+            setBusy(false);
+        }
+    }
+
     async function submit(e: FormEvent) {
         e.preventDefault();
         setBusy(true);
         setLoi(null);
+        setInfo(null);
+
         try {
-            if (mode === 'register') {
+            if (citizenMode === 'register') {
                 if (!/^\d{12}$/.test(cccd.trim())) {
                     setLoi('Số CCCD phải gồm đúng 12 chữ số.');
                     return;
@@ -58,189 +108,409 @@ export default function Login() {
                     email: email.trim() || undefined,
                     matKhau: regPass,
                 });
-                if (nho) localStorage.setItem(LAST_USER, tk.tenDangNhap);
+                localStorage.setItem(LAST_USER, tk.tenDangNhap);
                 nav('/dashboard', { replace: true });
                 return;
             }
-            if (!user.trim() || !pass) {
-                setLoi('Vui lòng nhập tên đăng nhập và mật khẩu.');
+
+            if (citizenMode === 'otp') {
+                if (!/^\d{12}$/.test(cccd.trim())) {
+                    setLoi('Số CCCD phải gồm đúng 12 chữ số.');
+                    return;
+                }
+                if (!/^\d{6}$/.test(otpCode.trim())) {
+                    setLoi('Vui lòng nhập đúng mã OTP 6 chữ số.');
+                    return;
+                }
+                const res = await authService.verifyCitizenOtp(cccd.trim(), otpCode.trim());
+                if (res.purpose === 'set_password' && res.tempToken) {
+                    setTempToken(res.tempToken);
+                    setCitizenMode('set_password');
+                    setInfo('Xác thực OTP lần đầu thành công. Tạo mật khẩu cá nhân để hoàn tất.');
+                    return;
+                }
+                localStorage.setItem(LAST_USER, cccd.trim());
+                nav('/dashboard', { replace: true });
                 return;
             }
-            const tk = await authService.login(user.trim(), pass, donVi);
-            if (nho) localStorage.setItem(LAST_USER, tk.tenDangNhap);
-            else localStorage.removeItem(LAST_USER);
+
+            if (citizenMode === 'set_password') {
+                if (newPass.length < 6 || newPass !== confirmNewPass) {
+                    setLoi('Mật khẩu mới tối thiểu 6 ký tự và phải khớp xác nhận.');
+                    return;
+                }
+                await authService.setFirstPassword(tempToken, newPass);
+                nav('/dashboard', { replace: true });
+                return;
+            }
+
+            if (!/^\d{12}$/.test(cccd.trim()) || !pass) {
+                setLoi(GENERIC_LOGIN_ERROR);
+                return;
+            }
+            const tk = await authService.login(cccd.trim(), pass, CITIZEN_UNIT);
+            localStorage.setItem(LAST_USER, tk.tenDangNhap);
             nav('/dashboard', { replace: true });
         } catch (err) {
-            setLoi(err instanceof ApiError ? err.message : 'Có lỗi xảy ra.');
+            if (err instanceof ApiError && (err.status === 401 || err.status === 404)) {
+                setLoi(GENERIC_LOGIN_ERROR);
+            } else {
+                setLoi(err instanceof ApiError ? err.message : GENERIC_LOGIN_ERROR);
+            }
         } finally {
             setBusy(false);
         }
     }
 
+    const inputCls =
+        'w-full bg-[#060605] border border-[#2A2620] px-3.5 py-2.5 text-sm text-[#F1EFEA] noir-mono placeholder:text-[#8C8473] focus:border-[#B72C32] focus:outline-none';
+
     return (
-        <div className= "lg-page" >
-        <header className="lg-top" >
-            <div className="lg-row" >
-                <span className="lg-mono" > SECURE - GATEWAY // DVI-NATIONAL-IDENTIFICATION-TERMINAL </span>
-                    <span className = "lg-mono lg-green"> ● TRẠM TRỰC TUYẾN · NODE: VN - HAN - DVI-04 </span>
-                        </div>
-                        <nav>
-    {
-        ['Hệ thống', 'Giám định hồ sơ', 'Đồng bộ ADN & Sinh trắc', 'Tra cứu chuỗi lưu ký', 'Báo cáo & Thống kê', 'Trợ giúp (F1)'].map(
-            (m, i) => (
-                <span key= { m } className = { i === 0 ? 'on' : ''}> { m } </span>
-            ),
-          )
-}
-</nav>
-    </header>
-
-    < main className = "lg-main" >
-        <form className="lg-card" onSubmit = { submit } >
-            <div className="lg-title" > Cổng Đăng Nhập Hệ Thống Quản Trị - Phiên bản 4.2.0 - PROD </div>
-
-                < div className = "lg-body" >
-                    <svg className="lg-logo" viewBox = "0 0 64 64" width = "56" height = "56" >
-                        <rect width="64" height = "64" rx = "10" fill = "#eef2f7" />
-                            <polygon points="32,9 51,16 51,30 46,42 32,53 18,42 13,30 13,16" fill = "#0f2b4d" />
-                                <polygon points="32,15 45,20 45,30 41,39 32,47 23,39 19,30 19,20" fill = "none" stroke = "#fff" strokeWidth = "1.6" />
-                                    <polygon points={ STAR } fill = "#f2c94c" />
-                                        </svg>
-                                        < h1 > HỆ THỐNG QUẢN LÝ THI THỂ VÀ XÁC MINH DANH TÍNH </h1>
-                                            < p className = "lg-sub" >
-                                                Phần mềm quản lý hồ sơ tử thi, giám định ADN và quy trình lưu ký quốc gia(DVI)
-                                                    </p>
-
-{ loi && <div className="lg-alert" role = "alert" > { loi } </div> }
-
-{ mode === 'login' ? (
-<>
-<label className="lg-label" htmlFor = "lg-user" >
-    <span>MÃ CÁN BỘ / CCCD / TÊN ĐĂNG NHẬP < b className = "req" >* </b></span >
-        <small>Cán bộ dùng mã đơn vị · Dân dùng CCCD / SĐT </small>
-            </label>
-            < div className = "lg-input" >
-                <span>👤</span>
-                    < input id = "lg-user" value = { user } onChange = {(e) => setUser(e.target.value)}
-placeholder = "CAQ1-001 hoặc 079092000111" autoComplete = "username" />
-    </div>
-
-    < label className = "lg-label" htmlFor = "lg-pass" >
-        <span>MẬT KHẨU BẢO MẬT < b className = "req" >* </b></span >
-            <small>Cấp phát bởi BCA / BYT hoặc tự đăng ký </small>
-                </label>
-                < div className = "lg-input" >
-                    <span>🔒</span>
-                        < input id = "lg-pass" type = { showPass? 'text': 'password' } value = { pass }
-                        onChange = {(e) => setPass(e.target.value)} placeholder = "••••••••••••"
-                        autoComplete = "current-password" />
-                        <button type="button" className = "lg-eye" onClick = {() => setShowPass((v) => !v)}>👁</button>
-    </div>
-
-    < label className = "lg-label" htmlFor = "lg-dv" > <span>ĐƠN VỊ / CHI CỤC LƯU HỒ SƠ </span></label >
-        <div className="lg-input" >
-            <span>🏢</span>
-                < select id = "lg-dv" value = { donVi } onChange = {(e) => setDonVi(e.target.value)}>
-                { DON_VI.map((d) => <option key={ d } > { d } </option>) }
-                    </select>
+        <div className="noir-root noir-scanlines noir-grain min-h-screen flex flex-col lg:flex-row">
+            {/* LEFT DOSSIER SIDEBAR */}
+            <aside className="lg:w-[390px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#1E1B17] bg-[#060605] p-6 sm:p-8 flex flex-col justify-between gap-8">
+                <div>
+                    <div className="dossier-ruler mb-4" />
+                    <div className="flex items-center justify-between gap-2 text-[11px] noir-mono text-[#968D7E]">
+                        <span>DM-SYS // CỔNG CÔNG DÂN PWA</span>
+                        <span className="border border-[#2A2620] px-2 py-0.5 text-[#F1EFEA]">V4.2</span>
                     </div>
 
-                    < div className = "lg-help" style = {{ marginTop: 12 }}>
-                        <label style={ { fontSize: 12, color: 'var(--navy)' } }>
-                            <input type="checkbox" checked = { nho } onChange = {(e) => setNho(e.target.checked)} />{' '}
-                Ghi nhớ phiên làm việc trên máy trạm
-    </label>
-    < button type = "button" className = "lg-link"
-onClick = {() => window.alert('Vui lòng liên hệ quản trị viên để được cấp lại mật khẩu.')}>
-    Quên mật khẩu ?
-        </button>
-        </div>
+                    <div className="mt-6">
+                        <span className="dossier-stamp">CỔNG BÁO TIN KHẨN</span>
+                    </div>
 
-        < button className = "lg-btn" disabled = { busy } >
-        { busy? 'ĐANG XÁC THỰC...': '🛡  XÁC THỰC VÀ ĐĂNG NHẬP' }
-            </button>
-            < button type = "button" className = "lg-pki"
-onClick = {() => { setLoi(null); setMode('register'); }}>
-              🪪  ĐĂNG KÝ TÀI KHOẢN CÔNG DÂN (BẰNG CCCD)
-    </button>
-</>
-) : (
-<>
-<label className="lg-label" htmlFor="reg-cccd">
-    <span>SỐ CCCD (12 CHỮ SỐ) <b className="req">*</b></span>
-    <small>Dùng làm tên đăng nhập công dân</small>
-</label>
-<div className="lg-input">
-    <span>🪪</span>
-    <input id="reg-cccd" value={cccd} onChange={(e) => setCccd(e.target.value)} placeholder="079092000111" maxLength={12} />
-</div>
+                    <h1 className="mt-5 text-2xl sm:text-3xl font-extrabold uppercase tracking-tight leading-tight text-[#F1EFEA]">
+                        HỆ THỐNG BÁO TIN NHANH &amp; TÌM NGƯỜI MẤT TÍCH
+                    </h1>
 
-<label className="lg-label" htmlFor="reg-name">
-    <span>HỌ VÀ TÊN <b className="req">*</b></span>
-</label>
-<div className="lg-input">
-    <span>👤</span>
-    <input id="reg-name" value={hoTen} onChange={(e) => setHoTen(e.target.value)} placeholder="Nguyễn Thị Lan" />
-</div>
-
-<label className="lg-label" htmlFor="reg-sdt">
-    <span>SỐ ĐIỆN THOẠI / EMAIL <b className="req">*</b></span>
-    <small>Ít nhất 1 kênh liên hệ</small>
-</label>
-<div className="lg-input">
-    <span>📞</span>
-    <input id="reg-sdt" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="0912345678" />
-</div>
-<div className="lg-input" style={{ marginTop: 8 }}>
-    <span>✉</span>
-    <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@example.com (không bắt buộc)" />
-</div>
-
-<label className="lg-label" htmlFor="reg-pass">
-    <span>MẬT KHẨU <b className="req">*</b></span>
-    <small>Tối thiểu 6 ký tự</small>
-</label>
-<div className="lg-input">
-    <span>🔒</span>
-    <input id="reg-pass" type={showPass ? 'text' : 'password'} value={regPass} onChange={(e) => setRegPass(e.target.value)} placeholder="••••••••" />
-    <button type="button" className="lg-eye" onClick={() => setShowPass((v) => !v)}>👁</button>
-</div>
-
-<button className="lg-btn" disabled={busy}>
-    {busy ? 'ĐANG ĐĂNG KÝ...' : '✅  HOÀN TẤT ĐĂNG KÝ CÔNG DÂN'}
-</button>
-<button type="button" className="lg-pki" onClick={() => { setLoi(null); setMode('login'); }}>
-    ←  QUAY LẠI ĐĂNG NHẬP
-</button>
-</>
-) }
-
-    < div className = "lg-warn" >
-        <span>🛡</span>
-            < p >
-            <b>CẢNH BÁO BẢO MẬT PHÁP LÝ: </b>
-                Hệ thống lưu trữ dữ liệu nhân thân và nhận dạng cấp quốc gia.Mọi hành vi truy cập trái phép
-                hoặc sao chép hồ sơ lưu ký từ thi thể đều bị ghi nhật ký và xử lý theo Luật Bảo vệ bí mật nhà nước.
-              </p>
-    </div>
-
-    < div className = "lg-help" >
-        <span>🎧 Trực ban giám sát: 1900 -0909(Nhánh 2) </span>
-            < span style = {{ color: 'var(--blue)' }}> Tài liệu quy chuẩn(PDF) </span>
-                </div>
+                    <div className="mt-6 space-y-2 text-xs noir-mono text-[#968D7E]">
+                        <div className="terminal-boot-line terminal-boot-1 flex justify-between">
+                            <span>&gt; KHỞI TẠO PHIÊN BẢO MẬT .......</span>
+                            <span className="text-[#4FAE90] font-bold">OK</span>
+                        </div>
+                        <div className="terminal-boot-line terminal-boot-2 flex justify-between">
+                            <span>&gt; KẾT NỐI MÁY CHỦ XÁC THỰC .....</span>
+                            <span className="text-[#4FAE90] font-bold">OK</span>
+                        </div>
+                        <div className="terminal-boot-line terminal-boot-3 flex justify-between">
+                            <span>&gt; MÔ-ĐUN CHỤP NHANH + GPS .......</span>
+                            <span className="text-[#4FAE90] font-bold">OK</span>
+                        </div>
+                        <div className="terminal-boot-line terminal-boot-4 text-[#F1EFEA]">
+                            &gt; CHỜ ĐỊNH DANH CÔNG DÂN (CCCD) <span className="animate-pulse text-[#B72C32]">_</span>
+                        </div>
+                    </div>
                 </div>
 
-                < div className = "lg-status" >
-                    <span>TLS 1.3 / AES - 256 GCM | MÁY TRẠM: 10.24.88.192(LAN AN NINH) </span>
-                        < span > PHIÊN: SEC - VN - 9982 </span>
+                <div className="space-y-3">
+                    <div className="text-[11px] noir-mono uppercase tracking-widest text-[#8C8473]">
+                        GHI CHÚ NGHIỆP VỤ
+                    </div>
+                    <div className="dossier-dashed p-3 text-xs noir-mono text-[#CA9A4E] leading-relaxed">
+                        <strong className="text-[#F1EFEA]">TC-14 ·</strong> Sai thông tin luôn trả một thông báo chung, không lộ CCCD hay SĐT nào đã đăng ký.
+                    </div>
+                    <div className="dossier-dashed p-3 text-xs noir-mono text-[#CA9A4E] leading-relaxed">
+                        <strong className="text-[#F1EFEA]">BẢO MẬT ·</strong> Công dân chỉ xem được trạng thái tin báo của chính mình (OWN).
+                    </div>
+                </div>
+            </aside>
+
+            {/* RIGHT CITIZEN AUTHENTICATION TERMINAL */}
+            <main className="flex-1 flex flex-col items-center justify-center p-5 sm:p-10">
+                <div className="w-full max-w-xl">
+                    <div className="mb-3 flex justify-end">
+                        <ThemeSwitcher />
+                    </div>
+                    <form onSubmit={submit} className="dossier-panel dossier-corners p-6 sm:p-8">
+                        <div className="flex items-center justify-between border-b border-[#1E1B17] pb-3 mb-5 text-[11px] noir-mono">
+                            <span className="text-[#968D7E]">01 / ĐỊNH DANH CÔNG DÂN</span>
+                            <span className="text-[#B72C32] font-bold">NGUOI_DAN</span>
+                        </div>
+
+                        <h2 className="text-xl font-extrabold uppercase tracking-wide text-[#F1EFEA]">
+                            {citizenMode === 'register'
+                                ? 'ĐĂNG KÝ CÔNG DÂN MỚI'
+                                : citizenMode === 'set_password'
+                                  ? 'TẠO MẬT KHẨU CÁ NHÂN'
+                                  : 'ĐĂNG NHẬP NGƯỜI DÂN'}
+                        </h2>
+                        <p className="mt-1 mb-5 text-xs text-[#968D7E]">
+                            Dùng số CCCD đã đăng ký. Lần đầu sử dụng kích hoạt bằng OTP hoặc đăng ký tài khoản mới bên dưới.
+                        </p>
+
+                        {loi && (
+                            <div
+                                role="alert"
+                                className="mb-4 border border-[#B72C32] bg-[#B72C32]/15 px-3.5 py-2.5 text-xs noir-mono text-[#F1EFEA]"
+                            >
+                                [ERR] {loi}
                             </div>
-                            </form>
-                            </main>
+                        )}
+                        {info && (
+                            <div className="mb-4 border border-[#4FAE90] bg-[#4F817A]/15 px-3.5 py-2.5 text-xs noir-mono text-[#F1EFEA]">
+                                [SYS] {info}
+                            </div>
+                        )}
 
-                            < footer className = "lg-bottom" >
-                                <span className="lg-mono" >● CƠ QUAN CHỦ QUẢN: LIÊN BỘ Y TẾ & BỘ CÔNG AN VIỆT NAM </span>
-                                    < span > TRUNG TÂM DỮ LIỆU ĐỊNH DANH NẠN NHÂN THIÊN TAI VÀ THẢM HỌA(DVI VIETNAM) </span>
-                                        </footer>
+                        <div className="space-y-4">
+                            {citizenMode !== 'set_password' && citizenMode !== 'register' && (
+                                <div>
+                                    <label className="block text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                                        SỐ CCCD (12 SỐ)
+                                    </label>
+                                    <input
+                                        className={inputCls}
+                                        inputMode="numeric"
+                                        maxLength={12}
+                                        value={cccd}
+                                        onChange={(e) => setCccd(e.target.value.replace(/\D/g, ''))}
+                                        placeholder="079092000111"
+                                        autoComplete="username"
+                                    />
+                                </div>
+                            )}
+
+                            {(citizenMode === 'password' || citizenMode === 'otp') && (
+                                <div>
+                                    <div className="text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                                        HÌNH THỨC ĐĂNG NHẬP
+                                    </div>
+                                    <div className="grid grid-cols-2 border border-[#2A2620] bg-[#0C0B0A]">
+                                        <button
+                                            type="button"
+                                            onClick={() => { setCitizenMode('password'); setLoi(null); }}
+                                            className={`py-2.5 text-xs noir-mono font-bold uppercase ${
+                                                citizenMode === 'password'
+                                                    ? 'bg-[#B72C32] text-[#F1EFEA]'
+                                                    : 'bg-[#0C0B0A] text-[#968D7E] hover:text-[#F1EFEA]'
+                                            }`}
+                                        >
+                                            MẬT KHẨU
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setCitizenMode('otp'); setLoi(null); }}
+                                            className={`py-2.5 text-xs noir-mono font-bold uppercase border-l border-[#2A2620] ${
+                                                citizenMode === 'otp'
+                                                    ? 'bg-[#B72C32] text-[#F1EFEA]'
+                                                    : 'bg-[#0C0B0A] text-[#968D7E] hover:text-[#F1EFEA]'
+                                            }`}
+                                        >
+                                            OTP QUA SMS
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {citizenMode === 'password' && (
+                                <>
+                                    <div>
+                                        <label className="block text-[11px] noir-mono uppercase tracking-wider text-[#968D7E] mb-1.5">
+                                            MẬT KHẨU
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                className={inputCls}
+                                                type={showPass ? 'text' : 'password'}
+                                                value={pass}
+                                                onChange={(e) => setPass(e.target.value)}
+                                                placeholder="••••••••••••"
+                                                autoComplete="current-password"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPass((v) => !v)}
+                                                className="absolute right-3 top-2.5 bg-transparent border-0 text-xs noir-mono text-[#968D7E] hover:text-[#F1EFEA]"
+                                            >
+                                                {showPass ? 'ẨN' : 'HIỆN'}
+                                            </button>
                                         </div>
-  );
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={busy}
+                                        className="w-full bg-[#B72C32] hover:bg-[#9c2227] py-3 text-xs noir-mono font-bold uppercase tracking-widest text-[#F1EFEA] noir-glow-red transition disabled:opacity-50"
+                                    >
+                                        {busy ? 'ĐANG XÁC THỰC...' : 'ĐĂNG NHẬP'}
+                                    </button>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => { setCitizenMode('otp'); setLoi(null); }}
+                                            className="border border-[#2A2620] bg-[#151310] hover:border-[#CA9A4E] py-2.5 text-[11px] noir-mono uppercase tracking-wider text-[#F1EFEA]"
+                                        >
+                                            LẦN ĐẦU · KÍCH HOẠT BẰNG OTP
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => { setCitizenMode('register'); setLoi(null); }}
+                                            className="border border-[#2A2620] bg-[#151310] hover:border-[#739B65] py-2.5 text-[11px] noir-mono uppercase tracking-wider text-[#F1EFEA]"
+                                        >
+                                            ĐĂNG KÝ TÀI KHOẢN MỚI
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+
+                            {citizenMode === 'otp' && (
+                                <>
+                                    <div className="flex gap-2">
+                                        <input
+                                            className={inputCls}
+                                            inputMode="numeric"
+                                            maxLength={6}
+                                            value={otpCode}
+                                            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                                            placeholder="MÃ OTP 6 SỐ"
+                                        />
+                                        <button
+                                            type="button"
+                                            disabled={busy || otpCountdown > 0}
+                                            onClick={handleSendCitizenOtp}
+                                            className="shrink-0 border border-[#C49A45] bg-[#151310] px-4 text-xs noir-mono font-bold text-[#CA9A4E] hover:bg-[#1E1B17] disabled:opacity-50"
+                                        >
+                                            {otpCountdown > 0 ? `${otpCountdown}S` : 'GỬI OTP'}
+                                        </button>
+                                    </div>
+                                    {maskedPhone && (
+                                        <p className="text-[11px] noir-mono text-[#4FAE90]">
+                                            &gt; SĐT ĐÃ CHE: {maskedPhone} · HIỆU LỰC 2–5 PHÚT
+                                        </p>
+                                    )}
+                                    <button
+                                        type="submit"
+                                        disabled={busy || !otpSent}
+                                        className="w-full bg-[#B72C32] py-3 text-xs noir-mono font-bold uppercase tracking-widest text-[#F1EFEA] noir-glow-red disabled:opacity-50"
+                                    >
+                                        {busy ? 'ĐANG KIỂM TRA...' : 'XÁC THỰC OTP & ĐĂNG NHẬP'}
+                                    </button>
+                                </>
+                            )}
+
+                            {citizenMode === 'set_password' && (
+                                <>
+                                    <input
+                                        className={inputCls}
+                                        type="password"
+                                        value={newPass}
+                                        onChange={(e) => setNewPass(e.target.value)}
+                                        placeholder="MẬT KHẨU MỚI (TỐI THIỂU 6 KÝ TỰ)"
+                                    />
+                                    <input
+                                        className={inputCls}
+                                        type="password"
+                                        value={confirmNewPass}
+                                        onChange={(e) => setConfirmNewPass(e.target.value)}
+                                        placeholder="XÁC NHẬN MẬT KHẨU MỚI"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={busy}
+                                        className="w-full bg-[#739B65] py-3 text-xs noir-mono font-bold uppercase tracking-widest text-[#060605]"
+                                    >
+                                        {busy ? 'ĐANG LƯU...' : 'LƯU MẬT KHẨU & VÀO HỆ THỐNG'}
+                                    </button>
+                                </>
+                            )}
+
+                            {citizenMode === 'register' && (
+                                <>
+                                    <input
+                                        className={inputCls}
+                                        inputMode="numeric"
+                                        maxLength={12}
+                                        value={cccd}
+                                        onChange={(e) => setCccd(e.target.value.replace(/\D/g, ''))}
+                                        placeholder="SỐ CCCD (12 CHỮ SỐ) *"
+                                    />
+                                    <input
+                                        className={inputCls}
+                                        value={hoTen}
+                                        onChange={(e) => setHoTen(e.target.value)}
+                                        placeholder="HỌ VÀ TÊN *"
+                                    />
+                                    <input
+                                        className={inputCls}
+                                        value={sdt}
+                                        onChange={(e) => setSdt(e.target.value)}
+                                        placeholder="SỐ ĐIỆN THOẠI *"
+                                    />
+                                    <input
+                                        className={inputCls}
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="EMAIL (KHÔNG BẮT BUỘC)"
+                                    />
+                                    <input
+                                        className={inputCls}
+                                        type={showPass ? 'text' : 'password'}
+                                        value={regPass}
+                                        onChange={(e) => setRegPass(e.target.value)}
+                                        placeholder="MẬT KHẨU (TỐI THIỂU 6 KÝ TỰ) *"
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={busy}
+                                        className="w-full bg-[#B72C32] py-3 text-xs noir-mono font-bold uppercase tracking-widest text-[#F1EFEA] noir-glow-red"
+                                    >
+                                        {busy ? 'ĐANG ĐĂNG KÝ...' : 'HOÀN TẤT ĐĂNG KÝ CÔNG DÂN'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setCitizenMode('password'); setLoi(null); }}
+                                        className="w-full border border-[#2A2620] bg-[#060605] py-2.5 text-[11px] noir-mono uppercase text-[#968D7E] hover:text-[#F1EFEA]"
+                                    >
+                                        ← QUAY LẠI ĐĂNG NHẬP
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </form>
+
+                    {/* Nút Báo Khẩn Cấp ngoài màn hình đăng nhập */}
+                    <div className="mt-4 dossier-panel p-5 sm:p-6 border-[#B72C32] text-center">
+                        <div>
+                            <div className="text-xs noir-mono font-bold uppercase tracking-widest text-[#B72C32]">
+                                TÌNH HUỐNG KHẨN CẤP TẠI HIỆN TRƯỜNG
+                            </div>
+                            <div className="mt-1 text-xs text-[#968D7E]">
+                                Phát hiện sự việc nghiêm trọng cần hỗ trợ ngay lập tức.
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <a
+                                href="tel:113"
+                                className="flex items-center justify-center border border-[#B72C32] bg-[#B72C32] px-5 py-3.5 text-sm noir-mono font-extrabold uppercase tracking-widest text-[#F1EFEA] noir-glow-red"
+                            >
+                                GỌI KHẨN 113
+                            </a>
+                            <button
+                                type="button"
+                                onClick={openSosPanel}
+                                className="flex items-center justify-center border border-[#2A2620] bg-[#151310] px-5 py-3.5 text-sm noir-mono font-extrabold uppercase tracking-widest text-[#F1EFEA] hover:border-[#B72C32]"
+                            >
+                                {sosOpen ? 'ĐÓNG BÁO KHẨN' : 'BÁO KHẨN CẤP'}
+                            </button>
+                        </div>
+
+                        {sosOpen && (
+                            <div className="mt-4 border-t border-[#1E1B17] pt-3 space-y-2 text-xs noir-mono text-center">
+                                <div className="text-[#F1EFEA]">
+                                    <strong>TỌA ĐỘ GPS HIỆN TẠI:</strong>{' '}
+                                    <span className="text-[#4FAE90]">{sosGps || 'Chưa xác định'}</span>
+                                </div>
+                                <p className="text-[#968D7E]">
+                                    Để gửi ảnh hiện trường trực tiếp về đồn công an gần nhất, vui lòng đăng nhập CCCD hoặc kích hoạt OTP nhanh ở khung trên.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </main>
+        </div>
+    );
 }

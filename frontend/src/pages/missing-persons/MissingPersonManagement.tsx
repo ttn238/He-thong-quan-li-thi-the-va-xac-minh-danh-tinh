@@ -71,13 +71,10 @@ const MissingPersonManagement: React.FC = () => {
   const [editingPerson, setEditingPerson] = useState<MissingPerson | null>(null);
   const requestSeqRef = useRef(0);
 
-  const currentUser = authHelper.getCurrentUser();
-  const canCreate = authHelper.isOfficer() || authHelper.isApprover() || authHelper.isCitizen();
+  const canCreate = authHelper.isOfficer() || authHelper.isApprover();
   const canEditRow = (p: MissingPerson) =>
     p.trangThai !== 'DaDong' &&
-    (authHelper.isOfficer() ||
-      authHelper.isApprover() ||
-      (authHelper.isCitizen() && (!p.maNguoiTao || p.maNguoiTao === currentUser?.maTaiKhoan)));
+    (authHelper.isOfficer() || authHelper.isApprover());
 
   const fetchData = useCallback(async (f: MissingPersonFilterParams) => {
     const requestId = ++requestSeqRef.current;
@@ -117,13 +114,18 @@ const MissingPersonManagement: React.FC = () => {
   const totalPages = result?.totalPages ?? 1;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--noir-border)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-1">👤 Quản lý Hồ sơ Người mất tích</h1>
-          <p className="text-sm text-slate-500">
-            Lọc đa tiêu chí: giới tính, trạng thái, khoảng độ tuổi, thời gian và địa bàn mất tích
+          <p className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-accent)]">
+            02 / TRA CỨU CỘNG ĐỒNG
+          </p>
+          <h1 className="mt-1 text-2xl font-extrabold uppercase tracking-tight text-[var(--noir-text)]">
+            Tra cứu Hồ sơ Người mất tích
+          </h1>
+          <p className="mt-1 text-xs noir-mono text-[var(--noir-muted)]">
+            Tra cứu thông tin người mất tích theo họ tên, độ tuổi, thời gian và địa bàn; gửi tin báo ngay nếu bạn có manh mối.
           </p>
         </div>
         {canCreate && (
@@ -145,8 +147,8 @@ const MissingPersonManagement: React.FC = () => {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 mb-4 text-sm">
-          ⚠️ {error}
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 mb-4 text-sm">
+          [ERR] {error}
         </div>
       )}
 
@@ -160,7 +162,7 @@ const MissingPersonManagement: React.FC = () => {
             </>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {/* Thống kê nhanh theo trạng thái */}
           {STATUS_OPTIONS.filter(o => o.value).map(opt => {
             const count = persons.filter(p => p.trangThai === opt.value).length;
@@ -168,8 +170,7 @@ const MissingPersonManagement: React.FC = () => {
             return (
               <span
                 key={opt.value}
-                className="text-xs px-2 py-1 rounded-full font-medium"
-                style={{ backgroundColor: `${opt.color}18`, color: opt.color }}
+                className="border border-[var(--noir-border)] bg-[var(--noir-raised)] px-2.5 py-1 text-[11px] noir-mono font-bold uppercase text-[var(--noir-text)]"
               >
                 {opt.label}: {count}
               </span>
@@ -178,114 +179,95 @@ const MissingPersonManagement: React.FC = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-800 text-white">
-                <th className="px-4 py-3 text-left font-semibold w-16">Mã HS</th>
-                <th className="px-4 py-3 text-left font-semibold">Họ và tên</th>
-                <th className="px-4 py-3 text-left font-semibold w-20">Giới tính</th>
-                <th className="px-4 py-3 text-left font-semibold w-28">Ngày sinh</th>
-                <th className="px-4 py-3 text-left font-semibold w-20">Độ tuổi</th>
-                <th className="px-4 py-3 text-left font-semibold w-36">Thời gian mất tích</th>
-                <th className="px-4 py-3 text-left font-semibold">Nơi mất tích</th>
-                <th className="px-4 py-3 text-left font-semibold w-36">Trạng thái</th>
-                <th className="px-4 py-3 text-center font-semibold w-20">Thân nhân</th>
-                <th className="px-4 py-3 text-center font-semibold w-28">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                      Đang tải dữ liệu...
-                    </div>
-                  </td>
-                </tr>
-              )}
-              {!loading && persons.length === 0 && (
-                <tr>
-                  <td colSpan={10} className="px-4 py-14 text-center text-slate-400">
-                    <div className="text-4xl mb-2">🔍</div>
-                    <div className="font-medium">Không tìm thấy hồ sơ nào phù hợp với bộ lọc</div>
-                    <div className="text-xs mt-1">Thử thay đổi tiêu chí tìm kiếm hoặc đặt lại bộ lọc</div>
-                  </td>
-                </tr>
-              )}
-              {!loading && persons.map((person, idx) => (
-                <tr
-                  key={person.maHoSoMatTich}
-                  onClick={() => setSelectedId(selectedId === person.maHoSoMatTich ? null : person.maHoSoMatTich)}
-                  className={`border-t border-slate-100 cursor-pointer transition-colors ${
-                    selectedId === person.maHoSoMatTich
-                      ? 'bg-blue-50 border-blue-100'
-                      : idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/40 hover:bg-slate-100'
-                  }`}
-                >
-                  <td className="px-4 py-3 text-slate-500 font-mono text-xs">{person.maHoSoMatTich}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-slate-900">{person.hoTen}</div>
-                    {person.dacDiemNhanDang && (
-                      <div className="text-xs text-slate-400 truncate max-w-[200px]" title={person.dacDiemNhanDang}>
-                        {person.dacDiemNhanDang}
-                      </div>
+      {/* Dossier List (Noir / Brutalist UI Kit) */}
+      <div className="space-y-3">
+        {loading && (
+          <div className="dossier-panel p-8 text-center text-xs noir-mono text-[var(--noir-muted)]">
+            &gt; ĐANG TẢI DỮ LIỆU HỒ SƠ...
+          </div>
+        )}
+
+        {!loading && persons.length === 0 && (
+          <div className="dossier-panel p-10 text-center">
+            <div className="text-sm font-bold uppercase tracking-wider text-[var(--noir-text)]">
+              KHÔNG TÌM THẤY HỒ SƠ NÀO PHÙ HỢP VỚI BỘ LỌC
+            </div>
+            <div className="mt-1 text-xs noir-mono text-[var(--noir-muted)]">
+              Thử thay đổi tiêu chí tìm kiếm hoặc đặt lại bộ lọc.
+            </div>
+          </div>
+        )}
+
+        {!loading && persons.map((person) => {
+          const isSelected = selectedId === person.maHoSoMatTich;
+          return (
+            <div
+              key={person.maHoSoMatTich}
+              onClick={() => setSelectedId(isSelected ? null : person.maHoSoMatTich)}
+              className={`dossier-panel cursor-pointer p-4 sm:p-5 transition ${
+                isSelected ? 'dossier-corners border-[var(--noir-accent)]' : 'hover:border-[var(--noir-border-hover)]'
+              }`}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="border border-[var(--noir-border)] bg-[var(--noir-raised)] px-2 py-0.5 text-[11px] noir-mono font-bold text-[var(--noir-brass)]">
+                      HS #{person.maHoSoMatTich}
+                    </span>
+                    <span className="text-base font-extrabold uppercase tracking-tight text-[var(--noir-text)]">
+                      {person.hoTen}
+                    </span>
+                    <span className="border border-[var(--noir-accent)] px-2 py-0.5 text-[10px] noir-mono font-bold uppercase text-[var(--noir-accent)] whitespace-nowrap">
+                      {person.nhanTrangThai || person.trangThai}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs noir-mono text-[var(--noir-muted)]">
+                    <span>{genderLabel(person.gioiTinh)} · {calcAge(person.ngaySinh)} ({formatDate(person.ngaySinh)})</span>
+                    <span>Mất tích: {formatDateTime(person.thoiGianMatTich)}</span>
+                    {person.nguoiThans.length > 0 && (
+                      <span className="text-[var(--noir-green)]">{person.nguoiThans.length} thân nhân</span>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-700">{genderLabel(person.gioiTinh)}</td>
-                  <td className="px-4 py-3 text-slate-700 text-xs">{formatDate(person.ngaySinh)}</td>
-                  <td className="px-4 py-3 text-slate-700 text-xs">{calcAge(person.ngaySinh)}</td>
-                  <td className="px-4 py-3 text-slate-700 text-xs">{formatDateTime(person.thoiGianMatTich)}</td>
-                  <td className="px-4 py-3 text-slate-700">
-                    <div className="truncate max-w-[180px]" title={person.noiMatTich ?? ''}>
-                      {person.noiMatTich ?? '-'}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={person.trangThai} label={person.nhanTrangThai} />
-                  </td>
-                  <td className="px-4 py-3 text-center text-slate-600 text-xs">
-                    {person.nguoiThans.length > 0 ? (
-                      <span className="bg-slate-100 px-2 py-0.5 rounded-full font-medium">
-                        {person.nguoiThans.length} người
-                      </span>
-                    ) : '-'}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDetailModalId(person.maHoSoMatTich);
-                        }}
-                        className="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-700 transition"
-                      >
-                        Chi tiết
-                      </button>
-                      {canEditRow(person) && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingPerson(person);
-                            setFormOpen(true);
-                          }}
-                          className="rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 transition"
-                        >
-                          Sửa
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+
+                  <div className="text-xs text-[var(--noir-text)]">
+                    <span className="noir-mono text-[var(--noir-muted)]">ĐỊA BÀN: </span>
+                    {person.noiMatTich ?? 'Chưa cập nhật'}
+                    {person.dacDiemNhanDang && (
+                      <span className="text-[var(--noir-muted)]"> · {person.dacDiemNhanDang}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDetailModalId(person.maHoSoMatTich);
+                    }}
+                    className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-3.5 py-2 text-xs noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)] transition"
+                  >
+                    CHI TIẾT
+                  </button>
+                  {canEditRow(person) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingPerson(person);
+                        setFormOpen(true);
+                      }}
+                      className="border border-[var(--noir-brass)] bg-[var(--noir-surface)] px-3.5 py-2 text-xs noir-mono font-bold uppercase text-[var(--noir-brass)] hover:bg-[var(--noir-raised)] transition"
+                    >
+                      SỬA
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
 
         {/* Expanded detail row */}
         {selectedId !== null && (() => {
