@@ -1,9 +1,12 @@
 using DeathManagement.API.DTOs.Handover;
 using DeathManagement.API.DTOs.User;
 using DeathManagement.API.Entities;
+using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -12,6 +15,7 @@ namespace DeathManagement.API.Controllers;
 /// Lập phiếu (sp_LapBanGiao) -> KIEMTRA -> GIAO -> XACNHAN | HUY (sp_BuocBanGiao) (Task 7.10 — QLTT-76).
 /// </summary>
 [ApiController]
+[Authorize]
 [Route("api/handovers")]
 [Route("api/v1/handovers")]
 public class HandoverController : ControllerBase
@@ -27,6 +31,7 @@ public class HandoverController : ControllerBase
     /// Lấy danh mục trạng thái và quy tắc chuyển bước hợp lệ của quy trình bàn giao
     /// </summary>
     [HttpGet("status-rules")]
+    [RequirePermission(ResourceHandover, ActionView)]
     public IActionResult GetStatusRules()
     {
         var rules = Handover.ValidStatuses.Select(s => new
@@ -49,6 +54,7 @@ public class HandoverController : ControllerBase
     /// Lấy danh sách phiếu bàn giao có phân trang và lọc (Yêu cầu quyền HANDOVER:VIEW)
     /// </summary>
     [HttpGet]
+    [RequirePermission(ResourceHandover, ActionView)]
     public async Task<ActionResult<PagedResult<HandoverDto>>> GetPaged([FromQuery] HandoverFilterRequest filter)
     {
         try
@@ -66,6 +72,7 @@ public class HandoverController : ControllerBase
     /// Lấy danh sách các ca đã duyệt xác minh (v_CapDaXacDinh) và đủ điều kiện lập bàn giao (DaXacDinh)
     /// </summary>
     [HttpGet("eligible")]
+    [RequirePermission(ResourceHandover, ActionView)]
     public async Task<ActionResult<List<HandoverEligibleCaseDto>>> GetEligibleCases()
     {
         var items = await _handoverService.GetEligibleCasesAsync();
@@ -76,6 +83,7 @@ public class HandoverController : ControllerBase
     /// Lấy chi tiết một phiếu bàn giao theo mã định danh (Yêu cầu quyền HANDOVER:VIEW)
     /// </summary>
     [HttpGet("{id:long}")]
+    [RequirePermission(ResourceHandover, ActionView)]
     public async Task<ActionResult<HandoverDto>> GetById(long id)
     {
         try
@@ -96,6 +104,7 @@ public class HandoverController : ControllerBase
     /// Lấy danh sách phiếu bàn giao gắn với một hồ sơ thi thể (Yêu cầu quyền HANDOVER:VIEW)
     /// </summary>
     [HttpGet("body/{maHoSoThiThe:long}")]
+    [RequirePermission(ResourceHandover, ActionView)]
     public async Task<ActionResult<List<HandoverDto>>> GetByBodyId(long maHoSoThiThe)
     {
         try
@@ -113,6 +122,7 @@ public class HandoverController : ControllerBase
     /// Lập phiếu bàn giao thi thể mới qua sp_LapBanGiao (Yêu cầu quyền HANDOVER:CREATE)
     /// </summary>
     [HttpPost]
+    [RequirePermission(ResourceHandover, ActionCreate)]
     public async Task<ActionResult<HandoverDto>> Create([FromBody] CreateHandoverRequest request)
     {
         if (!ModelState.IsValid)
@@ -141,6 +151,7 @@ public class HandoverController : ControllerBase
     /// Thực hiện một bước trong quy trình bàn giao qua sp_BuocBanGiao (KIEMTRA / GIAO / XACNHAN / HUY)
     /// </summary>
     [HttpPost("{id:long}/step")]
+    [RequireAnyPermission("HANDOVER:UPDATE", "HANDOVER:HANDOVER", "HANDOVER:CONFIRM", "HANDOVER:CREATE")]
     public async Task<ActionResult<HandoverDto>> ExecuteStep(long id, [FromBody] HandoverStepRequest request)
     {
         if (!ModelState.IsValid)
@@ -153,6 +164,7 @@ public class HandoverController : ControllerBase
     /// Bước 1: Kiểm tra hồ sơ bàn giao (ChoBanGiao -> DangKiemTra, yêu cầu HANDOVER:UPDATE)
     /// </summary>
     [HttpPost("{id:long}/inspect")]
+    [RequirePermission(ResourceHandover, ActionUpdate)]
     public Task<ActionResult<HandoverDto>> Inspect(long id) =>
         RunStepAsync(() => _handoverService.InspectAsync(id));
 
@@ -160,6 +172,7 @@ public class HandoverController : ControllerBase
     /// Bước 2: Giao thi thể cho thân nhân (DangKiemTra -> DaGiao, yêu cầu HANDOVER:HANDOVER)
     /// </summary>
     [HttpPost("{id:long}/deliver")]
+    [RequireAnyPermission("HANDOVER:HANDOVER", "HANDOVER:UPDATE")]
     public Task<ActionResult<HandoverDto>> Deliver(long id, [FromBody] HandoverStepRequest? request = null) =>
         RunStepAsync(() => _handoverService.DeliverAsync(id, request?.DiaDiem));
 
@@ -167,6 +180,7 @@ public class HandoverController : ControllerBase
     /// Bước 3: Xác nhận hoàn tất bàn giao (DaGiao -> DaXacNhan, trigger tự chuyển thi thể sang DaBanGiao &amp; giải phóng ngăn lạnh, yêu cầu HANDOVER:CONFIRM)
     /// </summary>
     [HttpPost("{id:long}/confirm")]
+    [RequirePermission(ResourceHandover, ActionConfirm)]
     public Task<ActionResult<HandoverDto>> Confirm(long id) =>
         RunStepAsync(() => _handoverService.ConfirmAsync(id));
 
@@ -174,6 +188,7 @@ public class HandoverController : ControllerBase
     /// Hủy phiếu bàn giao (ChoBanGiao / DangKiemTra -> Huy, yêu cầu HANDOVER:CREATE)
     /// </summary>
     [HttpPost("{id:long}/cancel")]
+    [RequirePermission(ResourceHandover, ActionCreate)]
     public Task<ActionResult<HandoverDto>> Cancel(long id) =>
         RunStepAsync(() => _handoverService.CancelAsync(id));
 

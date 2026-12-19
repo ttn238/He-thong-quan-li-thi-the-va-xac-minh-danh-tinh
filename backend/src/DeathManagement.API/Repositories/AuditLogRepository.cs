@@ -266,12 +266,10 @@ public class AuditLogRepository : IAuditLogRepository
             {
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = """
-                    SELECT tb.MaTin, tb.TieuDe, tb.TrangThai, tb.ThoiGianTao, tb.ThoiGianXuLy, tb.DiaDiem,
-                           ISNULL(tk.HoTen, N'Người báo') AS NguoiBao,
-                           ISNULL(xl.HoTen, N'') AS NguoiXuLy
+                    SELECT tb.MaTin, tb.TieuDe, tb.TrangThai, tb.NgayTiepNhan, tb.NgayCapNhat, tb.DiaDiem,
+                           ISNULL(NULLIF(tb.HoTenNguoiBao, N''), ISNULL(tk.HoTen, N'Người báo')) AS NguoiBao
                     FROM dbo.TinBao tb
-                    LEFT JOIN dbo.TaiKhoanNguoiDung tk ON tb.MaNguoiBao = tk.MaTaiKhoan
-                    LEFT JOIN dbo.TaiKhoanNguoiDung xl ON tb.MaNguoiXuLy = xl.MaTaiKhoan
+                    LEFT JOIN dbo.TaiKhoanNguoiDung tk ON tb.MaTaiKhoanTiepNhan = tk.MaTaiKhoan
                     WHERE tb.MaTinBao = @id
                     """;
                 AddDbParam(cmd, "@id", resolvedIncidentId.Value);
@@ -283,9 +281,12 @@ public class AuditLogRepository : IAuditLogRepository
                     if (string.IsNullOrEmpty(result.TrangThaiHienTai))
                         result.TrangThaiHienTai = r.GetString(2);
 
+                    var ngayTiepNhan = r.GetDateTime(3);
+                    var ngayCapNhat = r.GetDateTime(4);
+
                     events.Add(new CaseTimelineEventDto
                     {
-                        ThoiGian = r.GetDateTime(3),
+                        ThoiGian = ngayTiepNhan,
                         GiaiDoan = "TinBao",
                         TieuDe = $"Tiếp nhận tin báo {maTin}",
                         MoTa = $"{r.GetString(1)} · Địa điểm: {(r.IsDBNull(5) ? "Chưa rõ" : r.GetString(5))}",
@@ -295,16 +296,16 @@ public class AuditLogRepository : IAuditLogRepository
                         MauSac = "#0284c7"
                     });
 
-                    if (!r.IsDBNull(4))
+                    if (ngayCapNhat > ngayTiepNhan.AddSeconds(1))
                     {
                         events.Add(new CaseTimelineEventDto
                         {
-                            ThoiGian = r.GetDateTime(4),
+                            ThoiGian = ngayCapNhat,
                             GiaiDoan = "TinBao",
-                            TieuDe = $"Xử lý tin báo {maTin}",
-                            MoTa = $"Cán bộ chuyển trạng thái tin báo sang {r.GetString(2)}.",
+                            TieuDe = $"Cập nhật xử lý tin báo {maTin}",
+                            MoTa = $"Trạng thái hiện tại của tin báo: {r.GetString(2)}.",
                             TrangThai = r.GetString(2),
-                            NguoiThucHien = string.IsNullOrWhiteSpace(r.GetString(7)) ? "Cán bộ trực" : r.GetString(7),
+                            NguoiThucHien = "Cán bộ xử lý",
                             DoiTuong = $"TinBao#{resolvedIncidentId.Value}",
                             MauSac = "#0369a1"
                         });
@@ -347,10 +348,9 @@ public class AuditLogRepository : IAuditLogRepository
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = """
-                        SELECT ls.ThoiGian, v.Khu, v.Tu, v.Ngan, ISNULL(tk.HoTen, N'Hệ thống')
+                        SELECT ls.ThoiGian, v.Khu, v.Tu, v.Ngan
                         FROM dbo.LichSuLuuTru ls
                         INNER JOIN dbo.ViTriLuuTru v ON ls.MaViTri = v.MaViTri
-                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON ls.MaTaiKhoan = tk.MaTaiKhoan
                         WHERE ls.MaHoSoThiThe = @id
                         ORDER BY ls.ThoiGian ASC
                         """;
@@ -365,7 +365,7 @@ public class AuditLogRepository : IAuditLogRepository
                             TieuDe = $"Xếp / điều chuyển ngăn lưu trữ: {r.GetString(1)} - {r.GetString(2)} - {r.GetString(3)}",
                             MoTa = $"Thi thể #{resolvedBodyId.Value} được đưa vào vị trí {r.GetString(1)} / {r.GetString(2)} / {r.GetString(3)}.",
                             TrangThai = "DangLuuGiu",
-                            NguoiThucHien = r.GetString(4),
+                            NguoiThucHien = "Quản lý kho lưu trữ",
                             DoiTuong = $"HoSoThiThe#{resolvedBodyId.Value}",
                             MauSac = "#0d9488"
                         });
@@ -380,7 +380,7 @@ public class AuditLogRepository : IAuditLogRepository
                                m.MaHoSoMatTich, m.HoTen, ISNULL(tk.HoTen, N'Hệ thống')
                         FROM dbo.DoiSanh ds
                         INNER JOIN dbo.HoSoNguoiMatTich m ON ds.MaHoSoMatTich = m.MaHoSoMatTich
-                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON ds.MaTaiKhoan = tk.MaTaiKhoan
+                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON ds.MaTaiKhoanYeuCau = tk.MaTaiKhoan
                         WHERE ds.MaHoSoThiThe = @id
                         ORDER BY ds.ThoiGianYeuCau ASC
                         """;
@@ -407,16 +407,16 @@ public class AuditLogRepository : IAuditLogRepository
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = """
-                        SELECT xm.MaXacMinh, xm.ThoiGianTao, xm.ThoiGianKetLuan, xm.PhuongPhap, xm.KetQua, xm.TrangThai,
+                        SELECT xm.MaXacMinh, xm.ThoiGian, xm.PhuongPhap, xm.KetQua, xm.TrangThai,
                                ISNULL(tk.HoTen, N'Cán bộ'),
-                               pd.ThoiGianPheDuyet, pd.TrangThai AS TrangThaiDuyet, pd.YKien, ISNULL(nd.HoTen, N'Lãnh đạo')
+                               pd.ThoiGian AS ThoiGianPheDuyet, pd.TrangThai AS TrangThaiDuyet, pd.YKien, ISNULL(nd.HoTen, N'Lãnh đạo')
                         FROM dbo.XacMinh xm
                         INNER JOIN dbo.DoiSanh ds ON xm.MaDoiSanh = ds.MaDoiSanh
-                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON xm.MaTaiKhoan = tk.MaTaiKhoan
+                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON xm.MaTaiKhoanThucHien = tk.MaTaiKhoan
                         LEFT JOIN dbo.PheDuyet pd ON xm.MaXacMinh = pd.MaXacMinh
                         LEFT JOIN dbo.TaiKhoanNguoiDung nd ON pd.MaNguoiDuyet = nd.MaTaiKhoan
                         WHERE ds.MaHoSoThiThe = @id
-                        ORDER BY xm.ThoiGianTao ASC
+                        ORDER BY xm.ThoiGian ASC
                         """;
                     AddDbParam(cmd, "@id", resolvedBodyId.Value);
                     using var r = await cmd.ExecuteReaderAsync();
@@ -424,44 +424,33 @@ public class AuditLogRepository : IAuditLogRepository
                     {
                         var maXm = r.GetInt64(0);
                         verificationIds.Add(maXm);
+                        var ketQua = r.IsDBNull(3) ? null : r.GetString(3);
+                        var trangThaiXm = r.GetString(4);
                         events.Add(new CaseTimelineEventDto
                         {
                             ThoiGian = r.GetDateTime(1),
                             GiaiDoan = "XacMinh",
-                            TieuDe = $"Mở phiên thẩm tra xác minh #{maXm}",
-                            MoTa = $"Phương pháp: {(r.IsDBNull(3) ? "Đối chiếu hồ sơ" : r.GetString(3))}",
-                            TrangThai = r.GetString(5),
-                            NguoiThucHien = r.GetString(6),
+                            TieuDe = string.IsNullOrWhiteSpace(ketQua)
+                                ? $"Mở phiên thẩm tra xác minh #{maXm}"
+                                : $"Thẩm tra xác minh #{maXm} ({ketQua})",
+                            MoTa = $"Phương pháp: {(r.IsDBNull(2) ? "Đối chiếu hồ sơ" : r.GetString(2))} · Trạng thái: {trangThaiXm}",
+                            TrangThai = ketQua ?? trangThaiXm,
+                            NguoiThucHien = r.GetString(5),
                             DoiTuong = $"XacMinh#{maXm}",
                             MauSac = "#d97706"
                         });
 
-                        if (!r.IsDBNull(2))
+                        if (!r.IsDBNull(6))
                         {
+                            var approvalStatus = r.IsDBNull(7) ? "DaDuyet" : r.GetString(7);
                             events.Add(new CaseTimelineEventDto
                             {
-                                ThoiGian = r.GetDateTime(2),
-                                GiaiDoan = "XacMinh",
-                                TieuDe = $"Kết luận xác minh #{maXm}: {(r.IsDBNull(4) ? "—" : r.GetString(4))}",
-                                MoTa = $"Trạng thái thẩm tra: {r.GetString(5)}",
-                                TrangThai = r.IsDBNull(4) ? r.GetString(5) : r.GetString(4),
-                                NguoiThucHien = r.GetString(6),
-                                DoiTuong = $"XacMinh#{maXm}",
-                                MauSac = "#ea580c"
-                            });
-                        }
-
-                        if (!r.IsDBNull(7))
-                        {
-                            var approvalStatus = r.IsDBNull(8) ? "DaDuyet" : r.GetString(8);
-                            events.Add(new CaseTimelineEventDto
-                            {
-                                ThoiGian = r.GetDateTime(7),
+                                ThoiGian = r.GetDateTime(6),
                                 GiaiDoan = "PheDuyet",
                                 TieuDe = $"Phê duyệt kết luận #{maXm}: {approvalStatus}",
-                                MoTa = r.IsDBNull(9) ? "Cấp có thẩm quyền đã phê duyệt kết luận." : r.GetString(9),
+                                MoTa = r.IsDBNull(8) ? "Cấp có thẩm quyền đã xử lý phê duyệt kết luận." : r.GetString(8),
                                 TrangThai = approvalStatus,
-                                NguoiThucHien = r.GetString(10),
+                                NguoiThucHien = r.GetString(9),
                                 DoiTuong = $"XacMinh#{maXm}",
                                 MauSac = approvalStatus == "TuChoi" ? "#dc2626" : "#16a34a"
                             });
@@ -469,17 +458,19 @@ public class AuditLogRepository : IAuditLogRepository
                     }
                 }
 
-                // 3e. BanGiao
+                // 3e. BanGiao (liên kết qua XacMinh -> DoiSanh -> MaHoSoThiThe)
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = """
-                        SELECT bg.MaBanGiao, bg.ThoiGianTao, bg.ThoiGianBanGiao, bg.TrangThai,
+                        SELECT bg.MaBanGiao, bg.ThoiGian, bg.DiaDiem, bg.TrangThai,
                                ISNULL(nt.HoTen, N'Thân nhân'), ISNULL(tk.HoTen, N'Cán bộ')
                         FROM dbo.BanGiao bg
+                        INNER JOIN dbo.XacMinh xm ON bg.MaXacMinh = xm.MaXacMinh
+                        INNER JOIN dbo.DoiSanh ds ON xm.MaDoiSanh = ds.MaDoiSanh
                         LEFT JOIN dbo.NguoiThan nt ON bg.MaNguoiThan = nt.MaNguoiThan
-                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON bg.MaTaiKhoan = tk.MaTaiKhoan
-                        WHERE bg.MaHoSoThiThe = @id
-                        ORDER BY bg.ThoiGianTao ASC
+                        LEFT JOIN dbo.TaiKhoanNguoiDung tk ON bg.MaNguoiGiao = tk.MaTaiKhoan
+                        WHERE ds.MaHoSoThiThe = @id
+                        ORDER BY bg.ThoiGian ASC
                         """;
                     AddDbParam(cmd, "@id", resolvedBodyId.Value);
                     using var r = await cmd.ExecuteReaderAsync();
@@ -491,27 +482,13 @@ public class AuditLogRepository : IAuditLogRepository
                         {
                             ThoiGian = r.GetDateTime(1),
                             GiaiDoan = "BanGiao",
-                            TieuDe = $"Lập biên bản bàn giao #{maBg}",
-                            MoTa = $"Người nhận: {r.GetString(4)}",
+                            TieuDe = $"Bàn giao thi thể #{resolvedBodyId.Value} (Biên bản #{maBg})",
+                            MoTa = $"Người nhận: {r.GetString(4)} · Địa điểm: {(r.IsDBNull(2) ? "Tại nhà xác" : r.GetString(2))}",
                             TrangThai = r.GetString(3),
                             NguoiThucHien = r.GetString(5),
                             DoiTuong = $"BanGiao#{maBg}",
                             MauSac = "#15803d"
                         });
-                        if (!r.IsDBNull(2))
-                        {
-                            events.Add(new CaseTimelineEventDto
-                            {
-                                ThoiGian = r.GetDateTime(2),
-                                GiaiDoan = "BanGiao",
-                                TieuDe = $"Hoàn tất bàn giao #{maBg}",
-                                MoTa = $"Đã bàn giao thi thể #{resolvedBodyId.Value} cho thân nhân {r.GetString(4)}.",
-                                TrangThai = r.GetString(3),
-                                NguoiThucHien = r.GetString(5),
-                                DoiTuong = $"BanGiao#{maBg}",
-                                MauSac = "#166534"
-                            });
-                        }
                     }
                 }
             }

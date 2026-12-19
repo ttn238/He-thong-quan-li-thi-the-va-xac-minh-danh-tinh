@@ -4,6 +4,7 @@ using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -25,6 +26,7 @@ public class VerificationController : ControllerBase
     /// GET /api/v1/verifications/history?maHoSoThiThe={id}&amp;maHoSoMatTich={id}
     /// </summary>
     [HttpGet("history")]
+    [RequirePermission(ResourceVerification, ActionView)]
     public async Task<ActionResult<VerificationHistoryDto>> GetHistory(
         [FromQuery] long? maHoSoThiThe = null,
         [FromQuery] long? maHoSoMatTich = null)
@@ -53,6 +55,7 @@ public class VerificationController : ControllerBase
     /// GET /api/v1/verifications/body/{maHoSoThiThe}/history
     /// </summary>
     [HttpGet("body/{maHoSoThiThe:long}/history")]
+    [RequirePermission(ResourceVerification, ActionView)]
     public Task<ActionResult<VerificationHistoryDto>> GetHistoryByBody(long maHoSoThiThe)
         => GetHistory(maHoSoThiThe: maHoSoThiThe, maHoSoMatTich: null);
 
@@ -61,6 +64,7 @@ public class VerificationController : ControllerBase
     /// GET /api/v1/verifications/missing-person/{maHoSoMatTich}/history
     /// </summary>
     [HttpGet("missing-person/{maHoSoMatTich:long}/history")]
+    [RequirePermission(ResourceVerification, ActionView)]
     public Task<ActionResult<VerificationHistoryDto>> GetHistoryByMissingPerson(long maHoSoMatTich)
         => GetHistory(maHoSoThiThe: null, maHoSoMatTich: maHoSoMatTich);
 
@@ -69,6 +73,7 @@ public class VerificationController : ControllerBase
     /// GET /api/v1/verifications/{id}
     /// </summary>
     [HttpGet("{id:long}")]
+    [RequirePermission(ResourceVerification, ActionView)]
     public async Task<ActionResult<VerificationDto>> GetById(long id)
     {
         try
@@ -98,6 +103,7 @@ public class VerificationController : ControllerBase
     /// POST /api/v1/verifications
     /// </summary>
     [HttpPost]
+    [RequirePermission(ResourceVerification, ActionCreate)]
     public async Task<ActionResult<VerificationDto>> Create([FromBody] CreateVerificationRequest request)
     {
         try
@@ -128,6 +134,7 @@ public class VerificationController : ControllerBase
     /// POST /api/v1/verifications/{id}/conclude
     /// </summary>
     [HttpPost("{id:long}/conclude")]
+    [RequirePermission(ResourceVerification, ActionConfirm)]
     public async Task<ActionResult<VerificationDto>> Conclude(long id, [FromBody] ConcludeVerificationRequest request)
     {
         try
@@ -158,6 +165,7 @@ public class VerificationController : ControllerBase
     /// POST /api/v1/verifications/{id}/approve
     /// </summary>
     [HttpPost("{id:long}/approve")]
+    [RequirePermission(ResourceVerification, ActionApprove)]
     public async Task<ActionResult<VerificationDto>> Approve(long id, [FromBody] ApproveVerificationRequest request)
     {
         try

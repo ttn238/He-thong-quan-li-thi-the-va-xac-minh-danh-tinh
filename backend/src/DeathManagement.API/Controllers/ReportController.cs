@@ -4,6 +4,7 @@ using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Controllers;
 
@@ -28,6 +29,7 @@ public class ReportController : ControllerBase
     /// GET /api/v1/reports/dashboard-charts?year=2026
     /// </summary>
     [HttpGet("dashboard-charts")]
+    [RequireAnyPermission("REPORT:VIEW", "VERIFICATION:APPROVE")]
     public async Task<ActionResult<DashboardChartsDto>> GetDashboardCharts([FromQuery] int? year = null)
     {
         try
@@ -54,6 +56,7 @@ public class ReportController : ControllerBase
     /// GET /api/v1/reports/officer-dashboard
     /// </summary>
     [HttpGet("officer-dashboard")]
+    [RequirePermission(ResourceReport, ActionView)]
     public async Task<ActionResult<OfficerDashboardSummaryDto>> GetOfficerDashboard()
     {
         try
@@ -80,6 +83,7 @@ public class ReportController : ControllerBase
     /// GET /api/v1/reports/statistics?tuNgay=...&amp;denNgay=...&amp;diaBan=...
     /// </summary>
     [HttpGet("statistics")]
+    [RequireAnyPermission("REPORT:VIEW", "VERIFICATION:APPROVE")]
     public async Task<ActionResult<ThematicStatisticsDto>> GetThematicStatistics(
         [FromQuery] ThematicStatisticsFilterRequest filter)
     {

@@ -28,6 +28,7 @@ public class CaseHistoryController : ControllerBase
     /// GET /api/v1/case-history/timeline?maHoSoThiThe=...&amp;maTinBao=...
     /// </summary>
     [HttpGet("timeline")]
+    [RequireAnyPermission("BODY:VIEW", "INCIDENT:VIEW", "AUDIT:VIEW")]
     public async Task<ActionResult<CaseTimelineResponseDto>> GetTimeline(
         [FromQuery] long? maHoSoThiThe = null,
         [FromQuery] long? maTinBao = null)

@@ -26,6 +26,7 @@
 		<Compile Include="Controllers\ImageController.cs" />
 		<Compile Include="Controllers\IncidentController.cs" />
 		<Compile Include="Controllers\MissingPersonController.cs" />
+		<Compile Include="Controllers\NotificationController.cs" />
 		<Compile Include="Controllers\ObjectController.cs" />
 		<Compile Include="Controllers\ReportController.cs" />
 		<Compile Include="Controllers\RoleController.cs" />
