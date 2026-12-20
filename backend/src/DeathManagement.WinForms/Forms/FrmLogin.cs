@@ -191,8 +191,19 @@ public partial class FrmLogin : Form
         lblLoi.Visible = false;
         try
         {
-            using var db = Program.NewDb();
-            var (ket, tk, thongBao) = await new AuthService(db).DangNhapAsync(user, txtPass.Text, cboDonVi.Text);
+            KetQuaDangNhap ket;
+            LoginResponse? tk;
+            string? thongBao;
+
+            if (WinFormsApiClient.HasApiConfigured)
+            {
+                (ket, tk, thongBao) = await WinFormsApiClient.LoginAsync(user, txtPass.Text, cboDonVi.Text);
+            }
+            else
+            {
+                using var db = Program.NewDb();
+                (ket, tk, thongBao) = await new AuthService(db).DangNhapAsync(user, txtPass.Text, cboDonVi.Text);
+            }
 
             if (ket == KetQuaDangNhap.ThanhCong)
             {
@@ -211,10 +222,10 @@ public partial class FrmLogin : Form
         catch (Exception ex)
         {
             MessageBox.Show(
-                $"Không kết nối được cơ sở dữ liệu.\n\n" +
+                $"Không kết nối được máy chủ dịch vụ.\n\n" +
                 $"Chi tiết: {ex.Message}\n\n" +
                 $"Loại lỗi: {ex.GetType().FullName}",
-                "Lỗi kết nối SQL Server",
+                "Lỗi kết nối hệ thống",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }
@@ -296,9 +307,21 @@ public partial class FrmLogin : Form
             lblErr.Text = "";
             try
             {
-                using var db = Program.NewDb();
                 var req = new RegisterCitizenRequest(txtCccd.Text, txtName.Text, txtPhone.Text, txtEmail.Text, txtRegPass.Text);
-                var (ok, msg, tk) = await new AuthService(db).DangKyCongDanAsync(req);
+                bool ok;
+                string msg;
+                LoginResponse? tk;
+
+                if (WinFormsApiClient.HasApiConfigured)
+                {
+                    (ok, msg, tk) = await WinFormsApiClient.RegisterCitizenAsync(req);
+                }
+                else
+                {
+                    using var db = Program.NewDb();
+                    (ok, msg, tk) = await new AuthService(db).DangKyCongDanAsync(req);
+                }
+
                 if (!ok || tk is null)
                 {
                     lblErr.Text = msg;

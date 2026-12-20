@@ -1,5 +1,7 @@
 using System.Data;
 using System.Drawing.Drawing2D;
+using System.Media;
+using System.Text.RegularExpressions;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
@@ -20,6 +22,10 @@ public partial class FrmDashboard : Form
     private readonly List<Button> _navButtons = new();
     private Button? _activeNav;
     private Form? _embeddedForm;
+    private Button? _btnThongBao;
+    private System.Windows.Forms.Timer? _notifTimer;
+    private readonly HashSet<long> _alertedEmergencyIds = new();
+    private bool _checkingNotifications;
 
     public FrmDashboard()
     {
@@ -86,6 +92,8 @@ public partial class FrmDashboard : Form
 
         btnDangXuat.Click += (_, _) =>
         {
+            _notifTimer?.Stop();
+            WinFormsApiClient.ClearToken();
             Session.Clear();
             DialogResult = DialogResult.Retry;
             Close();
@@ -97,11 +105,142 @@ public partial class FrmDashboard : Form
             f.ShowDialog(this);
         };
 
+        _btnThongBao = new Button
+        {
+            AutoSize = true,
+            BackColor = Color.FromArgb(239, 246, 255),
+            Cursor = Cursors.Hand,
+            FlatStyle = FlatStyle.Flat,
+            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+            ForeColor = Color.FromArgb(30, 64, 175),
+            Margin = new Padding(8, 0, 0, 0),
+            MinimumSize = new Size(124, 34),
+            Name = "btnThongBao",
+            Padding = new Padding(10, 0, 10, 0),
+            Text = "🔔 Thông báo",
+            UseVisualStyleBackColor = false
+        };
+        _btnThongBao.FlatAppearance.BorderColor = Color.FromArgb(147, 197, 253);
+        _btnThongBao.Click += (_, _) => OpenNotificationsDialog();
+        flowUser.Controls.Add(_btnThongBao);
+
         lblUserName.Text = $"👤 {tk?.HoTen ?? "Người dùng"}";
         lblUserRole.Text = $"{tk?.TenVaiTro ?? ""}" + (string.IsNullOrWhiteSpace(Session.DonVi) || isCitizen ? "" : $" · {Session.DonVi}");
         lblDateTime.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
 
+        _notifTimer = new System.Windows.Forms.Timer { Interval = 12_000 };
+        _notifTimer.Tick += async (_, _) => await PollNotificationsAsync();
+        Shown += async (_, _) =>
+        {
+            await PollNotificationsAsync();
+            _notifTimer?.Start();
+        };
+        FormClosed += (_, _) =>
+        {
+            _notifTimer?.Stop();
+            _notifTimer?.Dispose();
+        };
+
         SetActiveNav(btnHome);
+    }
+
+    private void OpenNotificationsDialog()
+    {
+        using var frm = new FrmThongBao();
+        frm.NotificationsChanged += () => UpdateBellAppearance(frm.UnreadCount, false);
+        frm.ShowDialog(this);
+        _ = PollNotificationsAsync();
+    }
+
+    private void UpdateBellAppearance(int unreadCount, bool hasEmergency)
+    {
+        if (_btnThongBao == null || IsDisposed) return;
+
+        if (hasEmergency && unreadCount > 0)
+        {
+            _btnThongBao.Text = $"🚨 KHẨN CẤP ({unreadCount})";
+            _btnThongBao.BackColor = Color.FromArgb(220, 38, 38);
+            _btnThongBao.ForeColor = Color.White;
+            _btnThongBao.FlatAppearance.BorderColor = Color.FromArgb(153, 27, 27);
+        }
+        else if (unreadCount > 0)
+        {
+            _btnThongBao.Text = $"🔔 Thông báo ({unreadCount})";
+            _btnThongBao.BackColor = Color.FromArgb(254, 243, 199);
+            _btnThongBao.ForeColor = Color.FromArgb(146, 64, 14);
+            _btnThongBao.FlatAppearance.BorderColor = Color.FromArgb(245, 158, 11);
+        }
+        else
+        {
+            _btnThongBao.Text = "🔔 Thông báo";
+            _btnThongBao.BackColor = Color.FromArgb(239, 246, 255);
+            _btnThongBao.ForeColor = Color.FromArgb(30, 64, 175);
+            _btnThongBao.FlatAppearance.BorderColor = Color.FromArgb(147, 197, 253);
+        }
+    }
+
+    private async Task PollNotificationsAsync()
+    {
+        if (_checkingNotifications || IsDisposed || Session.TaiKhoan == null) return;
+        _checkingNotifications = true;
+        try
+        {
+            NotificationFeedDto feed;
+            if (WinFormsApiClient.HasApiConfigured && WinFormsApiClient.HasToken)
+            {
+                feed = await WinFormsApiClient.GetNotificationsAsync(unreadOnly: false, limit: 20);
+            }
+            else
+            {
+                return;
+            }
+
+            var unreadEmergencies = feed.Items
+                .Where(x => !x.TrangThaiDoc && FrmThongBao.IsEmergency(x.NoiDung))
+                .ToList();
+
+            UpdateBellAppearance(feed.UnreadCount, unreadEmergencies.Count > 0);
+
+            var freshEmergency = unreadEmergencies.FirstOrDefault(x => !_alertedEmergencyIds.Contains(x.MaThongBao));
+            if (freshEmergency != null)
+            {
+                foreach (var item in unreadEmergencies)
+                    _alertedEmergencyIds.Add(item.MaThongBao);
+
+                SystemSounds.Exclamation.Play();
+                var answer = MessageBox.Show(
+                    this,
+                    $"CÓ TIN BÁO KHẨN CẤP MỚI ĐƯỢC CHUYỂN TỚI CƠ QUAN:\n\n{freshEmergency.NoiDung}\n\nBạn có muốn mở để tiếp nhận & xử lý ngay không?",
+                    "🚨 CẢNH BÁO TIN BÁO KHẨN CẤP",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button1);
+
+                if (answer == DialogResult.Yes)
+                {
+                    try { await WinFormsApiClient.MarkNotificationReadAsync(freshEmergency.MaThongBao); } catch { }
+                    var m = Regex.Match(freshEmergency.NoiDung, @"\bTB[-_]?(\d+)\b", RegexOptions.IgnoreCase);
+                    if (m.Success && int.TryParse(m.Groups[1].Value, out var incidentId)
+                        && AccessControl.Can(ResourceIncident, ActionView))
+                    {
+                        using var detail = new FrmChiTietTinBao(incidentId);
+                        detail.ShowDialog(this);
+                    }
+                    else
+                    {
+                        OpenNotificationsDialog();
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Bỏ qua lỗi mạng tạm thời khi polling nền
+        }
+        finally
+        {
+            _checkingNotifications = false;
+        }
     }
 
     private Button AddNavButton(FlowLayoutPanel parent, string text, bool visible, Action onClick)

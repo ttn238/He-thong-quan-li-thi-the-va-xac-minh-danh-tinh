@@ -177,11 +177,11 @@ public class BodyDetailTests
             Assert.Single(detail.KetQuaDoiSanh);
             Assert.Single(detail.LichSuTrangThai);
 
-            // Kiểm tra giao diện 5 Tab đầy đủ cho Cán bộ Công an
+            // Kiểm tra giao diện 6 Tab đầy đủ cho Cán bộ Công an (gồm cả Tab 6 Định danh DVI)
             using var form = new FrmChiTietThiThe(1);
             form.HienThiDuLieu(detail);
             var tabControl = Assert.Single(FindControls<System.Windows.Forms.TabControl>(form));
-            Assert.Equal(5, tabControl.TabPages.Count);
+            Assert.Equal(6, tabControl.TabPages.Count);
         }
         finally { AccessControl.PrincipalProvider = previous; }
     }
@@ -217,11 +217,11 @@ public class BodyDetailTests
             Assert.NotNull(detail.ViTriHienTai);
             Assert.Single(detail.DoVatCaNhan);
 
-            // Tab Đối sánh bị ẩn trên WinForms đối với Nhà xác (còn 4 tab)
+            // Tab Đối sánh bị ẩn trên WinForms đối với Nhà xác (còn 5 tab)
             using var form = new FrmChiTietThiThe(1);
             form.HienThiDuLieu(detail);
             var tabControl = Assert.Single(FindControls<System.Windows.Forms.TabControl>(form));
-            Assert.Equal(4, tabControl.TabPages.Count);
+            Assert.Equal(5, tabControl.TabPages.Count);
         }
         finally { AccessControl.PrincipalProvider = previous; }
     }
