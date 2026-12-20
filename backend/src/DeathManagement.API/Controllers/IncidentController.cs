@@ -45,7 +45,7 @@ public class IncidentController : ControllerBase
     {
         try
         {
-            var db = _db ?? Program.NewDb();
+            var db = _db ?? AppRuntime.NewDb();
             try
             {
                 var result = await new TinBaoService(db).LayDanhSachTinBaoAsync(request);
@@ -89,7 +89,7 @@ public class IncidentController : ControllerBase
         if (scope is not ScopeOwn and not ScopeAll)
             return StatusCode(403, new { message = "Phạm vi quyền hiện tại không cho phép tra cứu tiến trình tin báo." });
         var accountId = AccessControl.UserId;
-        var db = _db ?? Program.NewDb();
+        var db = _db ?? AppRuntime.NewDb();
         try
         {
             var rows = scope == ScopeOwn
@@ -147,7 +147,7 @@ public class IncidentController : ControllerBase
         AccessControl.Require(ResourceIncident, ActionView);
         var scope = AccessControl.ScopeOf(ResourceIncident, ActionView);
 
-        var db = _db ?? Program.NewDb();
+        var db = _db ?? AppRuntime.NewDb();
         try
         {
             var row = await db.Database.SqlQuery<IncidentDetailRow>($"""
@@ -274,7 +274,7 @@ public class IncidentController : ControllerBase
         if (status == null && feedback == null)
             return BadRequest(new { message = "Hãy chọn trạng thái hoặc nhập phản hồi cho người báo." });
 
-        var db = _db ?? Program.NewDb();
+        var db = _db ?? AppRuntime.NewDb();
         try
         {
             await new TinBaoService(db).XuLyTinBaoAsync(id, status, feedback);
@@ -373,7 +373,7 @@ public class IncidentController : ControllerBase
                 return Ok(list);
             }
 
-            await using var db = Program.NewDb();
+            await using var db = AppRuntime.NewDb();
             var items = await db.Database.SqlQuery<LoaiTinBaoDto>(
                 $"SELECT MaLoaiTinBao, TenLoaiTinBao FROM dbo.LoaiTinBao WHERE TrangThai = 1 ORDER BY MaLoaiTinBao")
                 .ToListAsync();
@@ -465,7 +465,7 @@ public class IncidentController : ControllerBase
             int uploadedCount = 0;
             if (files is { Count: > 0 } && _submitHandler == null)
             {
-                var dbToUse = _db ?? Program.NewDb();
+                var dbToUse = _db ?? AppRuntime.NewDb();
                 var disposeDb = _db == null;
                 try
                 {
@@ -554,7 +554,7 @@ public class IncidentController : ControllerBase
         if (_db != null)
             return await new TinBaoService(_db).GuiTinBaoAsync(normalized);
 
-        await using var db = Program.NewDb();
+        await using var db = AppRuntime.NewDb();
         return await new TinBaoService(db).GuiTinBaoAsync(normalized);
     }
 

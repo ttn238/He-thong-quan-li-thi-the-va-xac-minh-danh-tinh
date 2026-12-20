@@ -66,7 +66,7 @@ public class CitizenController(ICitizenService service) : ControllerBase
         if (item is null || string.IsNullOrWhiteSpace(item.AnhChanDung))
             return NotFound();
 
-        var root = Program.Config["Storage:RootPath"] ?? @"D:\DeathManagementStorage";
+        var root = AppRuntime.Config["Storage:RootPath"] ?? @"D:\DeathManagementStorage";
         var rel = item.AnhChanDung.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
         var fullPath = Path.IsPathRooted(item.AnhChanDung) && System.IO.File.Exists(item.AnhChanDung)
             ? item.AnhChanDung

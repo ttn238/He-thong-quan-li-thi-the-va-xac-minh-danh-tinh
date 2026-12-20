@@ -167,7 +167,7 @@ public sealed class IdentificationController : ControllerBase
         if (maDoiSanh <= 0)
             return BadRequest(new { message = "Mã ứng viên đối sánh không hợp lệ." });
 
-        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        await using var ownedDb = _db == null ? AppRuntime.NewDb() : null;
         var db = _db ?? ownedDb!;
 
         var match = await db.Database.SqlQuery<MatchLinkRow>($"""
@@ -221,7 +221,7 @@ public sealed class IdentificationController : ControllerBase
         if (request.MaHoSoThiThe <= 0 || request.MaHoSoMatTich <= 0)
             return BadRequest(new { message = "Mã hồ sơ thi thể và người mất tích phải hợp lệ." });
 
-        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        await using var ownedDb = _db == null ? AppRuntime.NewDb() : null;
         var db = _db ?? ownedDb!;
 
         var bodyImgId = await db.Images

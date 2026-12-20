@@ -23,6 +23,8 @@ import VerificationHistoryPage from '../pages/verification/VerificationHistoryPa
 import VerificationSessionPage from '../pages/verification/VerificationSessionPage';
 import HandoverPage from '../pages/handover/HandoverPage';
 import UserManagement from '../pages/users/UserManagement';
+import ObjectsPage from '../pages/objects/ObjectsPage';
+import NotificationsPage from '../pages/notifications/NotificationsPage';
 import { authService } from '../services/authService';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -45,6 +47,7 @@ export default function AppRoutes() {
                 <Route path="/missing-persons" element={<MissingPersonManagement />} />
                 <Route path="/incidents/report" element={<ReportIncident />} />
                 <Route path="/incidents/track" element={<TrackIncidentPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route
                     path="*"
                     element={
@@ -74,6 +77,7 @@ export default function AppRoutes() {
                 <Route path="/verifications/:maXacMinh" element={<VerificationSessionPage />} />
                 <Route path="/verifications/history" element={<VerificationHistoryPage />} />
                 <Route path="/handover" element={<HandoverPage />} />
+                <Route path="/objects" element={<ObjectsPage />} />
                 <Route path="/case-history" element={<CaseHistoryPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
             </Route>

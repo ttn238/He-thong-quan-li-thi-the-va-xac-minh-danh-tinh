@@ -32,7 +32,7 @@ public sealed class NotificationController : ControllerBase
             ?? throw AccessControl.NotLoggedIn(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionView);
 
         limit = Math.Clamp(limit, 1, 100);
-        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        await using var ownedDb = _db == null ? AppRuntime.NewDb() : null;
         var db = _db ?? ownedDb!;
 
         var conn = db.Database.GetDbConnection();
@@ -79,7 +79,7 @@ public sealed class NotificationController : ControllerBase
             ?? throw AccessControl.NotLoggedIn(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionView);
         if (id <= 0) return BadRequest(new { message = "Mã thông báo không hợp lệ." });
 
-        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        await using var ownedDb = _db == null ? AppRuntime.NewDb() : null;
         var db = _db ?? ownedDb!;
 
         var affected = await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -100,7 +100,7 @@ public sealed class NotificationController : ControllerBase
         var userId = AccessControl.UserId
             ?? throw AccessControl.NotLoggedIn(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionView);
 
-        await using var ownedDb = _db == null ? Program.NewDb() : null;
+        await using var ownedDb = _db == null ? AppRuntime.NewDb() : null;
         var db = _db ?? ownedDb!;
 
         var affected = await db.Database.ExecuteSqlInterpolatedAsync($"""

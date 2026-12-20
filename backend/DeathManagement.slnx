@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/DeathManagement.API/DeathManagement.API.csproj" />
+    <Project Path="src/DeathManagement.Core/DeathManagement.Core.csproj" />
+    <Project Path="src/DeathManagement.ImageApi/DeathManagement.ImageApi.csproj" />
+    <Project Path="src/DeathManagement.WinForms/DeathManagement.WinForms.csproj" />
+  </Folder>
+  <Project Path="../tests/backend/DeathManagement.Tests/DeathManagement.Tests.csproj" />
+</Solution>

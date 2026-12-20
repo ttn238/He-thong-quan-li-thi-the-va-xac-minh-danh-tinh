@@ -206,6 +206,20 @@ export function buildDefaultNavItems(): AppNavItem[] {
             visible: canViewStorage,
         },
         {
+            to: '/objects',
+            label: 'Quản lý đồ vật',
+            icon: 'body',
+            matchPrefixes: ['/objects'],
+            visible: canViewStorage,
+        },
+        {
+            to: '/notifications',
+            label: 'Thông báo',
+            icon: 'audit',
+            matchPrefixes: ['/notifications'],
+            visible: true,
+        },
+        {
             to: '/reports',
             label: 'Báo cáo & thống kê',
             icon: 'audit',

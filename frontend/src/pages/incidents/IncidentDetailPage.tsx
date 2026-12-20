@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import incidentService from '../../services/incidentService';
 import authHelper from '../../features/auth/authHelper';
+import { buildGoogleMapsUrl, buildOsmEmbedUrl, tryExtractGpsTag } from '../../utils/gpsUtils';
 import { BodyCreateModal } from '../../features/body';
 import {
   INCIDENT_FILTER_STATUS_OPTIONS,
@@ -132,8 +133,13 @@ export const IncidentDetailPage: React.FC = () => {
   const statusMeta = INCIDENT_FILTER_STATUS_OPTIONS.find((s) => s.value === detail.trangThai);
   const prioMeta = PRIORITY_OPTIONS.find((p) => p.value === detail.mucDoUuTien);
   const images = detail.tepDinhKem.filter((t) => t.laHinhAnh);
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(detail.diaDiem)}`;
-  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=102.0%2C8.0%2C110.0%2C23.5&layer=mapnik`;
+  const gpsCoords = tryExtractGpsTag(detail.diaDiem);
+  const googleMapsUrl = gpsCoords
+    ? buildGoogleMapsUrl(gpsCoords.lat, gpsCoords.lon)
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(detail.diaDiem)}`;
+  const osmEmbedUrl = gpsCoords
+    ? buildOsmEmbedUrl(gpsCoords.lat, gpsCoords.lon)
+    : `https://www.openstreetmap.org/export/embed.html?bbox=102.0%2C8.0%2C110.0%2C23.5&layer=mapnik`;
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -325,6 +331,20 @@ export const IncidentDetailPage: React.FC = () => {
                     {processingStatus === act.status ? 'Đang xử lý...' : act.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={processingStatus !== null}
+                  onClick={() => {
+                    const escalateNote = note.trim()
+                      ? `[CHUYỂN TUYẾN TRÊN] ${note.trim()}`
+                      : '[CHUYỂN TUYẾN TRÊN] Chuyển Phòng CSHS / cấp trên xử lý.';
+                    setNote(escalateNote);
+                    void handleProcess('DangXacMinh', 'Chuyển tin báo này lên tuyến trên xử lý?');
+                  }}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold transition bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50"
+                >
+                  ⬆️ Chuyển tuyến trên
+                </button>
               </div>
             </section>
           )}

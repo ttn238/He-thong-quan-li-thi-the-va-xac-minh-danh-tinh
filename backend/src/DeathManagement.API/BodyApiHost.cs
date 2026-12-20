@@ -31,7 +31,7 @@ internal static class BodyApiHost
                       .AllowAnyHeader()
                       .AllowAnyMethod());
         });
-        builder.Services.AddScoped<ApplicationDbContext>(_ => Program.NewDb());
+        builder.Services.AddScoped<ApplicationDbContext>(_ => AppRuntime.NewDb());
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IUserRepository, UserRepository>();
         builder.Services.AddScoped<IUserService, UserService>();

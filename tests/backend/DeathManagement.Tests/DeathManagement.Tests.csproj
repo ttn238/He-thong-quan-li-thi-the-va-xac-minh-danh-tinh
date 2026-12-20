@@ -17,7 +17,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\backend\src\DeathManagement.Core\DeathManagement.Core.csproj" />
     <ProjectReference Include="..\..\..\backend\src\DeathManagement.API\DeathManagement.API.csproj" />
+    <ProjectReference Include="..\..\..\backend\src\DeathManagement.WinForms\DeathManagement.WinForms.csproj" />
   </ItemGroup>
 
   <ItemGroup>

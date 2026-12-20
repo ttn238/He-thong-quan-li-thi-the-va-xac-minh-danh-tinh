@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import GpsLocationPicker from '../../components/forms/GpsLocationPicker';
 import incidentService from '../../services/incidentService';
+import { appendOrReplaceGpsTag, type WebGpsLocationResult } from '../../utils/gpsUtils';
 import {
   PRIORITY_OPTIONS,
   type IncidentPriority,
@@ -393,7 +395,18 @@ const ReportIncident: React.FC = () => {
             </div>
           </div>
 
-          {/* Địa chỉ chi tiết */}
+          {/* Định vị GPS & Địa chỉ chi tiết */}
+          <GpsLocationPicker
+            initialAddress={diaDiem}
+            onApplyLocation={(loc: WebGpsLocationResult) => {
+              if (loc.tinhThanh) setTinhThanh(loc.tinhThanh);
+              if (loc.quanHuyen) setQuanHuyen(loc.quanHuyen);
+              if (loc.xaPhuong) setXaPhuong(loc.xaPhuong);
+              const baseAddr = loc.diaChiCuThe || diaDiem;
+              setDiaDiem(appendOrReplaceGpsTag(baseAddr, loc.latitude, loc.longitude));
+            }}
+          />
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
