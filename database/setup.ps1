@@ -1,8 +1,9 @@
 param(
-    [string]$Server = "LAPTOP-QO62JG1J\SQLEXPRESS",
+    [string]$Server = "localhost\SQLEXPRESS",
     [string]$Database = "QL_XACMINHTHITHE",
     [string]$Username = "sa",
     [string]$Password = "1234567",
+    [switch]$UseIntegratedSecurity,
     [switch]$CreateDatabase,
     [switch]$IncludeTestData,
     [switch]$RunTests
@@ -13,10 +14,18 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 function Invoke-SqlFile([string]$FilePath, [string]$TargetDb) {
     Write-Host "-> Dang chay: $FilePath" -ForegroundColor Cyan
-    if ([string]::IsNullOrWhiteSpace($TargetDb)) {
-        sqlcmd -S $Server -U $Username -P $Password -C -I -b -f 65001 -i $FilePath
+    if ($UseIntegratedSecurity) {
+        if ([string]::IsNullOrWhiteSpace($TargetDb)) {
+            sqlcmd -S $Server -E -C -I -b -f 65001 -i $FilePath
+        } else {
+            sqlcmd -S $Server -E -d $TargetDb -C -I -b -f 65001 -i $FilePath
+        }
     } else {
-        sqlcmd -S $Server -U $Username -P $Password -d $TargetDb -C -I -b -f 65001 -i $FilePath
+        if ([string]::IsNullOrWhiteSpace($TargetDb)) {
+            sqlcmd -S $Server -U $Username -P $Password -C -I -b -f 65001 -i $FilePath
+        } else {
+            sqlcmd -S $Server -U $Username -P $Password -d $TargetDb -C -I -b -f 65001 -i $FilePath
+        }
     }
     if ($LASTEXITCODE -ne 0) {
         throw "Loi khi chay script: $FilePath (exit code $LASTEXITCODE)"

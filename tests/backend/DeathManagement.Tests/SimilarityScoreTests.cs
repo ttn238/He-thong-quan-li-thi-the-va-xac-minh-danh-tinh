@@ -109,10 +109,10 @@ public class SimilarityScoreTests
     }
 
     [Fact]
-    public async Task CalculateCombinedMatchScoreAsync_AppliesStandard30_25_20_15_10Weights()
+    public async Task CalculateCombinedMatchScoreAsync_MatchesDbFnTongDiemFormula_50_30_20Weights()
     {
         var service = new IdentificationService(() => Task.FromResult(new MatchingParametersDto()));
-        // 30*90 + 25*80 + 20*100 + 15*70 + 10*60 = 2700 + 2000 + 2000 + 1050 + 600 = 8350 / 100 = 83.50 (CanXacMinh)
+        // Thống nhất với dbo.fn_TongDiem: (50*90 + 30*70 + 20*60) / 100 = (4500 + 2100 + 1200) / 100 = 78.00 (CanXacMinh)
         var res = await service.CalculateCombinedMatchScoreAsync(new CombinedMatchScoreRequest
         {
             DiemThongTinCaNhan = 90m,
@@ -123,33 +123,33 @@ public class SimilarityScoreTests
             CapNhatDb = false
         });
 
-        Assert.Equal(83.50m, res.DiemDoiSanh);
+        Assert.Equal(78.00m, res.DiemDoiSanh);
         Assert.Equal("CanXacMinh", res.MucDoPhuHop);
         Assert.Equal(100m, res.TongMauSoHieuLuc);
         Assert.Contains("ThongTinCaNhan=90", res.TieuChi);
-        Assert.Contains("HinhAnh=80", res.TieuChi);
-        Assert.Contains("DacDiem=100", res.TieuChi);
+        Assert.Contains("DiaDiem=70", res.TieuChi);
+        Assert.Contains("ThoiGian=60", res.TieuChi);
     }
 
     [Fact]
-    public async Task CalculateCombinedMatchScoreAsync_WithoutImageScore_RenormalizesRemaining75Percent()
+    public async Task CalculateCombinedMatchScoreAsync_WithoutLocation_RenormalizesRemaining70Percent()
     {
         var service = new IdentificationService(() => Task.FromResult(new MatchingParametersDto()));
-        // Thiếu HinhAnh (25%) => mẫu số = 30 + 20 + 15 + 10 = 75
-        // (30*100 + 20*80 + 15*90 + 10*100) / 75 = (3000 + 1600 + 1350 + 1000) / 75 = 6950 / 75 = 92.67 (UuTien)
+        // Thiếu DiaDiem (30%) => mẫu số = 50 + 20 = 70
+        // (50*100 + 20*80) / 70 = 6600 / 70 = 94.29 (UuTien)
         var res = await service.CalculateCombinedMatchScoreAsync(new CombinedMatchScoreRequest
         {
             DiemThongTinCaNhan = 100m,
             DiemHinhAnh = null,
             DiemDacDiemNhanDang = 80m,
-            DiemDiaDiem = 90m,
-            DiemThoiGian = 100m,
+            DiemDiaDiem = null,
+            DiemThoiGian = 80m,
             CapNhatDb = false
         });
 
-        Assert.Equal(92.67m, res.DiemDoiSanh);
+        Assert.Equal(94.29m, res.DiemDoiSanh);
         Assert.Equal("UuTien", res.MucDoPhuHop);
-        Assert.Equal(75m, res.TongMauSoHieuLuc);
-        Assert.Contains("HinhAnh=-", res.TieuChi);
+        Assert.Equal(70m, res.TongMauSoHieuLuc);
+        Assert.Contains("DiaDiem=-", res.TieuChi);
     }
 }

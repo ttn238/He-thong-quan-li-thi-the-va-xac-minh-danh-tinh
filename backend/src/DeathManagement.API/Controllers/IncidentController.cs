@@ -533,6 +533,72 @@ public class IncidentController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Tiếp nhận Tin báo khẩn cấp không cần đăng nhập ([AllowAnonymous]):
+    /// nhận tọa độ GPS + ảnh hiện trường, tự tính khoảng cách Haversine tìm cơ quan gần nhất,
+    /// gán MaCoQuanTiepNhan và bắn thông báo mức ưu tiên khẩn (ThongBao).
+    /// POST /api/v1/incidents/emergency
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("emergency")]
+    [RequestSizeLimit(50 * 1024 * 1024)]
+    public async Task<ActionResult<EmergencyIncidentResponse>> SubmitEmergency(
+        [FromForm] EmergencyIncidentRequest request,
+        [FromForm] List<IFormFile>? files,
+        CancellationToken ct)
+    {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu tin báo khẩn cấp không hợp lệ." });
+
+        if (!GeoDistanceHelper.IsValidCoordinate(request.ViDo, request.KinhDo))
+            return BadRequest(new { message = "Tọa độ GPS không hợp lệ (Vĩ độ [-90, 90], Kinh độ [-180, 180])." });
+
+        var dbToUse = _db ?? AppRuntime.NewDb();
+        var disposeDb = _db == null;
+        try
+        {
+            var routing = new EmergencyRoutingService(dbToUse, new NotificationService(dbToUse));
+            var result = await routing.SubmitEmergencyAsync(request, ct);
+
+            int uploadedCount = 0;
+            if (files is { Count: > 0 })
+            {
+                var rootPath = AppRuntime.Config["Storage:RootPath"];
+                if (string.IsNullOrWhiteSpace(rootPath))
+                    rootPath = Path.Combine(AppContext.BaseDirectory, "storage");
+
+                var targetDir = Path.Combine(rootPath, "emergency", result.MaTin);
+                Directory.CreateDirectory(targetDir);
+
+                foreach (var file in files.Take(ImageHelper.MaxAnhMoiTinBao))
+                {
+                    if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
+                        continue;
+
+                    var safeName = $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}";
+                    var fullPath = Path.Combine(targetDir, safeName);
+                    await using (var fs = System.IO.File.Create(fullPath))
+                        await file.CopyToAsync(fs, ct);
+
+                    await dbToUse.Database.ExecuteSqlInterpolatedAsync($@"
+                        INSERT INTO dbo.TepTin (TenFile, DuongDan, LoaiFile, KichThuoc, MaTinBao)
+                        VALUES ({Path.GetFileName(file.FileName)}, {fullPath}, {file.ContentType}, {file.Length}, {result.MaTinBao})", ct);
+                    uploadedCount++;
+                }
+            }
+
+            return StatusCode(201, result with { SoAnhDaTaiLen = uploadedCount });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        finally
+        {
+            if (disposeDb) await dbToUse.DisposeAsync();
+        }
+    }
+
     private static GuiTinBaoRequest NormalizeRequest(GuiTinBaoRequest req) => new()
     {
         MaLoaiTinBao = req.MaLoaiTinBao,
