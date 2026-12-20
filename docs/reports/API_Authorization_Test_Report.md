@@ -25,23 +25,23 @@ Mặc định từ chối. Token JWT mang claim `role` và `perm = RESOURCE:ACTI
 
 Ký hiệu: A = ADMIN, Auth = mọi người dùng đã đăng nhập. Quyền trong ngoặc là quyền tương ứng trong ma trận (do `[Authorize(Roles=...)]` trong controller chỉ kiểm tra tên vai trò).
 
-| ID | Method + Đường dẫn | Quyền yêu cầu | Mã mong đợi: không có token | Token sai / hết hạn | Vai trò thấp (CONG_AN, CONG_AN_DUYET, NHA_XAC, NGUOI_DAN) | ADMIN |
-|---|---|---|---|---|---|---|
-| API-01 | POST /api/v1/auth/login | Công khai | 400 nếu thiếu trường, 401 sai thông tin, 423 khóa | n/a | n/a | n/a |
-| API-02 | GET /api/v1/users | A (ACCOUNT:VIEW) | 401 | 401 | 403 | 200 |
-| API-03 | GET /api/v1/users/me | Auth | 401 | 401 | 200 (chỉ dữ liệu của chính mình) | 200 |
-| API-04 | PUT /api/v1/users/me | Auth | 401 | 401 | 200 (chỉ HoTen, Email, SoDienThoai) | 200 |
-| API-05 | GET /api/v1/users/{id} | A (ACCOUNT:VIEW) | 401 | 401 | 403 | 200 / 404 |
-| API-06 | POST /api/v1/users | A (ACCOUNT:CREATE) | 401 | 401 | 403 | 201 |
-| API-07 | PUT /api/v1/users/{id} | A (ACCOUNT:UPDATE; đổi vai trò thêm PERMISSION:UPDATE) | 401 | 401 | 403 | 200 |
-| API-08 | PUT /api/v1/users/{id}/status | A (ACCOUNT:UPDATE) | 401 | 401 | 403 | 200 |
-| API-09 | PUT /api/v1/users/{id}/reset-password | A (ACCOUNT:UPDATE) | 401 | 401 | 403 | 200 |
-| API-10 | DELETE /api/v1/users/{id} | A (ACCOUNT:UPDATE, xóa mềm) | 401 | 401 | 403 | 200 |
-| API-11 | GET /api/v1/roles | A (PERMISSION:VIEW) | 401 | 401 | 403 | 200 |
-| API-12 | GET /api/v1/roles/{id} | A (PERMISSION:VIEW) | 401 | 401 | 403 | 200 / 404 |
-| API-13 | GET /api/v1/roles/permissions | A (PERMISSION:VIEW) | 401 | 401 | 403 | 200 |
-| API-14 | PUT /api/v1/roles/assign | A (PERMISSION:UPDATE) | 401 | 401 | 403 | 200 |
-| API-15 | PUT /api/v1/roles/{id}/permissions | A (PERMISSION:UPDATE) | 401 | 401 | 403 | 200 |
+| ID     | Method + Đường dẫn                    | Quyền yêu cầu                                          | Mã mong đợi: không có token                       | Token sai / hết hạn | Vai trò thấp (CONG_AN, CONG_AN_DUYET, NHA_XAC, NGUOI_DAN) | ADMIN     |
+| ------ | ------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- | ------------------- | --------------------------------------------------------- | --------- |
+| API-01 | POST /api/v1/auth/login               | Công khai                                              | 400 nếu thiếu trường, 401 sai thông tin, 423 khóa | n/a                 | n/a                                                       | n/a       |
+| API-02 | GET /api/v1/users                     | A (ACCOUNT:VIEW)                                       | 401                                               | 401                 | 403                                                       | 200       |
+| API-03 | GET /api/v1/users/me                  | Auth                                                   | 401                                               | 401                 | 200 (chỉ dữ liệu của chính mình)                          | 200       |
+| API-04 | PUT /api/v1/users/me                  | Auth                                                   | 401                                               | 401                 | 200 (chỉ HoTen, Email, SoDienThoai)                       | 200       |
+| API-05 | GET /api/v1/users/{id}                | A (ACCOUNT:VIEW)                                       | 401                                               | 401                 | 403                                                       | 200 / 404 |
+| API-06 | POST /api/v1/users                    | A (ACCOUNT:CREATE)                                     | 401                                               | 401                 | 403                                                       | 201       |
+| API-07 | PUT /api/v1/users/{id}                | A (ACCOUNT:UPDATE; đổi vai trò thêm PERMISSION:UPDATE) | 401                                               | 401                 | 403                                                       | 200       |
+| API-08 | PUT /api/v1/users/{id}/status         | A (ACCOUNT:UPDATE)                                     | 401                                               | 401                 | 403                                                       | 200       |
+| API-09 | PUT /api/v1/users/{id}/reset-password | A (ACCOUNT:UPDATE)                                     | 401                                               | 401                 | 403                                                       | 200       |
+| API-10 | DELETE /api/v1/users/{id}             | A (ACCOUNT:UPDATE, xóa mềm)                            | 401                                               | 401                 | 403                                                       | 200       |
+| API-11 | GET /api/v1/roles                     | A (PERMISSION:VIEW)                                    | 401                                               | 401                 | 403                                                       | 200       |
+| API-12 | GET /api/v1/roles/{id}                | A (PERMISSION:VIEW)                                    | 401                                               | 401                 | 403                                                       | 200 / 404 |
+| API-13 | GET /api/v1/roles/permissions         | A (PERMISSION:VIEW)                                    | 401                                               | 401                 | 403                                                       | 200       |
+| API-14 | PUT /api/v1/roles/assign              | A (PERMISSION:UPDATE)                                  | 401                                               | 401                 | 403                                                       | 200       |
+| API-15 | PUT /api/v1/roles/{id}/permissions    | A (PERMISSION:UPDATE)                                  | 401                                               | 401                 | 403                                                       | 200       |
 
 ## 3. Bộ test case (chạy lại khi có Web API)
 

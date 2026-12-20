@@ -1,0 +1,40 @@
+{
+  "name": "Cổng Báo Tin Nhanh & Xác Minh Danh Tính",
+  "short_name": "Báo Tin Nhanh",
+  "description": "Ứng dụng PWA hỗ trợ người dân báo tin nhanh, chụp ảnh hiện trường kèm GPS và tra cứu hồ sơ mất tích.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2b4d",
+  "theme_color": "#0f2b4d",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icons/pwa-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/pwa-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Báo tin / Chụp nhanh",
+      "short_name": "Chụp nhanh",
+      "description": "Mở camera báo tin kèm định vị GPS",
+      "url": "/incidents/report?mode=quick"
+    },
+    {
+      "name": "Tra cứu tin báo",
+      "short_name": "Tra cứu",
+      "description": "Theo dõi tiến trình tin báo của bạn",
+      "url": "/incidents/track"
+    }
+  ]
+}

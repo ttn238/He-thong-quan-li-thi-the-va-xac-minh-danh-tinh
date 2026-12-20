@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import authHelper from '../features/auth/authHelper';
+import EmergencyAlertOverlay from '../components/common/EmergencyAlertOverlay';
 import MainLayout, { LayoutStatusNotice, resolveCurrentRoleBadge } from './MainLayout';
 
 export interface OfficerLayoutProps {
@@ -34,6 +35,7 @@ export default function OfficerLayout({ children, pageTitle }: OfficerLayoutProp
 
     return (
         <MainLayout pageTitle={pageTitle} roleBadge={resolveCurrentRoleBadge()}>
+            <EmergencyAlertOverlay />
             {children ?? <Outlet />}
         </MainLayout>
     );

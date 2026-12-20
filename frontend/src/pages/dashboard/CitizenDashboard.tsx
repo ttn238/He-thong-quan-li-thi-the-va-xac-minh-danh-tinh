@@ -1,19 +1,39 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import LogoutButton from '../../components/common/LogoutButton';
 import { useAuth } from '../../hooks/useAuth';
 import missingPersonService from '../../services/missingPersonService';
-import {
-  MISSING_STATUS_BADGES,
-  MISSING_STATUS_LABELS,
-  type MissingPerson,
-} from '../../types/MissingPerson';
+import incidentService from '../../services/incidentService';
+import { MISSING_STATUS_LABELS, type MissingPerson } from '../../types/MissingPerson';
+import type { IncidentPriority } from '../../types/Incident';
+import { offlineIncidentQueue, type OfflineIncidentDraft } from '../../utils/offlineIncidentQueue';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export default function CitizenDashboard() {
-  const { user, donVi } = useAuth();
+  const { user } = useAuth();
   const [recentMissing, setRecentMissing] = useState<MissingPerson[]>([]);
   const [loadingMissing, setLoadingMissing] = useState(false);
   const [missingError, setMissingError] = useState<string | null>(null);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [pendingOffline, setPendingOffline] = useState<OfflineIncidentDraft[]>([]);
+  const [syncingOffline, setSyncingOffline] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  useEffect(() => {
+    offlineIncidentQueue.getAll().then(setPendingOffline).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -39,198 +59,233 @@ export default function CitizenDashboard() {
     };
   }, []);
 
+  async function handleInstallPwa() {
+    if (!installEvent) return;
+    await installEvent.prompt();
+    await installEvent.userChoice;
+    setInstallEvent(null);
+  }
+
+  async function syncOfflineQueue() {
+    if (pendingOffline.length === 0) return;
+    setSyncingOffline(true);
+    setSyncMsg(null);
+    let sent = 0;
+    for (const item of pendingOffline) {
+      try {
+        const files = item.files.map((f) => new File([f.buffer], f.name, { type: f.type }));
+        await incidentService.submitIncident(
+          {
+            maLoaiTinBao: item.maLoaiTinBao,
+            tieuDe: item.tieuDe,
+            noiDung: item.noiDung,
+            thoiGianXayRa: item.thoiGianXayRa,
+            diaDiem: item.diaDiem,
+            mucDoUuTien: item.mucDoUuTien as IncidentPriority,
+            anDanh: item.anDanh,
+            hoTenNguoiBao: item.hoTenNguoiBao,
+            soDienThoaiNguoiBao: item.soDienThoaiNguoiBao,
+          },
+          files
+        );
+        await offlineIncidentQueue.remove(item.id);
+        sent++;
+      } catch {
+        // Keep in queue if still offline
+      }
+    }
+    const remaining = await offlineIncidentQueue.getAll();
+    setPendingOffline(remaining);
+    setSyncingOffline(false);
+    setSyncMsg(
+      sent > 0
+        ? `Đã đồng bộ ${sent} tin báo tạm và xóa bộ nhớ tạm.`
+        : 'Chưa thể đồng bộ. Kiểm tra lại kết nối mạng.'
+    );
+  }
+
   if (!user) return null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6 sm:p-8">
-      {/* Banner chào mừng Công dân */}
-      <section className="rounded-2xl bg-gradient-to-r from-[#0f2b4d] to-[#1d4ed8] p-6 text-white shadow-md">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-blue-100">
-              Cổng thông tin Công dân
-            </span>
-            <h1 className="mt-2 text-2xl font-bold">Xin chào, {user.hoTen}</h1>
-            <p className="mt-1 text-sm text-blue-100">
-              Vai trò: <strong>{user.tenVaiTro}</strong>
-              {donVi ? ` · Đơn vị: ${donVi}` : ''}
-            </p>
-            <p className="mt-2 max-w-2xl text-sm text-blue-50/90">
-              Bạn có thể gửi tin báo phát hiện sự việc (hỗ trợ ẩn danh), khai báo hồ sơ người thân mất tích
-              và tra cứu thông tin hỗ trợ tìm kiếm từ cơ quan chức năng.
-            </p>
-          </div>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-extrabold uppercase tracking-tight text-[#F1EFEA]">TRANG CHỦ</h1>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              to="/incidents/report"
-              className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-300"
+        {/* Banner Cài PWA (Dashed Brass Box - Wireframe 3.1) */}
+        {installEvent && (
+          <section className="dossier-dashed flex items-center justify-between gap-4 p-4">
+            <div>
+              <div className="text-xs noir-mono font-bold uppercase text-[#CA9A4E]">
+                CÀI NHƯ ỨNG DỤNG
+              </div>
+              <p className="mt-1 text-xs text-[#968D7E]">
+                Thêm vào màn hình chính để mở toàn màn hình không thanh địa chỉ.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleInstallPwa}
+              className="shrink-0 border border-[#C49A45] bg-[#151310] px-4 py-2 text-xs noir-mono font-bold uppercase text-[#F1EFEA] hover:bg-[#1E1B17]"
             >
-              + Gửi tin báo ngay
+              CÀI ĐẶT
+            </button>
+          </section>
+        )}
+
+        {/* Hàng đợi Offline (Wireframe 3.4) */}
+        {(pendingOffline.length > 0 || syncMsg) && (
+          <section className="dossier-panel border-[#C49A45] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs noir-mono text-[#CA9A4E]">
+              <strong>HÀNG ĐỢI NGOẠI TUYẾN (INDEXEDDB):</strong>{' '}
+              {syncMsg || `Có ${pendingOffline.length} tin báo chụp nhanh đang chờ mạng để gửi.`}
+            </div>
+            {pendingOffline.length > 0 && (
+              <button
+                type="button"
+                disabled={syncingOffline}
+                onClick={syncOfflineQueue}
+                className="shrink-0 bg-[#C49A45] px-4 py-2 text-xs noir-mono font-bold uppercase text-[#060605]"
+              >
+                {syncingOffline ? 'ĐANG ĐỒNG BỘ...' : 'GỬI NGAY'}
+              </button>
+            )}
+          </section>
+        )}
+
+        {/* Giant Quick Capture + Emergency CTA (Wireframe 3.1) */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            to="/incidents/report?mode=quick"
+            className="sm:col-span-2 dossier-panel dossier-corners noir-glow-red block p-7 sm:p-9 text-center transition hover:bg-[var(--noir-raised)]"
+          >
+            <div className="mx-auto mb-3 inline-block border border-[var(--noir-accent)] px-3 py-1 text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-accent)]">
+              CHỤP NHANH HIỆN TRƯỜNG
+            </div>
+            <div className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-[var(--noir-text)]">
+              BÁO TIN / CHỤP NHANH
+            </div>
+            <div className="mt-2 text-xs noir-mono uppercase tracking-widest text-[var(--noir-muted)]">
+              1–2 CHẠM · TỰ ĐỊNH VỊ GPS
+            </div>
+          </Link>
+
+          <div className="dossier-panel border-[#B72C32] p-5 flex flex-col justify-between gap-3">
+            <div>
+              <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[#B72C32]">
+                KHẨN CẤP
+              </div>
+              <div className="mt-1 text-lg font-extrabold uppercase text-[var(--noir-text)]">
+                BÁO KHẨN CẤP
+              </div>
+              <p className="mt-1 text-xs text-[var(--noir-muted)]">
+                Gửi tin khẩn kèm GPS tới đồn công an gần nhất hoặc gọi 113 ngay.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Link
+                to="/incidents/report?mode=quick"
+                className="block w-full bg-[#B72C32] py-2.5 text-center text-xs noir-mono font-bold uppercase tracking-wider text-[#F5F3EE] noir-glow-red"
+              >
+                GỬI TIN KHẨN NGAY
+              </Link>
+              <a
+                href="tel:113"
+                className="block w-full border border-[#B72C32] bg-[var(--noir-raised)] py-2 text-center text-xs noir-mono font-bold uppercase tracking-wider text-[#B72C32]"
+              >
+                GỌI TỔNG ĐÀI 113
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Links (Phạm vi OWN) */}
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            to="/incidents/track"
+            className="dossier-panel p-4 transition hover:border-[var(--noir-accent)]"
+          >
+            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">01 / TRA CỨU</div>
+            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">TIN BÁO CỦA TÔI (OWN)</div>
+            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-accent)]">MỞ TRA CỨU &rarr;</div>
+          </Link>
+
+          <Link
+            to="/missing-persons"
+            className="dossier-panel p-4 transition hover:border-[var(--noir-green)]"
+          >
+            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">02 / KHAI BÁO</div>
+            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">NGƯỜI MẤT TÍCH</div>
+            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-green)]">MỞ HỒ SƠ &rarr;</div>
+          </Link>
+
+          <Link
+            to="/change-password"
+            className="dossier-panel p-4 transition hover:border-[var(--noir-brass)]"
+          >
+            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">03 / BẢO MẬT</div>
+            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">ĐỔI MẬT KHẨU</div>
+            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-brass)]">CÀI ĐẶT &rarr;</div>
+          </Link>
+        </section>
+
+        {/* Hồ sơ người mất tích gần đây */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs noir-mono uppercase tracking-widest text-[var(--noir-muted)]">
+              HỒ SƠ NGƯỜI MẤT TÍCH GẦN ĐÂY
+            </span>
+            <Link
+              to="/missing-persons"
+              className="border border-[var(--noir-border-hover)] px-2.5 py-1 text-[11px] noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)]"
+            >
+              XEM TẤT CẢ
             </Link>
-            <LogoutButton style={{ padding: '10px 18px' }} />
           </div>
-        </div>
-      </section>
 
-      {/* Chức năng chính dành cho Người dân */}
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">
-          Dịch vụ dành cho Công dân
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Link
-            to="/incidents/report"
-            className="group block rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-500 hover:shadow-md"
-          >
-            <div className="mb-2 text-2xl">📢</div>
-            <div className="font-bold text-slate-900 transition group-hover:text-blue-600">
-              Gửi tin báo sự việc
+          {loadingMissing && (
+            <div className="dossier-panel p-5 text-xs noir-mono text-[var(--noir-muted)]">
+              &gt; ĐANG TẢI DỮ LIỆU HỒ SƠ...
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Cung cấp thông tin hiện trường, địa điểm và hình ảnh liên quan (có tùy chọn gửi ẩn danh).
-            </p>
-            <span className="mt-3 inline-block text-xs font-semibold text-blue-600">
-              Thực hiện ngay &rarr;
-            </span>
-          </Link>
+          )}
 
-          <Link
-            to="/missing-persons"
-            className="group block rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-500 hover:shadow-md"
-          >
-            <div className="mb-2 text-2xl">👤</div>
-            <div className="font-bold text-slate-900 transition group-hover:text-blue-600">
-              Khai báo &amp; Tra cứu Người mất tích
+          {!loadingMissing && missingError && (
+            <div className="border border-[#B72C32] bg-[#B72C32]/15 p-3 text-xs noir-mono font-semibold text-[var(--noir-text)]">
+              [ERR] {missingError}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Tạo hồ sơ người thân mất tích, bổ sung đặc điểm nhận dạng, tải ảnh chân dung và theo dõi trạng thái.
-            </p>
-            <span className="mt-3 inline-block text-xs font-semibold text-blue-600">
-              Mở danh sách &rarr;
-            </span>
-          </Link>
+          )}
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <div className="mb-2 text-2xl">📞</div>
-            <div className="font-bold text-slate-900">Hỗ trợ &amp; Liên hệ khẩn cấp</div>
-            <p className="mt-1 text-xs text-slate-600">
-              Trường hợp khẩn cấp tại hiện trường, vui lòng liên hệ trực tiếp cơ quan Công an gần nhất
-              hoặc tổng đài <strong>113</strong> để được tiếp nhận nhanh nhất.
-            </p>
-            <p className="mt-3 text-[11px] text-slate-500">
-              Thông tin cá nhân của công dân được bảo mật theo quy định.
-            </p>
-          </div>
-        </div>
-      </section>
+          {!loadingMissing && !missingError && recentMissing.length === 0 && (
+            <div className="dossier-panel p-5 text-xs noir-mono text-[#8C8473]">
+              CHƯA CÓ HỒ SƠ NGƯỜI MẤT TÍCH NÀO ĐƯỢC HIỂN THỊ.
+            </div>
+          )}
 
-      {/* Danh sách hồ sơ người mất tích gần đây */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Hồ sơ người mất tích gần đây
-            </h2>
-            <p className="text-xs text-slate-500">
-              Nếu có thông tin liên quan, bạn có thể gửi tin báo hỗ trợ cơ quan chức năng.
-            </p>
-          </div>
-          <Link
-            to="/missing-persons"
-            className="text-xs font-semibold text-blue-600 hover:underline"
-          >
-            Xem tất cả &rarr;
-          </Link>
-        </div>
-
-        {loadingMissing && (
-          <p className="py-6 text-center text-sm text-slate-500">
-            Đang tải danh sách hồ sơ người mất tích...
-          </p>
-        )}
-
-        {!loadingMissing && missingError && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            {missingError}
-          </div>
-        )}
-
-        {!loadingMissing && !missingError && recentMissing.length === 0 && (
-          <p className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-            Chưa có hồ sơ người mất tích nào được hiển thị.
-          </p>
-        )}
-
-        {!loadingMissing && !missingError && recentMissing.length > 0 && (
-          <div className="divide-y divide-slate-100">
-            {recentMissing.map((item) => {
-              const badgeCls =
-                MISSING_STATUS_BADGES[item.trangThai] ||
-                'bg-slate-100 text-slate-700 border-slate-200';
-              const statusText =
-                item.nhanTrangThai || MISSING_STATUS_LABELS[item.trangThai] || item.trangThai;
-
-              return (
-                <div
-                  key={item.maHoSoMatTich}
-                  className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900">{item.hoTen}</span>
-                      <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeCls}`}>
-                        {statusText}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Nơi mất tích: {item.noiMatTich || 'Chưa cập nhật'}
-                      {item.tuoiUocTinh != null ? ` · Khoảng ${item.tuoiUocTinh} tuổi` : ''}
-                    </p>
-                  </div>
-
+          {!loadingMissing && !missingError && recentMissing.length > 0 && (
+            <div className="space-y-2.5">
+              {recentMissing.map((item) => {
+                const statusText =
+                  item.nhanTrangThai || MISSING_STATUS_LABELS[item.trangThai] || item.trangThai;
+                return (
                   <Link
+                    key={item.maHoSoMatTich}
                     to="/missing-persons"
-                    className="text-xs font-semibold text-blue-600 hover:underline"
+                    className="dossier-panel flex items-center justify-between gap-4 p-4 transition hover:border-[#2A2620]"
                   >
-                    Xem chi tiết &rarr;
+                    <div>
+                      <div className="font-bold text-[#F1EFEA]">{item.hoTen}</div>
+                      <div className="mt-1 text-xs noir-mono text-[#968D7E]">
+                        {item.noiMatTich || 'Chưa cập nhật'}
+                        {item.tuoiUocTinh != null ? ` · ~${item.tuoiUocTinh} tuổi` : ''}
+                      </div>
+                    </div>
+                    <span className="shrink-0 border border-[#4FAE90] px-3 py-1 text-[11px] noir-mono font-bold uppercase text-[#4FAE90]">
+                      {statusText}
+                    </span>
                   </Link>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Quy trình phối hợp dành cho người dân */}
-      <section className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-600">
-          Quy trình tiếp nhận &amp; xác minh
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg bg-white p-4 border border-slate-200">
-            <div className="text-xs font-bold text-blue-600">BƯỚC 1</div>
-            <div className="mt-1 font-semibold text-slate-900">Gửi tin báo / Khai báo</div>
-            <p className="mt-1 text-xs text-slate-500">
-              Công dân cung cấp thông tin sự việc hoặc lập hồ sơ người thân mất tích kèm ảnh nhận dạng.
-            </p>
-          </div>
-          <div className="rounded-lg bg-white p-4 border border-slate-200">
-            <div className="text-xs font-bold text-blue-600">BƯỚC 2</div>
-            <div className="mt-1 font-semibold text-slate-900">Tiếp nhận &amp; Đối sánh</div>
-            <p className="mt-1 text-xs text-slate-500">
-              Cán bộ công an xác minh tin báo, phân tích đặc điểm và thực hiện đối sánh hồ sơ.
-            </p>
-          </div>
-          <div className="rounded-lg bg-white p-4 border border-slate-200">
-            <div className="text-xs font-bold text-blue-600">BƯỚC 3</div>
-            <div className="mt-1 font-semibold text-slate-900">Thông báo &amp; Bàn giao</div>
-            <p className="mt-1 text-xs text-slate-500">
-              Khi có kết quả xác minh chính xác, cơ quan chức năng sẽ liên hệ gia đình để làm thủ tục.
-            </p>
-          </div>
-        </div>
-      </section>
+                );
+              })}
+            </div>
+          )}
+        </section>
     </div>
   );
 }

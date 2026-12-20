@@ -3,8 +3,19 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 
+const savedTheme = localStorage.getItem('qltldt.theme');
+if (savedTheme) {
+    document.documentElement.dataset.theme = savedTheme;
+}
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    });
+}
+
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-    <App />
+        <App />
     </StrictMode>,
 );
