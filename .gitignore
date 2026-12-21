@@ -66,6 +66,8 @@ App_Data/
 ai-service/data/
 ai-service/app/data/
 ai-service/app/models/image_model/*.pt
+ai-service/app/models/face_model/*.onnx
+ai-service/app/models/face_model/*/
 ai-service/.venv/
 ai-service/.uv-cache/
 ai-service/.ultralytics/

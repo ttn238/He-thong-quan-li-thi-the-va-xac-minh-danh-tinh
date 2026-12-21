@@ -13,7 +13,7 @@ from app.core.errors import ImageTooLargeError, ProcessingTimeoutError
 from app.schemas.prediction_schema import ApiResponse
 from app.services.feature_extraction import ImageEmbeddingExtractor
 from app.services.geocoding_provider import GeocodingProvider, NominatimProvider
-from app.services.object_detection import ObjectDetector, YoloDetector
+from app.services.object_detection import ForensicMarkDetector, ObjectDetector, YoloDetector
 from app.services.ocr_service import OcrEngine, RapidOcrEngine
 from app.utils.image_processing import read_bytes_from_path
 
@@ -70,6 +70,12 @@ def get_detector() -> ObjectDetector:
 
 
 @lru_cache
+def get_forensic_detector() -> ForensicMarkDetector:
+    s = get_settings()
+    return ForensicMarkDetector(s.forensic_weights, s.forensic_min_confidence, s.detector_max_objects)
+
+
+@lru_cache
 def get_embedding_extractor() -> ImageEmbeddingExtractor:
     s = get_settings()
     return ImageEmbeddingExtractor(
@@ -77,6 +83,10 @@ def get_embedding_extractor() -> ImageEmbeddingExtractor:
         clip_model_name=s.clip_model_name,
         clip_pretrained=s.clip_pretrained,
         embedding_dim=s.embedding_dim,
+        face_model_dir=s.face_model_dir,
+        face_model_pack=s.face_model_pack,
+        face_det_threshold=s.face_det_threshold,
+        face_auto_download=s.face_auto_download,
     )
 
 

@@ -39,11 +39,12 @@ class OcrItem(CamelModel):
     note: Optional[str] = None
 
 class DetectedObject(CamelModel):
-    label: Literal["person", "car", "motorcycle", "bus", "truck", "bicycle"]
-    category: Literal["person", "vehicle"]
+    label: str = Field(..., description="Nhãn đối tượng COCO (person, car, backpack...) hoặc vết xăm/sẹo khi có mô hình riêng")
+    category: Literal["person", "vehicle", "personal_item", "forensic_mark"]
     confidence: Confidence
     box: BoundingBox
     attributes: dict[str, str] = Field(default_factory=dict)
+
 
 class MissingField(CamelModel):
     field: str
@@ -62,10 +63,21 @@ class ImageInfo(CamelModel):
 
 
 class ImageAnalysisResult(CamelModel):
-    """Ket qua YOLO tren anh goc, dung chung cho API phan tich nhanh."""
+    """Kết quả nhận diện YOLOv8n (người, phương tiện, vật dụng cá nhân) và pipeline vết xăm/sẹo."""
     image: ImageInfo
     objects: list[DetectedObject] = Field(default_factory=list)
+    forensic_marks: list[DetectedObject] = Field(
+        default_factory=list,
+        description="Vết xăm / sẹo (chỉ có dữ liệu khi nạp trọng số fine-tune riêng AI_FORENSIC_WEIGHTS)",
+    )
+    forensic_marks_supported: bool = Field(
+        False,
+        description="True nếu đã nạp mô hình chuyên biệt cho vết xăm/sẹo",
+    )
     summary: dict[str, int] = Field(default_factory=dict)
+    advisory_note: str = Field(
+        "Kết quả AI chỉ mang tính gợi ý tham khảo; vết xăm/sẹo và đặc điểm pháp y cần giám định viên kiểm tra thủ công."
+    )
 
 
 class ReviewIn(CamelModel):

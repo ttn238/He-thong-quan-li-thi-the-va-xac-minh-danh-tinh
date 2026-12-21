@@ -94,6 +94,10 @@ async def test_analyze_returns_shared_camel_case_contract(app):
     }
     assert result["image"]["width"] == 128
     assert result["locations"] == []
+    forensic_missing = next(
+        m for m in result["missingFields"] if "vết xăm/sẹo" in m["field"]
+    )
+    assert forensic_missing["status"] == "unsupported"
 
 
 @pytest.mark.anyio
@@ -158,4 +162,23 @@ async def test_list_results_returns_recent_history_ordered_newest_first(app):
     assert first_item["reviewDecision"] == "confirm"
     assert first_item["ocrCount"] == 1
     assert first_item["objectCount"] == 1
+
+
+@pytest.mark.anyio
+async def test_personal_item_class_and_forensic_unsupported_flag(app):
+    from app.services.object_detection import analyze_image
+    from app.utils.image_processing import decode_image
+
+    class PersonalItemDetector:
+        def detect(self, _image):
+            return [RawDetection(class_id=24, confidence=0.88, box=(10, 10, 70, 90))]  # backpack
+
+    image = decode_image(png_bytes(), get_settings())
+    result = analyze_image(image, PersonalItemDetector())
+    assert result.objects[0].label == "backpack"
+    assert result.objects[0].category == "personal_item"
+    assert result.forensic_marks == []
+    assert result.forensic_marks_supported is False
+    assert result.summary == {"personal_item": 1}
+    assert "vết xăm/sẹo" in result.advisory_note
 

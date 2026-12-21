@@ -11,12 +11,12 @@ from typing import Optional
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from app.api.deps import get_detector, get_ocr_engine, run_limited
+from app.api.deps import get_detector, get_forensic_detector, get_ocr_engine, run_limited
 from app.core.errors import AppError, ImageTooLargeError, ModelUnavailableError
 from app.schemas.prediction_schema import (
     AiHistoryItemOut, AiResultOut, ImageInfo, MissingField, OcrItem, ReviewIn, ReviewRecord,
 )
-from app.services.object_detection import analyze_image
+from app.services.object_detection import FORENSIC_UNSUPPORTED_NOTE, analyze_image
 from app.utils.image_processing import decode_image
 
 router = APIRouter(prefix="/v1/results", tags=["ai-results"])
@@ -84,9 +84,10 @@ async def analyze(
     )
 
     detector, ocr_engine = get_detector(), get_ocr_engine()
+    forensic_detector = get_forensic_detector()
 
     def process():
-        vision = analyze_image(image, detector)
+        vision = analyze_image(image, detector, forensic_detector)
         text_items: list[OcrItem] = []
         try:
             for line in ocr_engine.read(image.bgr):
@@ -100,10 +101,10 @@ async def analyze(
                 ))
         except Exception:
             logger.exception("OCR failed for request %s", request_id)
-        return vision.objects, text_items
+        return vision.objects, vision.forensic_marks_supported, vision.forensic_marks, text_items
 
     try:
-        objects, text_items = await run_limited(request, process)
+        objects, forensic_supported, forensic_marks, text_items = await run_limited(request, process)
     except AppError:
         raise
     except Exception as exc:
@@ -143,17 +144,33 @@ async def analyze(
         except Exception:
             logger.debug("Automatic location inference skipped or failed")
 
+    ocr_label = {"rapidocr": "RapidOCR", "vietocr": "RapidOCR + VietOCR", "paddle": "PaddleOCR"}.get(
+        settings.ocr_engine, settings.ocr_engine
+    )
+    engine_label = f"YOLOv8n (COCO) + {ocr_label}"
+    if forensic_supported:
+        engine_label += " + ForensicMarks"
+
     result = AiResultOut(
         request_id=request_id, status="completed", linked_record_id=(linked_record_id or "").strip()[:120] or None,
-        submitted_at=_now(), completed_at=_now(), engine="YOLOv8n (COCO) + RapidOCR",
+        submitted_at=_now(), completed_at=_now(), engine=engine_label,
         image_hash=hashlib.sha256(data).hexdigest(), image=image_info,
-        ocr=text_items, objects=objects,
+        ocr=text_items, objects=[*objects, *forensic_marks],
         locations=locations,
         missing_fields=[
             MissingField(field="Văn bản/OCR", status="done" if text_items else "missing",
                          recommendation=None if text_items else "Không phát hiện văn bản rõ; kiểm tra ảnh thủ công."),
             MissingField(field="Đối tượng trong ảnh", status="done" if objects else "missing",
                          recommendation=None if objects else "YOLO không phát hiện đối tượng thuộc các lớp hỗ trợ."),
+            MissingField(
+                field="Đặc điểm nhận dạng (vết xăm/sẹo)",
+                status=("done" if forensic_marks else "missing") if forensic_supported else "unsupported",
+                recommendation=(
+                    None
+                    if (forensic_supported and forensic_marks)
+                    else ("Không phát hiện vết xăm/sẹo trên ngưỡng tin cậy." if forensic_supported else FORENSIC_UNSUPPORTED_NOTE)
+                ),
+            ),
             MissingField(field="Địa điểm suy luận",
                          status="done" if locations else ("unsupported" if not settings.geocoder_enabled else "missing"),
                          recommendation=None if locations else "Không phát hiện chuỗi địa danh hành chính rõ ràng từ OCR."),

@@ -26,7 +26,14 @@ Fixtures cover clear, mildly blurred, two separate plates, two-line plates, blan
 
 `ai-service/tests/test_api_resilience.py` covers all five upload routes, malformed/oversized/missing input, location search HTTP contracts, provider outage, missing model, timeout and recovery. Existing tests cover result fetch, image download, review, address extraction, ranking, cache and provider failures. External maps are simulated to keep runs repeatable and avoid sending document addresses to third parties. Live map accuracy and VietOCR/PaddleOCR model accuracy require separate labeled datasets and an explicitly configured provider.
 
-`test_face_matching.py` is an existing placeholder. Face matching routes are not implemented and are outside the four modules in task 5.13.
+`test_face_matching.py` covers embedding extraction, VARBINARY/Base64 roundtrip, 112x112 alignment, advisory-only flags, recommended cosine thresholds, fallback behavior, and cross-model mismatch guarding. `test_real_models.py` includes `test_arcface_real_face_embedding_and_compare`, which exercises the real InsightFace `buffalo_l` (or configured `AI_FACE_MODEL_PACK`) ONNX weights when downloaded via `ai-service/scripts/download_face_models.py`.
+
+## Verified run on 20 December 2026 (Task 15.4)
+
+Python 3.12.10 on Windows CPU (see full details and `G10` limitations in `docs/reports/15.4-ai-limitations-and-test-report.md`):
+
+- Deterministic suite (`ai-service/tests`): **140 passed, 0 failed** in 10.65 s.
+- Real-model suite (`tests/ai`): **12 passed, 0 failed, 0 skipped** in 67.63 s (including ArcFace ONNX `buffalo_l`: embedding `1.819 s` cold load, compare `1.166 s`, same-person cosine `0.95213`, diff-person cosine `0.015225`, plus mismatch guard).
 
 ## Verified run on 19 November 2026
 
