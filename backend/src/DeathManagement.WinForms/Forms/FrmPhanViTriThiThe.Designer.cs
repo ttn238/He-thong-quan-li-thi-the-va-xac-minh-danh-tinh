@@ -214,7 +214,7 @@ public partial class FrmPhanViTriThiThe
         pnlFooter.Location = new System.Drawing.Point(0, 491);
         pnlFooter.Name = "pnlFooter";
         pnlFooter.Padding = new System.Windows.Forms.Padding(16, 8, 16, 10);
-        pnlFooter.Size = new System.Drawing.Size(844, 90);
+        pnlFooter.Size = new System.Drawing.Size(844, 110);
         pnlFooter.TabIndex = 4;
 
         lblSelectedSlot.AutoSize = true;
@@ -234,7 +234,7 @@ public partial class FrmPhanViTriThiThe
         pnlButtons.Controls.Add(btnHuy);
         pnlButtons.Dock = System.Windows.Forms.DockStyle.Bottom;
         pnlButtons.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-        pnlButtons.Height = 42;
+        pnlButtons.Height = 52;
         pnlButtons.Padding = new System.Windows.Forms.Padding(0, 2, 0, 0);
 
         btnXacNhan.AutoSize = true;

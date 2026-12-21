@@ -19,6 +19,7 @@ public partial class FrmBieuDoDashboard : Form
         _injectedService = service;
 
         InitializeComponent();
+        FormUi.Configure(this);
         nudNam.Value = DateTime.Now.Year;
         BuildUI();
         btnTaiLai.Click += async (_, _) => await TaiDuLieuAsync();

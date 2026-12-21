@@ -16,6 +16,8 @@ public partial class FrmQuanLyVaiTro : Form
     public FrmQuanLyVaiTro()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnSave.AccessibleDescription = "Cần quyền cập nhật phân quyền để lưu.";
         SetupGrid();
         _cboRoles.DisplayMember = nameof(RoleDto.TenVaiTro);
         _cboRoles.ValueMember = nameof(RoleDto.MaVaiTro);

@@ -1,5 +1,9 @@
 -- Nâng cấp CSDL cho chức năng theo dõi tiến trình tin báo (Task 10.4).
 -- Chạy trên CSDL hiện có sau các script 01-09; có thể chạy lặp lại an toàn.
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 IF COL_LENGTH(N'dbo.TinBao', N'PhanHoiNguoiBao') IS NULL
     ALTER TABLE dbo.TinBao ADD PhanHoiNguoiBao NVARCHAR(1000) NULL;
 GO

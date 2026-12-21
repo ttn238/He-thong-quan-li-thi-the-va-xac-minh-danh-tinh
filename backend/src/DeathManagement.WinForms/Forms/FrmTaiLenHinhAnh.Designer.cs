@@ -149,7 +149,7 @@ public partial class FrmTaiLenHinhAnh
         btnChonFile.Location = new System.Drawing.Point(494, 40);
         btnChonFile.Name = "btnChonFile";
         btnChonFile.Size = new System.Drawing.Size(110, 32);
-        btnChonFile.Text = "DUYỆT FILE...";
+        btnChonFile.Text = "Chọn tệp ảnh";
         btnChonFile.UseVisualStyleBackColor = false;
 
         picPreview.BackColor = System.Drawing.Color.FromArgb(248, 249, 250);

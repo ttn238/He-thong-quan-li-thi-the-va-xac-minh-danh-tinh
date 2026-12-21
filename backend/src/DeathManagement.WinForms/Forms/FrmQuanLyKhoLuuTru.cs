@@ -27,8 +27,12 @@ public partial class FrmQuanLyKhoLuuTru : Form
         _mortuaryService = mortuaryService ?? new MortuaryService();
 
         InitializeComponent();
+        FormUi.Configure(this);
+        btnCellAssign.AccessibleDescription = "Chọn ngăn và kiểm tra quyền cập nhật kho.";
+        btnCellMove.AccessibleDescription = "Cần ngăn đang lưu giữ thi thể và quyền cập nhật kho.";
+        btnCellHistory.AccessibleDescription = "Chọn ngăn đang lưu giữ thi thể.";
         BuildUI();
-        _ = LoadAllAsync();
+        Load += async (_, _) => await LoadAllAsync();
     }
 
     private void BuildUI()
@@ -431,6 +435,7 @@ public partial class FrmQuanLyKhoLuuTru : Form
                 return;
             }
 
+            if (!FormUi.Confirm(dlg, $"Xếp hồ sơ #{maHoSo} vào {chosen}?")) return;
             try
             {
                 btnOk.Enabled = false;
@@ -460,6 +465,7 @@ public partial class FrmQuanLyKhoLuuTru : Form
             btnCancel
         });
 
+        FormUi.Configure(dlg);
         if (dlg.ShowDialog(this) == DialogResult.OK)
             await LoadAllAsync();
     }
@@ -529,6 +535,7 @@ public partial class FrmQuanLyKhoLuuTru : Form
                 return;
             }
 
+            if (!FormUi.Confirm(dlg, $"Chuyển hồ sơ #{maHoSo} đến {target}?")) return;
             try
             {
                 btnOk.Enabled = false;
@@ -561,6 +568,7 @@ public partial class FrmQuanLyKhoLuuTru : Form
             btnCancel
         });
 
+        FormUi.Configure(dlg);
         if (dlg.ShowDialog(this) == DialogResult.OK)
             await LoadAllAsync();
     }
@@ -598,6 +606,7 @@ public partial class FrmQuanLyKhoLuuTru : Form
             };
 
             dlg.Controls.Add(dgv);
+            FormUi.Configure(dlg);
             dlg.ShowDialog(this);
         }
         catch (Exception ex)

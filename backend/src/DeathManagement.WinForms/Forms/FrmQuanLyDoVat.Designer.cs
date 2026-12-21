@@ -78,7 +78,8 @@ public partial class FrmQuanLyDoVat
         pnlTop.Padding = new System.Windows.Forms.Padding(12, 11, 12, 8);
         pnlTop.Size = new System.Drawing.Size(1104, 56);
         pnlTop.TabIndex = 0;
-        pnlTop.WrapContents = false;
+        pnlTop.WrapContents = true;
+        pnlTop.AutoSize = true;
 
         lblKw.AutoSize = true;
         lblKw.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);

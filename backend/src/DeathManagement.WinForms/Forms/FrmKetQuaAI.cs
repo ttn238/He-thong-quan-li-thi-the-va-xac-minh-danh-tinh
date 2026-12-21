@@ -1,4 +1,4 @@
-﻿using System.Drawing.Drawing2D;
+using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using DeathManagement.API.DTOs.Ai;
@@ -224,6 +224,8 @@ public partial class FrmKetQuaAI : Form
     public FrmKetQuaAI()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnApDungHoSo.AccessibleDescription = "Cần kết quả phân tích hoàn tất và hồ sơ liên kết.";
 
         _wheelFilter = new WheelScrollFilter(this);
         BuildUI();
@@ -1478,6 +1480,7 @@ public partial class FrmKetQuaAI : Form
         dlg.KeyDown += (_, e) => { if (e.KeyCode == Keys.Escape) dlg.Close(); };
         dlg.Controls.Add(canvas);
         dlg.Controls.Add(pnlBar);
+        FormUi.Configure(dlg);
         dlg.ShowDialog(this);
 
         if (!IsDisposed)
@@ -1922,6 +1925,7 @@ public partial class FrmKetQuaAI : Form
             Font = UITheme.FontBold(8.5f),
             Cursor = Cursors.Hand
         };
+        _btnStep2Apply.AccessibleDescription = "Đang lưu dữ liệu đã chọn. Vui lòng chờ hoàn tất.";
         _btnStep2Apply.FlatAppearance.BorderSize = 0;
         _btnStep2Apply.Click += (_, _) => Chay(ApDungBuoc2Async);
 
@@ -2396,7 +2400,8 @@ public partial class FrmKetQuaAI : Form
         {
             _clb.Enabled = false;
             _txtGhiChu.Enabled = false;
-            _btnLuu.Enabled = false;
+            _btnLuu.AccessibleDescription = "Bạn không có quyền lưu thẩm định cho kết quả này.";
+        _btnLuu.Enabled = false;
             foreach (var rb in _rdoKl) rb.Enabled = false;
         }
 
@@ -2557,6 +2562,7 @@ public partial class FrmKetQuaAI : Form
         dlg.Controls.Add(pnlFoot);
         dlg.AcceptButton = btnChon;
 
+        FormUi.Configure(dlg);
         if (dlg.ShowDialog(this) != DialogResult.OK || selected == null) return;
 
         var bytes = await RemoteImageClient.ReadImageBytesAsync(
@@ -2709,6 +2715,7 @@ public partial class FrmKetQuaAI : Form
         dlg.Controls.Add(grid);
         dlg.Controls.Add(pnlBtn);
 
+        FormUi.Configure(dlg);
         if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrWhiteSpace(pickedId))
             await MoTheoMaAsync(pickedId);
     }

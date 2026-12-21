@@ -20,6 +20,7 @@ public partial class FrmGpsPicker : Form
     public FrmGpsPicker(string? initialAddress = null, double? initialLat = null, double? initialLon = null)
     {
         InitializeComponent();
+        FormUi.Configure(this);
 
         if (!string.IsNullOrWhiteSpace(initialAddress))
             txtQuery.Text = initialAddress.Trim();

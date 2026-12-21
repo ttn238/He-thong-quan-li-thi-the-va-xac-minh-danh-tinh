@@ -105,7 +105,7 @@ public partial class FrmDanhSachTinBao
         lblHeaderSub.Name = "lblHeaderSub";
         lblHeaderSub.Size = new Size(662, 20);
         lblHeaderSub.TabIndex = 1;
-        lblHeaderSub.Text = "Lọc theo Loại tin báo, Nguồn tin, Mức độ ưu tiên, Trạng thái xử lý và tìm kiếm theo Mã tin / Tiêu đề";
+        lblHeaderSub.Text = "Lọc theo mức ưu tiên hoặc tìm mã tin. Bấm đúp vào dòng để xem và xử lý.";
         lblHeaderSub.UseMnemonic = false;
         // 
         // pnlFilterContainer

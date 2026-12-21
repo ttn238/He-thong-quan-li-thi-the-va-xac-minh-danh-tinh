@@ -32,10 +32,13 @@ public partial class FrmQuanLyNguoiMatTich : Form
         _service = service ?? new MissingPersonService();
 
         InitializeComponent();
+        FormUi.Configure(this);
+        btnPrevious.AccessibleDescription = "Bạn đang ở trang đầu hoặc đang tải dữ liệu.";
+        btnNext.AccessibleDescription = "Không còn trang tiếp theo hoặc đang tải dữ liệu.";
         InitFilterOptions();
         BuildLayout();
         BindEvents();
-        _ = LoadDataAsync();
+        Load += async (_, _) => await LoadDataAsync();
     }
 
     private void InitFilterOptions()

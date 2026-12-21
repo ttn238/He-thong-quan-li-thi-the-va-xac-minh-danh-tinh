@@ -1,5 +1,9 @@
 -- Cập nhật sp_ChayDoiSanh để lần chạy lại không trả điểm cũ dưới ngưỡng.
 -- Chạy sau các script 01-10 trên CSDL hiện có; có thể chạy lặp lại an toàn.
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 CREATE OR ALTER PROCEDURE dbo.sp_ChayDoiSanh
     @MaHoSoThiThe BIGINT,
     @MaTaiKhoan BIGINT,

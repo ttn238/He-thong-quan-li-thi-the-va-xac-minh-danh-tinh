@@ -77,7 +77,7 @@ public partial class FrmQuanLyVaiTro
 
         pnlBottom.BackColor = Color.White;
         pnlBottom.Dock = DockStyle.Bottom;
-        pnlBottom.Height = 54;
+        pnlBottom.Size = new Size(904, 54);
         pnlBottom.Controls.Add(btnSave);
         pnlBottom.Controls.Add(btnClose);
 

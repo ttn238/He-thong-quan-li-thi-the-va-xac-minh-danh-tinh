@@ -30,11 +30,12 @@ public partial class FrmDashboard : Form
     public FrmDashboard()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1480, 860);
         ClientSize = new Size(Math.Min(1480, Math.Max(1200, workArea.Width - 40)), Math.Min(860, Math.Max(700, workArea.Height - 40)));
 
         BuildUI();
-        ShowTrangChu();
+        Load += (_, _) => ShowTrangChu();
     }
 
     private static bool IsCitizenRole()
@@ -61,6 +62,9 @@ public partial class FrmDashboard : Form
 
         // Danh mục menu bên trái kiểm soát chặt chẽ theo phân quyền RBAC
         var btnHome = AddNavButton(pnlNavList, "🏠  Trang chủ", true, ShowTrangChu);
+        AddNavButton(pnlNavList, "🔔  Thông báo của tôi", true, OpenNotificationsDialog);
+        AddNavButton(pnlNavList, "Tin báo khẩn cấp", AccessControl.Can(ResourceIncident, ActionConfirm),
+            () => EmbedForm("Tin báo khẩn cấp", new FrmDanhSachTinBao(true)));
         AddNavButton(pnlNavList, isCitizen ? "📢  Tin báo của tôi" : "📢  Quản lý tin báo",
             AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate), ShowQuanLyTinBao);
         AddNavButton(pnlNavList, isCitizen ? "👤  Tìm người thân" : "👤  Người mất tích",
@@ -561,10 +565,10 @@ public partial class FrmDashboard : Form
                 using var f = new FrmTheoDoiTinBao();
                 f.ShowDialog(this);
             }, AccessControl.Can(ResourceIncident, ActionView) || AccessControl.Can(ResourceIncident, ActionCreate));
-            AddQuickAction("🔍 Chạy đối sánh AI", ColorTranslator.FromHtml("#9A7418"), ShowDoiChieuXacMinh,
+            AddQuickAction("🔍 Đối sánh AI (gợi ý)", ColorTranslator.FromHtml("#9A7418"), ShowDoiChieuXacMinh,
                 AccessControl.Can(ResourceMatching, ActionView) || AccessControl.Can(ResourceAiResult, ActionView));
             AddQuickAction("🧊 Xem kho lưu trữ", UITheme.MagnusGreen, ShowViTriLuuTru, AccessControl.Can(ResourceStorage, ActionView));
-            AddQuickAction("📜 Lịch sử Case", UITheme.Navy, () =>
+            AddQuickAction("📜 Lịch sử hồ sơ", UITheme.Navy, () =>
             {
                 using var f = new FrmLichSuCase();
                 f.ShowDialog(this);
@@ -576,6 +580,12 @@ public partial class FrmDashboard : Form
             }, AccessControl.Can(ResourceReport, ActionView) || AccessControl.Can(ResourceVerification, ActionApprove));
 
             pnlContent.Controls.Add(pnlQuickActions);
+            pnlContent.Controls.Add(new Label
+            {
+                AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(4, 8, 4, 8),
+                ForeColor = UITheme.Navy, UseMnemonic = false,
+                Text = "Tin khẩn → Tiếp nhận → Lập hồ sơ → Lưu giữ → Đối sánh → Xác minh và duyệt → Bàn giao"
+            });
             pnlQuickActions.BringToFront();
             pnlCards.BringToFront();
         }
@@ -983,6 +993,7 @@ public partial class FrmDashboard : Form
                 ForeColor = enabled ? fg : UITheme.Muted,
                 Font = UITheme.FontBold(9f),
                 Cursor = enabled ? Cursors.Hand : Cursors.Default,
+                AccessibleDescription = "Tài khoản chưa được cấp quyền thực hiện bước này.",
                 Enabled = enabled
             };
             b.FlatAppearance.BorderSize = 0;
@@ -1001,7 +1012,7 @@ public partial class FrmDashboard : Form
                 using var f = new FrmDoiSanhXacMinh();
                 f.ShowDialog(this);
             }));
-        pnlTopActions.Controls.Add(MakeStepBtn("3️⃣  Phê duyệt kết luận", UITheme.MagnusGreen, Color.White,
+        pnlTopActions.Controls.Add(MakeStepBtn("3️⃣  Xác minh và phê duyệt", UITheme.MagnusGreen, Color.White,
             canViewVerification, () =>
             {
                 if (!canViewVerification) return;

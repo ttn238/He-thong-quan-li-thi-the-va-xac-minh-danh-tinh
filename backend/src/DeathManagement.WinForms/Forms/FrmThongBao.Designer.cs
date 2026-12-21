@@ -148,7 +148,7 @@ public partial class FrmThongBao
         btnDong.Text = "Đóng";
 
         ClientSize = new Size(920, 560);
-        MinimumSize = new Size(820, 460);
+        MinimumSize = new Size(860, 460);
         StartPosition = FormStartPosition.CenterParent;
         Text = "Thông báo hệ thống";
         Controls.Add(dgvThongBao);

@@ -23,6 +23,7 @@ public partial class FrmTheoDoiTinBao : Form
     public FrmTheoDoiTinBao(string? initialCode = null)
     {
         InitializeComponent();
+        FormUi.Configure(this);
         if (!string.IsNullOrWhiteSpace(initialCode))
         {
             txtMaTin.Text = initialCode.Trim().ToUpperInvariant();

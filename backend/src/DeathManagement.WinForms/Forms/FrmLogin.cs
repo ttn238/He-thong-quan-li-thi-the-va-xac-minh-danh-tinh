@@ -38,6 +38,7 @@ public partial class FrmLogin : Form
     public FrmLogin()
     {
         InitializeComponent();
+        FormUi.Configure(this);
 
         cboDonVi.Items.AddRange(DonVi);
         cboDonVi.SelectedIndex = 0;
@@ -344,6 +345,7 @@ public partial class FrmLogin : Form
         };
         dlg.Controls.Add(btnSubmit);
         dlg.AcceptButton = btnSubmit;
+        FormUi.Configure(dlg);
         dlg.ShowDialog(this);
     }
 

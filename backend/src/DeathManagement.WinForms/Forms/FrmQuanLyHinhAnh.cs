@@ -19,9 +19,10 @@ public partial class FrmQuanLyHinhAnh : Form
         _coQuyenXemNhayCam = AccessControl.CanPolicy(AuthorizationPolicies.RequireSensitiveDataViewer);
 
         InitializeComponent();
+        FormUi.Configure(this);
         InitControls();
         BuildUI();
-        LoadData();
+        Load += (_, _) => LoadData();
     }
 
     private void InitControls()

@@ -198,9 +198,9 @@ public partial class FrmChiTietTinBao
         grpProcess.Dock = System.Windows.Forms.DockStyle.Bottom;
         grpProcess.Font = new System.Drawing.Font("Consolas", 9F, System.Drawing.FontStyle.Bold);
         grpProcess.ForeColor = System.Drawing.Color.FromArgb(30, 142, 90);
-        grpProcess.Height = 165;
+        grpProcess.Height = 268;
         grpProcess.Padding = new System.Windows.Forms.Padding(10);
-        grpProcess.Text = "BẢNG ĐIỀU KHIỂN XỬ LÝ (sp_XuLyTinBao)";
+        grpProcess.Text = "BẢNG ĐIỀU KHIỂN XỬ LÝ";
 
         txtGhiChu.BackColor = System.Drawing.Color.White;
         txtGhiChu.Dock = System.Windows.Forms.DockStyle.Top;
@@ -217,9 +217,9 @@ public partial class FrmChiTietTinBao
         flpProcessBtns.Controls.Add(btnChuyenTuyen);
         flpProcessBtns.Controls.Add(btnLapBottom);
         flpProcessBtns.Dock = System.Windows.Forms.DockStyle.Bottom;
-        flpProcessBtns.Height = 44;
+        flpProcessBtns.Height = 144;
         flpProcessBtns.Padding = new System.Windows.Forms.Padding(0, 8, 0, 0);
-        flpProcessBtns.WrapContents = false;
+        flpProcessBtns.WrapContents = true;
 
         btnTiepNhan.AutoSize = true;
         btnTiepNhan.BackColor = System.Drawing.Color.FromArgb(30, 142, 90);
@@ -254,7 +254,7 @@ public partial class FrmChiTietTinBao
         btnTuChoi.ForeColor = System.Drawing.Color.White;
         btnTuChoi.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
         btnTuChoi.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
-        btnTuChoi.Text = "✕ Từ chối tin giả";
+        btnTuChoi.Text = "✕ Từ chối tin báo";
         btnTuChoi.UseVisualStyleBackColor = false;
 
         btnXacMinh.AutoSize = true;
@@ -352,7 +352,7 @@ public partial class FrmChiTietTinBao
         MinimumSize = new System.Drawing.Size(900, 600);
         Name = "FrmChiTietTinBao";
         StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
-        Text = "Hồ sơ Tin báo [CASE-FILE]";
+        Text = "Hồ sơ Tin báo";
         pnlHeader.ResumeLayout(false);
         pnlHeader.PerformLayout();
         tblBody.ResumeLayout(false);
