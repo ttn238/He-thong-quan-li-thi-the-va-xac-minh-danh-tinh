@@ -29,6 +29,16 @@ export interface SubmitIncidentResult {
   mucDoUuTien: string;
   soAnhDaTaiLen: number;
   thongBao: string;
+  coQuanGanNhat?: string | null;
+  khoangCachKm?: number | null;
+}
+
+export interface SubmitEmergencyPayload {
+  lat?: number | null;
+  lng?: number | null;
+  diaDiem?: string;
+  noiDung?: string;
+  soDienThoaiNguoiBao?: string;
 }
 
 export type IncidentStatus = 'MoiTiepNhan' | 'DaTiepNhan' | 'YeuCauBoSung' | 'TuChoi' | 'DangXacMinh' | 'DaXuLy';

@@ -136,7 +136,7 @@ export const UserModal: React.FC<UserModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl relative">
+      <div className="bg-white rounded-lg max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-xl relative">
         <h3 className="text-xl font-bold mb-4 text-gray-800">
           {mode === 'create' ? 'Tạo mới tài khoản người dùng' : `Chỉnh sửa tài khoản: ${initialData?.tenDangNhap}`}
         </h3>
@@ -194,7 +194,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
               <input
@@ -218,7 +218,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Số CCCD / Định danh</label>
               <input
@@ -248,7 +248,7 @@ export const UserModal: React.FC<UserModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Đơn vị công tác</label>
               <input

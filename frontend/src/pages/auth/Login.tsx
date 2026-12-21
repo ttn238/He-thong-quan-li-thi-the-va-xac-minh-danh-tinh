@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import EmergencySosButton from '../../components/common/EmergencySosButton';
 import ThemeSwitcher from '../../components/common/ThemeSwitcher';
 import { ApiError } from '../../services/api';
 import { authService } from '../../services/authService';
@@ -470,44 +471,23 @@ export default function Login() {
                         </div>
                     </form>
 
-                    {/* Nút Báo Khẩn Cấp ngoài màn hình đăng nhập */}
-                    <div className="mt-4 dossier-panel p-5 sm:p-6 border-[#B72C32] text-center">
-                        <div>
-                            <div className="text-xs noir-mono font-bold uppercase tracking-widest text-[#B72C32]">
-                                TÌNH HUỐNG KHẨN CẤP TẠI HIỆN TRƯỜNG
-                            </div>
-                            <div className="mt-1 text-xs text-[#968D7E]">
-                                Phát hiện sự việc nghiêm trọng cần hỗ trợ ngay lập tức.
-                            </div>
-                        </div>
-
-                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <a
-                                href="tel:113"
-                                className="flex items-center justify-center border border-[#B72C32] bg-[#B72C32] px-5 py-3.5 text-sm noir-mono font-extrabold uppercase tracking-widest text-[#F1EFEA] noir-glow-red"
+                    {/* Kênh Khẩn cấp 1-chạm & Báo tin / Tra cứu công khai ngoài màn hình đăng nhập */}
+                    <div className="mt-4 space-y-3">
+                        <EmergencySosButton compact />
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <Link
+                                to="/incidents/report"
+                                className="dossier-panel p-3.5 text-center text-xs noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)] transition"
                             >
-                                GỌI KHẨN 113
-                            </a>
-                            <button
-                                type="button"
-                                onClick={openSosPanel}
-                                className="flex items-center justify-center border border-[#2A2620] bg-[#151310] px-5 py-3.5 text-sm noir-mono font-extrabold uppercase tracking-widest text-[#F1EFEA] hover:border-[#B72C32]"
+                                BÁO TIN HIỆN TRƯỜNG &rarr;
+                            </Link>
+                            <Link
+                                to="/incidents/track"
+                                className="dossier-panel p-3.5 text-center text-xs noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-brass)] transition"
                             >
-                                {sosOpen ? 'ĐÓNG BÁO KHẨN' : 'BÁO KHẨN CẤP'}
-                            </button>
+                                TRA CỨU TIN BÁO &rarr;
+                            </Link>
                         </div>
-
-                        {sosOpen && (
-                            <div className="mt-4 border-t border-[#1E1B17] pt-3 space-y-2 text-xs noir-mono text-center">
-                                <div className="text-[#F1EFEA]">
-                                    <strong>TỌA ĐỘ GPS HIỆN TẠI:</strong>{' '}
-                                    <span className="text-[#4FAE90]">{sosGps || 'Chưa xác định'}</span>
-                                </div>
-                                <p className="text-[#968D7E]">
-                                    Để gửi ảnh hiện trường trực tiếp về đồn công an gần nhất, vui lòng đăng nhập CCCD hoặc kích hoạt OTP nhanh ở khung trên.
-                                </p>
-                            </div>
-                        )}
                     </div>
                 </div>
             </main>

@@ -27,13 +27,26 @@ export default function AppRoutes() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
 
-            <Route element={<RequireAuth><CitizenNoirLayout /></RequireAuth>}>
-                <Route path="/dashboard" element={<CitizenDashboard />} />
+            <Route element={<CitizenNoirLayout />}>
                 <Route path="/incidents/report" element={<ReportIncident />} />
                 <Route path="/incidents/track" element={<TrackIncidentPage />} />
-                <Route path="/notifications" element={<NotificationsPage />} />
-                <Route path="/missing-persons" element={<MissingPersonManagement />} />
-                <Route path="/change-password" element={<ChangePassword />} />
+
+                <Route
+                    path="/dashboard"
+                    element={<RequireAuth><CitizenDashboard /></RequireAuth>}
+                />
+                <Route
+                    path="/notifications"
+                    element={<RequireAuth><NotificationsPage /></RequireAuth>}
+                />
+                <Route
+                    path="/missing-persons"
+                    element={<RequireAuth><MissingPersonManagement /></RequireAuth>}
+                />
+                <Route
+                    path="/change-password"
+                    element={<RequireAuth><ChangePassword /></RequireAuth>}
+                />
                 <Route
                     path="*"
                     element={

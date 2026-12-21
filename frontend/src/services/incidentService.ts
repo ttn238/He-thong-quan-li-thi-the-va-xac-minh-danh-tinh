@@ -1,4 +1,5 @@
 import { ApiClient } from './api';
+import { session } from './session';
 import type {
   IncidentType,
   SubmitIncidentPayload,
@@ -40,11 +41,15 @@ export const incidentService = {
     payload: SubmitIncidentPayload,
     files: File[] = []
   ): Promise<SubmitIncidentResult> {
+    const isAuthenticated = Boolean(session.get()?.token);
     if (files.length === 0) {
-      return await ApiClient.request<SubmitIncidentResult>('/incidents', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      return await ApiClient.request<SubmitIncidentResult>(
+        isAuthenticated ? '/incidents' : '/incidents/public',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
     }
 
     const formData = new FormData();
@@ -69,10 +74,13 @@ export const incidentService = {
       formData.append('files', f);
     }
 
-    return await ApiClient.request<SubmitIncidentResult>('/incidents/with-images', {
-      method: 'POST',
-      body: formData,
-    });
+    return await ApiClient.request<SubmitIncidentResult>(
+      isAuthenticated ? '/incidents/with-images' : '/incidents/public/with-images',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
   },
 
   async track(payload: TrackIncidentPayload): Promise<IncidentTrackingResult[]> {
@@ -86,6 +94,35 @@ export const incidentService = {
     await ApiClient.request<void>(`/incidents/${maTinBao}/process`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Gửi tin báo KHẨN CẤP 1-chạm kèm GPS & ảnh chụp tại chỗ (không cần đăng nhập)
+   */
+  async submitEmergency(
+    payload: {
+      lat?: number | null;
+      lng?: number | null;
+      diaDiem?: string;
+      noiDung?: string;
+      soDienThoaiNguoiBao?: string;
+    },
+    files: File[] = []
+  ): Promise<SubmitIncidentResult> {
+    const formData = new FormData();
+    if (payload.lat != null) formData.append('lat', String(payload.lat));
+    if (payload.lng != null) formData.append('lng', String(payload.lng));
+    if (payload.diaDiem) formData.append('diaDiem', payload.diaDiem);
+    if (payload.noiDung) formData.append('noiDung', payload.noiDung);
+    if (payload.soDienThoaiNguoiBao) formData.append('soDienThoaiNguoiBao', payload.soDienThoaiNguoiBao);
+    for (const f of files) {
+      formData.append('files', f);
+    }
+
+    return await ApiClient.request<SubmitIncidentResult>('/incidents/emergency', {
+      method: 'POST',
+      body: formData,
     });
   },
 };

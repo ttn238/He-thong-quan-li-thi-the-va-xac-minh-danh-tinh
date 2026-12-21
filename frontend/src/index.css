@@ -654,3 +654,15 @@ body {
 .noir-scope .rounded-md {
     border-radius: 0 !important;
 }
+
+@media (max-width: 480px) {
+    .lg-top, .lg-bottom {
+        padding: 8px 12px;
+    }
+    .lg-main {
+        padding: 12px;
+    }
+    .lg-body {
+        padding: 0 16px 14px;
+    }
+}

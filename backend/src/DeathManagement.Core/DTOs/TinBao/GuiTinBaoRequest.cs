@@ -86,4 +86,6 @@ public class GuiTinBaoResultDto
     public string MucDoUuTien { get; set; } = "BinhThuong";
     public int SoAnhDaTaiLen { get; set; }
     public string ThongBao { get; set; } = "";
+    public string? CoQuanGanNhat { get; set; }
+    public double? KhoangCachKm { get; set; }
 }

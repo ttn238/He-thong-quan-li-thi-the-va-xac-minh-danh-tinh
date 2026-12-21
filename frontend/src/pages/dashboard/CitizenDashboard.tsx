@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import EmergencySosButton from '../../components/common/EmergencySosButton';
 import { useAuth } from '../../hooks/useAuth';
 import missingPersonService from '../../services/missingPersonService';
 import incidentService from '../../services/incidentService';
@@ -36,6 +37,11 @@ export default function CitizenDashboard() {
   }, []);
 
   useEffect(() => {
+    if (!user) {
+      setRecentMissing([]);
+      setLoadingMissing(false);
+      return;
+    }
     let active = true;
     setLoadingMissing(true);
     setMissingError(null);
@@ -57,7 +63,7 @@ export default function CitizenDashboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
   async function handleInstallPwa() {
     if (!installEvent) return;
@@ -104,11 +110,92 @@ export default function CitizenDashboard() {
     );
   }
 
-  if (!user) return null;
-
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold uppercase tracking-tight text-[#F1EFEA]">TRANG CHỦ</h1>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[var(--noir-text)]">
+          CỔNG CÔNG DÂN
+        </h1>
+        {!user && (
+          <Link
+            to="/login"
+            className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-3 py-1.5 text-xs noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)]"
+          >
+            ĐĂNG NHẬP TÀI KHOẢN
+          </Link>
+        )}
+      </div>
+
+      {/* Nút KHẨN CẤP 1-chạm (GPS + Camera + 113/115) ngay vùng nhìn đầu tiên */}
+      <EmergencySosButton />
+
+      {/* Nút BÁO TIN / CHỤP NHANH nổi bật + 2 nút nghiệp vụ chính */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Link
+          to="/incidents/report?mode=quick"
+          className="sm:col-span-3 dossier-panel dossier-corners noir-glow-red p-5 sm:p-6 transition hover:bg-[var(--noir-raised)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+        >
+          <div>
+            <div className="inline-block border border-[var(--noir-accent)] px-2.5 py-0.5 text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-accent)]">
+              CHỤP NHANH HIỆN TRƯỜNG
+            </div>
+            <div className="mt-2 text-xl sm:text-2xl font-extrabold uppercase tracking-wide text-[var(--noir-text)]">
+              BÁO TIN / CHỤP NHANH HIỆN TRƯỜNG
+            </div>
+            <div className="mt-1 text-xs noir-mono text-[var(--noir-muted)]">
+              1–2 CHẠM · CHỤP ẢNH CAMERA · TỰ ĐỊNH VỊ GPS
+            </div>
+          </div>
+          <span className="shrink-0 bg-[var(--noir-accent)] px-5 py-3 text-center text-xs noir-mono font-bold uppercase tracking-wider text-white">
+            MỞ CHỤP NHANH &rarr;
+          </span>
+        </Link>
+
+        <Link
+          to="/incidents/report"
+          className="dossier-panel p-5 transition hover:border-[var(--noir-accent)] hover:bg-[var(--noir-raised)]"
+        >
+          <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-accent)]">
+            01 / HIỆN TRƯỜNG
+          </div>
+          <div className="mt-1.5 text-lg font-extrabold uppercase text-[var(--noir-text)]">
+            BÁO TIN HIỆN TRƯỜNG
+          </div>
+          <div className="mt-2 text-xs noir-mono text-[var(--noir-muted)]">
+            Gửi tin báo chi tiết kèm vị trí GPS
+          </div>
+        </Link>
+
+        <Link
+          to="/missing-persons"
+          className="dossier-panel p-5 transition hover:border-[var(--noir-green)] hover:bg-[var(--noir-raised)]"
+        >
+          <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-green)]">
+            02 / KHAI BÁO
+          </div>
+          <div className="mt-1.5 text-lg font-extrabold uppercase text-[var(--noir-text)]">
+            BÁO NGƯỜI MẤT TÍCH
+          </div>
+          <div className="mt-2 text-xs noir-mono text-[var(--noir-muted)]">
+            Tạo &amp; theo dõi hồ sơ người thân
+          </div>
+        </Link>
+
+        <Link
+          to="/incidents/track"
+          className="dossier-panel p-5 transition hover:border-[var(--noir-brass)] hover:bg-[var(--noir-raised)]"
+        >
+          <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-brass)]">
+            03 / TRA CỨU
+          </div>
+          <div className="mt-1.5 text-lg font-extrabold uppercase text-[var(--noir-text)]">
+            TRA CỨU HỒ SƠ
+          </div>
+          <div className="mt-2 text-xs noir-mono text-[var(--noir-muted)]">
+            Tra cứu tiến trình bằng mã tin / SĐT
+          </div>
+        </Link>
+      </section>
 
         {/* Banner Cài PWA (Dashed Brass Box - Wireframe 3.1) */}
         {installEvent && (
@@ -151,82 +238,6 @@ export default function CitizenDashboard() {
           </section>
         )}
 
-        {/* Giant Quick Capture + Emergency CTA (Wireframe 3.1) */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Link
-            to="/incidents/report?mode=quick"
-            className="sm:col-span-2 dossier-panel dossier-corners noir-glow-red block p-7 sm:p-9 text-center transition hover:bg-[var(--noir-raised)]"
-          >
-            <div className="mx-auto mb-3 inline-block border border-[var(--noir-accent)] px-3 py-1 text-[11px] noir-mono font-bold uppercase tracking-widest text-[var(--noir-accent)]">
-              CHỤP NHANH HIỆN TRƯỜNG
-            </div>
-            <div className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-[var(--noir-text)]">
-              BÁO TIN / CHỤP NHANH
-            </div>
-            <div className="mt-2 text-xs noir-mono uppercase tracking-widest text-[var(--noir-muted)]">
-              1–2 CHẠM · TỰ ĐỊNH VỊ GPS
-            </div>
-          </Link>
-
-          <div className="dossier-panel border-[#B72C32] p-5 flex flex-col justify-between gap-3">
-            <div>
-              <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[#B72C32]">
-                KHẨN CẤP
-              </div>
-              <div className="mt-1 text-lg font-extrabold uppercase text-[var(--noir-text)]">
-                BÁO KHẨN CẤP
-              </div>
-              <p className="mt-1 text-xs text-[var(--noir-muted)]">
-                Gửi tin khẩn kèm GPS tới đồn công an gần nhất hoặc gọi 113 ngay.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Link
-                to="/incidents/report?mode=quick"
-                className="block w-full bg-[#B72C32] py-2.5 text-center text-xs noir-mono font-bold uppercase tracking-wider text-[#F5F3EE] noir-glow-red"
-              >
-                GỬI TIN KHẨN NGAY
-              </Link>
-              <a
-                href="tel:113"
-                className="block w-full border border-[#B72C32] bg-[var(--noir-raised)] py-2 text-center text-xs noir-mono font-bold uppercase tracking-wider text-[#B72C32]"
-              >
-                GỌI TỔNG ĐÀI 113
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Quick Links (Phạm vi OWN) */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Link
-            to="/incidents/track"
-            className="dossier-panel p-4 transition hover:border-[var(--noir-accent)]"
-          >
-            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">01 / TRA CỨU</div>
-            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">TIN BÁO CỦA TÔI (OWN)</div>
-            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-accent)]">MỞ TRA CỨU &rarr;</div>
-          </Link>
-
-          <Link
-            to="/missing-persons"
-            className="dossier-panel p-4 transition hover:border-[var(--noir-green)]"
-          >
-            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">02 / KHAI BÁO</div>
-            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">NGƯỜI MẤT TÍCH</div>
-            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-green)]">MỞ HỒ SƠ &rarr;</div>
-          </Link>
-
-          <Link
-            to="/change-password"
-            className="dossier-panel p-4 transition hover:border-[var(--noir-brass)]"
-          >
-            <div className="text-[11px] noir-mono text-[var(--noir-muted)]">03 / BẢO MẬT</div>
-            <div className="mt-1 font-bold uppercase text-[var(--noir-text)]">ĐỔI MẬT KHẨU</div>
-            <div className="mt-2 text-xs noir-mono font-semibold text-[var(--noir-brass)]">CÀI ĐẶT &rarr;</div>
-          </Link>
-        </section>
-
         {/* Hồ sơ người mất tích gần đây */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -263,7 +274,7 @@ export default function CitizenDashboard() {
             <div className="space-y-2.5">
               {recentMissing.map((item) => {
                 const statusText =
-                  item.nhanTrangThai || MISSING_STATUS_LABELS[item.trangThai] || item.trangThai;
+                  MISSING_STATUS_LABELS[item.trangThai] || item.nhanTrangThai || item.trangThai;
                 return (
                   <Link
                     key={item.maHoSoMatTich}

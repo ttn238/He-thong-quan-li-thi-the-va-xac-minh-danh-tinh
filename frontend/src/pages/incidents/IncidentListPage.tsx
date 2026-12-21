@@ -111,7 +111,7 @@ export const IncidentListPage: React.FC = () => {
             value={keywordInput}
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="Tìm mã tin (TB000001) hoặc tiêu đề..."
-            className="min-w-[220px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full sm:w-auto sm:min-w-[220px] sm:flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
 
           <select
@@ -124,7 +124,7 @@ export const IncidentListPage: React.FC = () => {
                 page: 1,
               }))
             }
-            className="min-w-[165px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full sm:w-auto sm:min-w-[165px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">Tất cả loại tin báo</option>
             {types.map((t) => (
@@ -144,7 +144,7 @@ export const IncidentListPage: React.FC = () => {
                 page: 1,
               }))
             }
-            className="min-w-[145px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full sm:w-auto sm:min-w-[145px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">Tất cả nguồn tin</option>
             {INCIDENT_SOURCE_OPTIONS.map((s) => (
@@ -164,7 +164,7 @@ export const IncidentListPage: React.FC = () => {
                 page: 1,
               }))
             }
-            className="min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full sm:w-auto sm:min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">Tất cả mức độ ưu tiên</option>
             {PRIORITY_OPTIONS.map((p) => (
@@ -184,7 +184,7 @@ export const IncidentListPage: React.FC = () => {
                 page: 1,
               }))
             }
-            className="min-w-[165px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="w-full sm:w-auto sm:min-w-[165px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">Tất cả trạng thái</option>
             {INCIDENT_FILTER_STATUS_OPTIONS.map((st) => (
