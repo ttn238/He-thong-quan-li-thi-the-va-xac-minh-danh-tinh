@@ -85,13 +85,13 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
 
   return (
     <>
-      <div className={`dossier-panel border-2 border-[#B72C32] bg-[#B72C32]/10 ${compact ? 'p-3.5 sm:p-4' : 'p-5 sm:p-6'} noir-glow-red`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className={`dossier-panel border-2 border-[#B72C32] bg-[#B72C32]/10 ${compact ? 'p-4' : 'p-5 sm:p-6'} noir-glow-red`}>
+        <div className={`flex flex-col gap-3 ${compact ? '' : 'md:flex-row md:items-center md:justify-between'}`}>
           <div className="min-w-0">
             <div className="inline-flex items-center gap-2 border border-[#B72C32] bg-[#B72C32] px-2.5 py-0.5 text-[11px] noir-mono font-bold uppercase tracking-widest text-white">
               SOS · KHẨN CẤP 1-CHẠM
             </div>
-            <h2 className="mt-2 text-lg sm:text-xl font-extrabold uppercase tracking-wide text-[var(--noir-text)]">
+            <h2 className={`mt-2 font-extrabold uppercase tracking-wide text-[var(--noir-text)] ${compact ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'}`}>
               BÁO KHẨN CẤP NGAY (KHÔNG CẦN ĐĂNG NHẬP)
             </h2>
             <p className="mt-1 text-xs text-[var(--noir-muted)]">
@@ -99,11 +99,11 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+          <div className={`flex flex-col gap-2 shrink-0 ${compact ? 'w-full sm:flex-row' : 'sm:flex-row'}`}>
             <button
               type="button"
               onClick={handleOpenSos}
-              className="w-full sm:w-auto bg-[#B72C32] hover:bg-[#9c2328] px-5 py-3 text-sm noir-mono font-extrabold uppercase tracking-wider text-white shadow-lg transition"
+              className={`${compact ? 'flex-1' : 'w-full sm:w-auto'} bg-[#B72C32] hover:bg-[#9c2328] px-4 py-2.5 text-xs sm:text-sm noir-mono font-extrabold uppercase tracking-wider text-white shadow-lg transition`}
             >
               KHẨN CẤP (GPS + CAMERA)
             </button>
