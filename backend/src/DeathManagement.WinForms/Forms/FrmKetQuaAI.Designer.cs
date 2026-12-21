@@ -55,7 +55,7 @@ public partial class FrmKetQuaAI
         lblNavTitle.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
         lblNavTitle.ForeColor = System.Drawing.Color.White;
         lblNavTitle.Location = new System.Drawing.Point(16, 12);
-        lblNavTitle.Text = "QLHC & PHÁP Y QUỐC GIA   |   PHÂN TÍCH AI & ĐỐI CHIẾU";
+        lblNavTitle.Text = "KẾT QUẢ AI CHỈ LÀ GỢI Ý · CẦN XÁC MINH";
         lblNavTitle.UseMnemonic = false;
 
         lblKetNoi.AutoSize = true;

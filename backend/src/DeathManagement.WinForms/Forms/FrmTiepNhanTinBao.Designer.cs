@@ -310,7 +310,7 @@ public partial class FrmTiepNhanTinBao
         gbAi.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
         gbAi.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
         gbAi.Padding = new System.Windows.Forms.Padding(10);
-        gbAi.Text = "Kết Quả Phân Tích AI Tức Thời";
+        gbAi.Text = "Kết quả AI chỉ mang tính gợi ý";
 
         lblAiTrangThai.Dock = System.Windows.Forms.DockStyle.Top;
         lblAiTrangThai.Font = new System.Drawing.Font("Segoe UI", 8.5F);

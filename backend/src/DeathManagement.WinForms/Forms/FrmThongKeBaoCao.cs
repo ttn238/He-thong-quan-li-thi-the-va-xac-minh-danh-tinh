@@ -16,6 +16,7 @@ public partial class FrmThongKeBaoCao : Form
     {
         _service = service ?? new ReportService();
         InitializeComponent();
+        FormUi.Configure(this);
         SetupGridColumns();
         WireCardBorders();
 

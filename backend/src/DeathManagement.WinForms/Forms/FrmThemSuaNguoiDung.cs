@@ -14,11 +14,13 @@ public partial class FrmThemSuaNguoiDung : Form
     {
         _userId = userId;
         InitializeComponent();
+        FormUi.Configure(this);
+        FormUi.ConfirmDiscard(this, "Đóng biểu mẫu và bỏ thay đổi chưa lưu?");
         Text = _userId == null ? "Thêm tài khoản người dùng mới" : "Cập nhật tài khoản người dùng";
         lblTitle.Text = _userId == null ? "KHỞI TẠO TÀI KHOẢN NGƯỜI DÙNG" : "CẬP NHẬT THÔNG TIN TÀI KHOẢN";
 
         BuildUI();
-        LoadRolesAndData();
+        Load += (_, _) => LoadRolesAndData();
     }
 
     private void BuildUI()

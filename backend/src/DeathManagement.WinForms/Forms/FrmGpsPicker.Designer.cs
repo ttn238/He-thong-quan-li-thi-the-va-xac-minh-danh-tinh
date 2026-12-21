@@ -105,7 +105,7 @@ public partial class FrmGpsPicker
         content.Controls.Add(rowSearch);
 
         rowSearch.Dock = DockStyle.Top;
-        rowSearch.Height = 40;
+        rowSearch.Height = 66;
         rowSearch.WrapContents = false;
         rowSearch.Controls.Add(txtQuery);
         rowSearch.Controls.Add(btnFindAddress);
@@ -122,7 +122,7 @@ public partial class FrmGpsPicker
         btnFindAddress.Text = "🔍 Tìm từ địa chỉ";
 
         rowActions.Dock = DockStyle.Top;
-        rowActions.Height = 44;
+        rowActions.Height = 66;
         rowActions.Padding = new Padding(0, 4, 0, 4);
         rowActions.WrapContents = false;
         rowActions.Controls.Add(btnGetGps);
@@ -190,7 +190,7 @@ public partial class FrmGpsPicker
         footer.BackColor = Color.FromArgb(243, 246, 250);
         footer.Dock = DockStyle.Bottom;
         footer.FlowDirection = FlowDirection.RightToLeft;
-        footer.Height = 52;
+        footer.Height = 66;
         footer.Padding = new Padding(16, 8, 16, 8);
         footer.Controls.Add(btnConfirm);
         footer.Controls.Add(btnCancel);
@@ -212,7 +212,8 @@ public partial class FrmGpsPicker
         btnCancel.Text = "Hủy";
 
         BackColor = Color.FromArgb(243, 246, 250);
-        ClientSize = new Size(640, 420);
+        ClientSize = new Size(680, 510);
+        MinimumSize = new Size(720, 580);
         Font = new Font("Segoe UI", 9.5F);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;

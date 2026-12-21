@@ -75,7 +75,7 @@ public partial class FrmChiTietThiThe
         pnlTop.Location = new Point(0, 0);
         pnlTop.Name = "pnlTop";
         pnlTop.Padding = new Padding(18, 10, 18, 10);
-        pnlTop.Size = new Size(1120, 68);
+        pnlTop.Size = new Size(1120, 82);
         pnlTop.TabIndex = 2;
         // 
         // lblMaHoSo
@@ -226,7 +226,7 @@ public partial class FrmChiTietThiThe
         pnlBottom.Location = new Point(0, 732);
         pnlBottom.Name = "pnlBottom";
         pnlBottom.Padding = new Padding(16, 8, 16, 8);
-        pnlBottom.Size = new Size(1120, 48);
+        pnlBottom.Size = new Size(1120, 62);
         pnlBottom.TabIndex = 1;
         // 
         // lblThongBao

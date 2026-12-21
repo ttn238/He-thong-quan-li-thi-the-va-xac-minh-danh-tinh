@@ -56,7 +56,7 @@ public partial class FrmDoiSanhXacMinh
         lblHeaderTitle.Font = new System.Drawing.Font("Segoe UI", 12.5F, System.Drawing.FontStyle.Bold);
         lblHeaderTitle.ForeColor = System.Drawing.Color.White;
         lblHeaderTitle.Location = new System.Drawing.Point(18, 10);
-        lblHeaderTitle.Text = "XÁC MINH DANH TÍNH QUA 2 ẢNH & ĐỐI SÁNH HỒ SƠ";
+        lblHeaderTitle.Text = "ĐỐI SÁNH · Kết quả chỉ là gợi ý, cần cán bộ xác minh danh tính";
 
         lblHeaderSub.AutoSize = true;
         lblHeaderSub.Font = new System.Drawing.Font("Segoe UI", 9F);

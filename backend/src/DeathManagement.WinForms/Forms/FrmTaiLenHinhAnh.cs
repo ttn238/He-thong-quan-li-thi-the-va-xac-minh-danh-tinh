@@ -19,6 +19,7 @@ public partial class FrmTaiLenHinhAnh : Form
                             int? defaultMaTinBao = null, long? defaultMaXacMinh = null)
     {
         InitializeComponent();
+        FormUi.Configure(this);
 
         if (defaultMaThiThe.HasValue) numMaThiThe.Value = defaultMaThiThe.Value;
         if (defaultMaMatTich.HasValue) numMaMatTich.Value = defaultMaMatTich.Value;

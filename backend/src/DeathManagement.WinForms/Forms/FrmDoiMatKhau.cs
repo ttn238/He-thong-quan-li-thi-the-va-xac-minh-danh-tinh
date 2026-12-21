@@ -10,6 +10,7 @@ public partial class FrmDoiMatKhau : Form
     public FrmDoiMatKhau()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         lblSub.Text = $"Tài khoản: {Session.TaiKhoan?.TenDangNhap} ({Session.TaiKhoan?.HoTen})";
 
         pnlCard.Paint += (_, e) =>

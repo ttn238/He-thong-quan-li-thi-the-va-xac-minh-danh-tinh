@@ -232,6 +232,8 @@ public partial class FrmQuanLyNguoiDung
         dgvUsers.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
 
         // pnlBottom
+        pnlBottom.AutoSize = true;
+        pnlBottom.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlBottom.BackColor = System.Drawing.Color.White;
         pnlBottom.Controls.Add(lblTongSo);
         pnlBottom.Controls.Add(flpBottomRight);
@@ -242,11 +244,11 @@ public partial class FrmQuanLyNguoiDung
         pnlBottom.TabIndex = 4;
 
         lblTongSo.AutoSize = true;
-        lblTongSo.Dock = System.Windows.Forms.DockStyle.Left;
+        lblTongSo.Dock = System.Windows.Forms.DockStyle.Bottom;
         lblTongSo.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
         lblTongSo.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
         lblTongSo.Name = "lblTongSo";
-        lblTongSo.Padding = new System.Windows.Forms.Padding(20, 20, 0, 0);
+        lblTongSo.Padding = new System.Windows.Forms.Padding(20, 4, 0, 4);
 
         flpBottomRight.AutoSize = true;
         flpBottomRight.BackColor = System.Drawing.Color.Transparent;
@@ -258,10 +260,10 @@ public partial class FrmQuanLyNguoiDung
         flpBottomRight.Controls.Add(btnPhanQuyen);
         flpBottomRight.Controls.Add(btnNhatKy);
         flpBottomRight.Controls.Add(btnDong);
-        flpBottomRight.Dock = System.Windows.Forms.DockStyle.Right;
+        flpBottomRight.Dock = System.Windows.Forms.DockStyle.Top;
         flpBottomRight.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
         flpBottomRight.Padding = new System.Windows.Forms.Padding(0, 13, 20, 0);
-        flpBottomRight.WrapContents = false;
+        flpBottomRight.WrapContents = true;
 
         btnSua.BackColor = System.Drawing.Color.White;
         btnSua.Cursor = System.Windows.Forms.Cursors.Hand;

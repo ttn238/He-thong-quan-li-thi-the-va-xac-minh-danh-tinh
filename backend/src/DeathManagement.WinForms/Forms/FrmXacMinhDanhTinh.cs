@@ -1,4 +1,5 @@
 using DeathManagement.API.DTOs.Verification;
+using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
@@ -33,8 +34,10 @@ public partial class FrmXacMinhDanhTinh : Form
         _verificationService = verificationService ?? new VerificationService();
 
         InitializeComponent();
+        FormUi.Configure(this);
         BuildUI();
-        _ = LoadSessionsAsync();
+        UpdateActionButtons();
+        Load += async (_, _) => await LoadSessionsAsync();
     }
 
     private void BuildUI()
@@ -59,7 +62,9 @@ public partial class FrmXacMinhDanhTinh : Form
             }
         };
 
-        cboTrangThai.Items.AddRange(["-- Tất cả trạng thái --", "DangXacMinh", "ChoDuyet", "DaDuyet", "TuChoiDuyet"]);
+        cboTrangThai.Items.Add("Tất cả trạng thái");
+        foreach (var status in Verification.ValidStatuses)
+            cboTrangThai.Items.Add(Verification.GetStatusLabel(status));
         cboTrangThai.SelectedIndex = 0;
         cboTrangThai.SelectedIndexChanged += (_, _) => RenderGrid();
 
@@ -122,7 +127,7 @@ public partial class FrmXacMinhDanhTinh : Form
 
     private void RenderGrid()
     {
-        var filter = cboTrangThai.SelectedIndex > 0 ? cboTrangThai.SelectedItem?.ToString() : null;
+        var filter = cboTrangThai.SelectedIndex > 0 ? Verification.ValidStatuses[cboTrangThai.SelectedIndex - 1] : null;
         var rows = _allItems
             .Where(x => filter == null || string.Equals(x.TrangThaiXacMinh, filter, StringComparison.OrdinalIgnoreCase))
             .Select(x => new GridRow
@@ -130,7 +135,7 @@ public partial class FrmXacMinhDanhTinh : Form
                 MaXacMinh = x.MaXacMinh,
                 CapHienThi = $"TT#{x.MaHoSoThiThe} ↔ {x.HoTenNguoiMatTich}",
                 DiemHienThi = x.DiemDoiSanh.HasValue ? $"{x.DiemDoiSanh:0.##}%" : "-",
-                TrangThai = x.TrangThaiXacMinh,
+                TrangThai = x.NhanTrangThaiXacMinh,
                 Source = x
             })
             .ToList();
@@ -167,13 +172,22 @@ public partial class FrmXacMinhDanhTinh : Form
 
     private void UpdateActionButtons()
     {
-        var canConfirm = _selected != null
+        var own = _selected?.MaTaiKhoanThucHien == AccessControl.UserId;
+        var canConfirm = _selected != null && own
             && AccessControl.Can(ResourceVerification, ActionConfirm)
             && (_selected.TrangThaiXacMinh is "DangXacMinh" or "TuChoiDuyet");
-        var canApprove = _selected != null
+        var canApprove = _selected != null && !own
             && AccessControl.Can(ResourceVerification, ActionApprove)
             && _selected.TrangThaiXacMinh == "ChoDuyet";
 
+        btnKetLuanKhop.AccessibleDescription = btnKetLuanKhongKhop.AccessibleDescription =
+            !AccessControl.Can(ResourceVerification, ActionConfirm) ? "Bạn không có quyền kết luận."
+            : _selected != null && !own ? "Chỉ người thực hiện phiên này được kết luận."
+            : "Chọn phiên đang xác minh hoặc bị từ chối duyệt.";
+        btnDuyet.AccessibleDescription = btnTuChoiDuyet.AccessibleDescription =
+            !AccessControl.Can(ResourceVerification, ActionApprove) ? "Chỉ cán bộ phê duyệt được thực hiện bước này."
+            : _selected != null && own ? "Cần cán bộ khác duyệt kết luận của bạn."
+            : "Chọn phiên đang chờ duyệt.";
         SetEnabled(btnKetLuanKhop, canConfirm, UITheme.MagnusGreen, Color.White);
         SetEnabled(btnKetLuanKhongKhop, canConfirm, UITheme.ControlRed, Color.White);
         SetEnabled(btnDuyet, canApprove, UITheme.Navy, UITheme.DeusGold);
@@ -192,6 +206,8 @@ public partial class FrmXacMinhDanhTinh : Form
 
         try
         {
+            var decision = ketLuan == "Khop" ? "Trình duyệt kết luận khớp" : "Kết luận không khớp và loại cặp đối sánh";
+            if (!FormUi.Confirm(this, $"{decision} cho phiên xác minh #{_selected.MaXacMinh}?")) return;
             var userId = AccessControl.UserId ?? 0;
             var method = cboPhuongPhap.SelectedItem?.ToString() ?? Methods[0];
             var conf = nudChacChan.Value;
@@ -209,7 +225,7 @@ public partial class FrmXacMinhDanhTinh : Form
                     @BangChung = {evidence};
                 """);
 
-            MessageBox.Show(this, "Đã lưu kết luận xác minh và chuyển trình phê duyệt.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, ketLuan == "Khop" ? "Đã chuyển kết luận cho cán bộ phê duyệt." : "Đã ghi nhận không khớp và loại cặp đối sánh.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
             await LoadSessionsAsync();
         }
         catch (Exception ex)
@@ -228,6 +244,7 @@ public partial class FrmXacMinhDanhTinh : Form
             return;
         }
 
+        if (!FormUi.Confirm(this, $"{(quyetDinh == "Duyet" ? "Phê duyệt" : "Từ chối")} kết luận của phiên #{_selected.MaXacMinh}?")) return;
         try
         {
             var userId = AccessControl.UserId ?? 0;

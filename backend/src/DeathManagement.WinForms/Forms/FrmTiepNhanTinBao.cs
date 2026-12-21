@@ -36,6 +36,11 @@ public partial class FrmTiepNhanTinBao : Form
     public FrmTiepNhanTinBao()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnXoaAnh.AccessibleDescription = "Chọn ảnh cần xóa trong danh sách.";
+        btnPhanTichAi.AccessibleDescription = "Chọn ảnh hiện trường và chờ phân tích hoàn tất.";
+        btnMoKetQuaAi.AccessibleDescription = "Chọn ảnh cần xem kết quả.";
+        btnApDung.AccessibleDescription = "Phân tích ảnh trước khi áp dụng gợi ý.";
         var workArea = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1240, 820);
         ClientSize = new Size(Math.Min(1240, Math.Max(1040, workArea.Width - 60)), Math.Min(820, Math.Max(680, workArea.Height - 50)));
 
@@ -170,7 +175,8 @@ public partial class FrmTiepNhanTinBao : Form
         btnChonAnh.Click += (s, e) => ChonAnh();
         btnXoaAnh.Click += (s, e) => XoaAnh();
         btnBanDo.Click += (_, _) => MoDinhViGps();
-        btnHuy.Click += (s, e) => HuyBo();
+        btnHuy.Click += (_, _) => Close();
+        FormUi.ConfirmDiscard(this, "Hủy tin báo và bỏ thông tin chưa gửi?");
         btnGui.Click += async (s, e) => await GuiTinBaoAsync();
         btnPhanTichAi.Click += async (s, e) => await ChayPhanTichAiAsync();
         btnMoKetQuaAi.Click += (s, e) => MoKetQuaAiChiTiet();
@@ -472,15 +478,6 @@ public partial class FrmTiepNhanTinBao : Form
         }
         _dsAnh.Remove(a);
         VeLaiDanhSachAnh();
-    }
-
-    private void HuyBo()
-    {
-        bool coDuLieu = txtTieuDe.TextLength > 0 || txtMoTa.TextLength > 0 || txtDiaDiem.TextLength > 0 || _dsAnh.Count > 0;
-        if (coDuLieu && MessageBox.Show("Hủy tin báo đang nhập? Dữ liệu chưa lưu sẽ mất.", "Xác nhận",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        DialogResult = DialogResult.Cancel;
-        Close();
     }
 
     private async Task GuiTinBaoAsync()

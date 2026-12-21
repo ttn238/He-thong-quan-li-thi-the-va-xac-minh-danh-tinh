@@ -97,6 +97,7 @@ public partial class FrmQuanLyThiThe
 
         // filters
         filters.AutoSize = true;
+        filters.SetFlowBreak(to, true);
         filters.BackColor = System.Drawing.Color.White;
         filters.Controls.Add(keyword);
         filters.Controls.Add(status);

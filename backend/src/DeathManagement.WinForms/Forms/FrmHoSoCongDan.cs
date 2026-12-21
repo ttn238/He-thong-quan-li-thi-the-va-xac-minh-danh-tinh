@@ -17,6 +17,7 @@ public partial class FrmHoSoCongDan : Form
     public FrmHoSoCongDan()
     {
         InitializeComponent();
+        FormUi.Configure(this);
 
         cboGioiTinh.Items.AddRange(new object[] { "Tất cả", "Nam", "Nữ" });
         cboGioiTinh.SelectedIndex = 0;
@@ -107,7 +108,7 @@ public partial class FrmHoSoCongDan : Form
         {
             using var db = Program.NewDb();
             var matches = await new CitizenService(db).MatchBodyWithCitizensAsync(body.MaHoSoThiThe);
-            lblMatchInfo.Text = $"Kết quả đối chiếu {body.Display} với Kho Công dân (Top {matches.Count}):";
+            lblMatchInfo.Text = $"Gợi ý đối chiếu {body.Display} · Cần xác minh ({matches.Count} kết quả)";
             dgv.DataSource = matches.Select(m => new
             {
                 m.MaCongDan,

@@ -117,7 +117,7 @@ public partial class FrmBanGiaoThiThe
         lblHeaderSub.Font = new System.Drawing.Font("Segoe UI", 8.75F);
         lblHeaderSub.ForeColor = System.Drawing.Color.FromArgb(250, 204, 21);
         lblHeaderSub.Height = 22;
-        lblHeaderSub.Text = "Quy trình chuẩn: Cặp đã duyệt (v_CapDaXacDinh) -> Lập biên bản -> Kiểm tra -> Giao thi thể -> Xác nhận hoàn tất -> Đóng hồ sơ";
+        lblHeaderSub.Text = "Quy trình chuẩn: Cặp đã duyệt -> Lập biên bản -> Kiểm tra -> Giao thi thể -> Xác nhận hoàn tất -> Đóng hồ sơ";
         lblHeaderSub.UseMnemonic = false;
 
         // _tabs
@@ -149,7 +149,7 @@ public partial class FrmBanGiaoThiThe
         lblHintEligible.Dock = System.Windows.Forms.DockStyle.Left;
         lblHintEligible.Font = new System.Drawing.Font("Consolas", 9F, System.Drawing.FontStyle.Bold);
         lblHintEligible.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        lblHintEligible.Text = "DANH SÁCH CẶP ĐÃ PHÊ DUYỆT XÁC MINH SẴN SÀNG BÀN GIAO (v_CapDaXacDinh)";
+        lblHintEligible.Text = "DANH SÁCH CẶP ĐÃ PHÊ DUYỆT XÁC MINH SẴN SÀNG BÀN GIAO";
         lblHintEligible.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
         lblHintEligible.UseMnemonic = false;
 
@@ -338,7 +338,7 @@ public partial class FrmBanGiaoThiThe
         _btnStepInspect.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         _btnStepInspect.ForeColor = System.Drawing.Color.White;
         _btnStepInspect.Size = new System.Drawing.Size(175, 34);
-        _btnStepInspect.Text = "1. Kiểm tra (KIEMTRA)";
+        _btnStepInspect.Text = "1. Kiểm tra hồ sơ";
         _btnStepInspect.UseVisualStyleBackColor = false;
 
         _btnStepDeliver.BackColor = System.Drawing.Color.FromArgb(15, 39, 68);
@@ -348,7 +348,7 @@ public partial class FrmBanGiaoThiThe
         _btnStepDeliver.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         _btnStepDeliver.ForeColor = System.Drawing.Color.White;
         _btnStepDeliver.Size = new System.Drawing.Size(175, 34);
-        _btnStepDeliver.Text = "2. Giao thi thể (GIAO)";
+        _btnStepDeliver.Text = "2. Giao thi thể";
         _btnStepDeliver.UseVisualStyleBackColor = false;
 
         _btnStepConfirm.BackColor = System.Drawing.Color.FromArgb(30, 142, 90);

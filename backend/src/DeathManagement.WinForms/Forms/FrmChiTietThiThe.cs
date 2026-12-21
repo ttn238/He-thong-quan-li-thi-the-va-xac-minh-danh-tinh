@@ -178,7 +178,7 @@ public partial class FrmChiTietThiThe : Form
     private readonly ComboBox cboChonNgan = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 270, Font = UITheme.FontRegular(9f) };
     private readonly Button btnXepViTri = new()
     {
-        Text = "📥 XẾP / ĐIỀU CHUYỂN NGĂN",
+        Text = "Xếp / điều chuyển ngăn",
         AutoSize = true,
         MinimumSize = new Size(195, 32),
         Padding = new Padding(10, 2, 10, 2),
@@ -222,7 +222,7 @@ public partial class FrmChiTietThiThe : Form
         Body.StatusDaXacDinh     => "✅ Đã xác định",
         Body.StatusDaBanGiao     => "🤝 Đã bàn giao",
         Body.StatusDongHoSo      => "🔒 Đóng hồ sơ",
-        Body.StatusTiepTucLuuGiu => "🔓 Tiếp tục lưu giữ",
+        Body.StatusTiepTucLuuGiu => "Tiếp tục lưu giữ",
         _                        => "🔄 Chuyển trạng thái"
     };
 
@@ -274,6 +274,17 @@ public partial class FrmChiTietThiThe : Form
     {
         _maHoSoThiThe = maHoSoThiThe;
         InitializeComponent();
+        FormUi.Configure(this);
+        btnTaiThemAnh.AccessibleDescription = "Không thể thêm ảnh khi hồ sơ đã đóng.";
+        btnXemChiTietAnh.AccessibleDescription = "Hồ sơ chưa có ảnh để xem.";
+        btnPhanTichAI.AccessibleDescription = "Cần ảnh hồ sơ để phân tích.";
+        btnChuyenTrangThai.AccessibleDescription = "Cần quyền cập nhật và trạng thái tiếp theo hợp lệ.";
+        btnLuuDvi.AccessibleDescription = "Cần quyền cập nhật và hồ sơ chưa đóng. Khi đang lưu, hãy chờ hoàn tất.";
+        btnMoLaiHoSo.AccessibleDescription = "Cần quyền cập nhật hồ sơ. Khi đang mở lại, hãy chờ hoàn tất.";
+        btnLuuThongTin.AccessibleDescription = "Cần hồ sơ đang mở và quyền sửa thông tin.";
+        btnLuuDacDiem.AccessibleDescription = "Cần hồ sơ đang mở và quyền sửa đặc điểm.";
+        btnPhanViTri.AccessibleDescription = "Cần quyền cập nhật kho và hồ sơ chưa bàn giao hoặc đóng.";
+        btnXepViTri.AccessibleDescription = "Cần quyền cập nhật kho, hồ sơ chưa bàn giao hoặc đóng và ngăn còn chỗ.";
         Text = $"Chi tiết hồ sơ thi thể #{maHoSoThiThe}";
 
         BuildUI();
@@ -384,6 +395,7 @@ public partial class FrmChiTietThiThe : Form
         btnGiuVuAn.Visible = AccessControl.Can(ResourceBody, ActionUpdate);
         btnGiuVuAn.Click += async (_, _) =>
         {
+            if (!FormUi.Confirm(this, $"Tiếp tục lưu giữ hồ sơ #{_maHoSoThiThe} để điều tra và tạm hoãn bàn giao?")) return;
             try
             {
                 await using var db = Program.NewDb();
@@ -418,7 +430,8 @@ public partial class FrmChiTietThiThe : Form
     private void CapNhatNutChuyenTrangThai()
     {
         var selected = cboTrangThaiMoi.SelectedItem as StatusOption;
-        btnChuyenTrangThai.Text = GetStatusActionText(selected?.Code);
+        btnChuyenTrangThai.Text = _current?.TrangThai == Body.StatusDongHoSo && selected != null
+            ? "Mở lại hồ sơ" : GetStatusActionText(selected?.Code);
     }
 
     private void BuildTabThongTinChung()
@@ -568,7 +581,7 @@ public partial class FrmChiTietThiThe : Form
         var pnlDacDiemBottom = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 40,
+            Height = 54,
             FlowDirection = FlowDirection.RightToLeft,
             Padding = new Padding(0, 4, 0, 0)
         };
@@ -663,7 +676,7 @@ public partial class FrmChiTietThiThe : Form
 
     private void BuildTabHinhAnh()
     {
-        var pnlBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = Color.White, Padding = new Padding(12, 7, 12, 7) };
+        var pnlBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(12, 7, 12, 7) };
         lblDemHinhAnh.Location = new Point(12, 13);
 
         var flowBtn = new FlowLayoutPanel
@@ -810,6 +823,9 @@ public partial class FrmChiTietThiThe : Form
         btnXepViTri.FlatAppearance.BorderSize = 0;
         btnXepViTri.Click += async (_, _) => await XuLyXepViTriAsync();
 
+        flowAssign.WrapContents = true;
+        flowAssign.AutoSize = true;
+        grpAssign.Height = 148;
         flowAssign.Controls.AddRange(
         [
             new Label { Text = "Khu:", AutoSize = true, Margin = new Padding(0, 7, 4, 0), Font = UITheme.FontBold(9f) },
@@ -1061,6 +1077,8 @@ public partial class FrmChiTietThiThe : Form
             lblGoiYChuyen.Text = "ℹ Hồ sơ không có trạng thái chuyển tiếp.";
         }
 
+        btnGiuVuAn.Enabled = canUpdate && dto.TrangThai == Body.StatusDangXacMinh;
+        btnGiuVuAn.AccessibleDescription = "Cần quyền cập nhật và hồ sơ đang xác minh. Hồ sơ đã đóng phải mở lại kèm lý do.";
         var canEditInfo = canUpdate && !restrictedUpdate && !isClosed;
         dtpThoiGian.Enabled = txtDiaDiem.Enabled = cboGioiTinh.Enabled = canEditInfo;
         chkTuoiNull.Enabled = chkChieuCaoNull.Enabled = canEditInfo;
@@ -1380,7 +1398,9 @@ public partial class FrmChiTietThiThe : Form
         }
 
         // Xác nhận trước khi chuyển trạng thái để tránh bấm nhầm (đặc biệt khi Đóng hồ sơ)
-        var canhBao = selected.Code == Body.StatusDongHoSo
+        var canhBao = _current?.TrangThai == Body.StatusDongHoSo
+            ? $"\nMở lại hồ sơ với lý do: {lyDo}"
+            : selected.Code == Body.StatusDongHoSo
             ? "\n\n⚠ Lưu ý: Sau khi Đóng hồ sơ, toàn bộ thông tin sẽ bị khóa (chỉ cho xem) và muốn sửa lại phải Mở lại hồ sơ kèm lý do."
             : string.Empty;
         var confirm = MessageBox.Show(
@@ -1561,6 +1581,7 @@ public partial class FrmChiTietThiThe : Form
             return;
         }
 
+        if (!FormUi.Confirm(this, $"Xếp hồ sơ #{_maHoSoThiThe} vào {selected.HienThiDropdown}?")) return;
         btnXepViTri.Enabled = false;
         try
         {
@@ -1823,7 +1844,7 @@ public partial class FrmChiTietThiThe : Form
 
         var lbl = new Label
         {
-            Text = "Nhập lý do mở lại hồ sơ đã đóng (bắt buộc theo sp_MoLaiHoSoThiThe):",
+            Text = "Nhập lý do mở lại hồ sơ đã đóng (bắt buộc):",
             Bounds = new Rectangle(16, 16, 428, 24),
             Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
         };
@@ -1852,6 +1873,7 @@ public partial class FrmChiTietThiThe : Form
         dlg.Controls.AddRange([lbl, txtReason, btnOk, btnCancel]);
         dlg.AcceptButton = btnOk;
         dlg.CancelButton = btnCancel;
+        FormUi.Configure(dlg);
 
         if (dlg.ShowDialog(this) != DialogResult.OK)
             return;

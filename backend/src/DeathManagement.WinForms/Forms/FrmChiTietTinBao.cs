@@ -35,10 +35,11 @@ public partial class FrmChiTietTinBao : Form
         _maTinBao = maTinBao;
 
         InitializeComponent();
-        Text = $"Hồ sơ Tin báo #{maTinBao} [CASE-FILE]";
+        FormUi.Configure(this);
+        Text = $"Chi tiết tin báo #{maTinBao}";
 
         BuildUI();
-        _ = LoadDetailAsync();
+        Load += async (_, _) => await LoadDetailAsync();
     }
 
     private void BuildUI()
@@ -239,6 +240,14 @@ public partial class FrmChiTietTinBao : Form
             return;
         }
 
+        var action = quyetDinh switch
+        {
+            "DaTiepNhan" => "Tiếp nhận",
+            "TuChoi" => "Từ chối",
+            "YeuCauBoSung" => "Yêu cầu bổ sung thông tin cho",
+            _ => "Chuyển xác minh"
+        };
+        if (!FormUi.Confirm(this, $"{action} tin báo {_detail.MaTin}?")) return;
         try
         {
             using var db = Program.NewDb();
@@ -260,6 +269,7 @@ public partial class FrmChiTietTinBao : Form
         var escalateNote = string.IsNullOrWhiteSpace(note)
             ? "[CHUYỂN TUYẾN TRÊN] Vụ việc vượt thẩm quyền, chuyển Phòng CSHS / cấp trên xử lý."
             : $"[CHUYỂN TUYẾN TRÊN] {note}";
+        if (!FormUi.Confirm(this, $"Chuyển tin báo {_detail.MaTin} lên tuyến trên?")) return;
         try
         {
             using var db = Program.NewDb();

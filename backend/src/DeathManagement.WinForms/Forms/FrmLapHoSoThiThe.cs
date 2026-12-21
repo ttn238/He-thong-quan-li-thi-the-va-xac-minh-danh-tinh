@@ -26,6 +26,8 @@ public partial class FrmLapHoSoThiThe : Form
     public FrmLapHoSoThiThe()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnLap.AccessibleDescription = "Cần quyền lập hồ sơ thi thể. Nếu đã gửi, hãy chờ lưu xong.";
         KhoiTaoForm();
         GanSuKien();
     }
@@ -84,7 +86,8 @@ public partial class FrmLapHoSoThiThe : Form
     {
         chkTuoiKhongXacDinh.CheckedChanged += (_, _) => nudTuoi.Enabled = !chkTuoiKhongXacDinh.Checked;
         chkChieuCaoKhongXacDinh.CheckedChanged += (_, _) => nudChieuCao.Enabled = !chkChieuCaoKhongXacDinh.Checked;
-        btnHuy.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
+        btnHuy.Click += (_, _) => Close();
+        FormUi.ConfirmDiscard(this, "Hủy lập hồ sơ và bỏ thông tin chưa lưu?");
         btnLap.Click += async (_, _) => await XuLyLapHoSoAsync();
 
         Load += (_, _) =>

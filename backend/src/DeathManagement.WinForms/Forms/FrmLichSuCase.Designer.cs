@@ -75,6 +75,7 @@ public partial class FrmLichSuCase
         toolbar.Height = 60;
         toolbar.Padding = new Padding(14, 12, 14, 8);
         toolbar.WrapContents = true;
+        toolbar.AutoSize = true;
         toolbar.Controls.Add(lblBodyId);
         toolbar.Controls.Add(nudBodyId);
         toolbar.Controls.Add(lblIncidentId);
@@ -114,7 +115,7 @@ public partial class FrmLichSuCase
         btnLoad.FlatStyle = FlatStyle.Flat;
         btnLoad.ForeColor = Color.White;
         btnLoad.Padding = new Padding(12, 6, 12, 6);
-        btnLoad.Text = "🔍 TRUY VẾT TIMELINE";
+        btnLoad.Text = "🔍 XEM LỊCH SỬ";
 
         lblSummary.AutoSize = true;
         lblSummary.Font = new Font("Segoe UI", 9F, FontStyle.Bold);

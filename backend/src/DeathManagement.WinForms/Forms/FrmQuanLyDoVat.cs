@@ -28,6 +28,7 @@ public partial class FrmQuanLyDoVat : Form
         _service = service ?? new ObjectService();
 
         InitializeComponent();
+        FormUi.Configure(this);
         if (_fixedBodyId.HasValue)
             Text = $"Đồ vật cá nhân — Hồ sơ thi thể #{_fixedBodyId}";
 
@@ -316,6 +317,7 @@ public partial class FrmQuanLyDoVat : Form
             new Label { Text = "Mô tả chi tiết:", Location = new Point(20, 175), AutoSize = true, Font = UITheme.FontBold(9f) }, txtMoTa,
             btnLuu, btnHuy
         });
+        FormUi.Configure(dlg);
         dlg.ShowDialog(owner);
         return saved;
     }

@@ -188,7 +188,7 @@ public partial class FrmLapHoSoThiThe
         pnlBottom.Location = new System.Drawing.Point(0, 551);
         pnlBottom.Name = "pnlBottom";
         pnlBottom.Padding = new System.Windows.Forms.Padding(16, 8, 16, 8);
-        pnlBottom.Size = new System.Drawing.Size(744, 50);
+        pnlBottom.Size = new System.Drawing.Size(744, 64);
         pnlBottom.TabIndex = 1;
 
         flowBottom.Controls.Add(btnLap);

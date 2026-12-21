@@ -14,6 +14,7 @@ public partial class FrmWelcome : Form
     public FrmWelcome()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         BuildUI();
     }
 

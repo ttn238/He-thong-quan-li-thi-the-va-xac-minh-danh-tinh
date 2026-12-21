@@ -9,22 +9,48 @@ namespace DeathManagement.API.Forms;
 public partial class FrmThongBao : Form
 {
     private List<NotificationItemDto> _items = [];
+    private bool _busy;
     public int UnreadCount { get; private set; }
     public event Action? NotificationsChanged;
 
     public FrmThongBao()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnDanhDauDoc.AccessibleDescription = "Chọn một thông báo chưa đọc.";
+        btnDocTatCa.AccessibleDescription = "Không còn thông báo chưa đọc.";
+        btnDong.AccessibleDescription = btnLamMoi.AccessibleDescription = "Đang xử lý thông báo. Vui lòng chờ hoàn tất.";
+        btnXuLyKhanCap.AccessibleDescription = "Chọn thông báo và đăng nhập bằng tài khoản có quyền xem tin báo.";
+        dgvThongBao.SelectionChanged += (_, _) => UpdateButtons();
+        UpdateButtons();
 
-        chkChuaDoc.CheckedChanged += async (_, _) => await LoadDataAsync();
-        btnLamMoi.Click += async (_, _) => await LoadDataAsync();
-        btnDanhDauDoc.Click += async (_, _) => await MarkSelectedReadAsync();
-        btnDocTatCa.Click += async (_, _) => await MarkAllReadAsync();
-        btnXuLyKhanCap.Click += async (_, _) => await OpenSelectedIncidentAsync();
-        dgvThongBao.CellDoubleClick += async (_, _) => await OpenSelectedIncidentAsync();
+        chkChuaDoc.CheckedChanged += async (_, _) => await RunActionAsync(LoadDataAsync);
+        btnLamMoi.Click += async (_, _) => await RunActionAsync(LoadDataAsync);
+        btnDanhDauDoc.Click += async (_, _) => await RunActionAsync(MarkSelectedReadAsync);
+        btnDocTatCa.Click += async (_, _) => await RunActionAsync(MarkAllReadAsync);
+        btnXuLyKhanCap.Click += async (_, _) => await RunActionAsync(OpenSelectedIncidentAsync);
+        dgvThongBao.CellDoubleClick += async (_, _) => await RunActionAsync(OpenSelectedIncidentAsync);
         btnDong.Click += (_, _) => Close();
 
-        Load += async (_, _) => await LoadDataAsync();
+        Load += async (_, _) => await RunActionAsync(LoadDataAsync);
+    }
+
+    private async Task RunActionAsync(Func<Task> action)
+    {
+        if (_busy) return;
+        _busy = true;
+        UpdateButtons();
+        try { await action(); }
+        catch (Exception ex)
+        {
+            if (!IsDisposed) MessageBox.Show(this, ex.Message, "Không thể cập nhật thông báo",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            _busy = false;
+            if (!IsDisposed) UpdateButtons();
+        }
     }
 
     public async Task LoadDataAsync()
@@ -100,12 +126,31 @@ public partial class FrmThongBao : Form
             }
 
             lblStatus.Text = $"Tổng {_items.Count} thông báo | Chưa đọc: {UnreadCount}";
+            UpdateButtons();
             NotificationsChanged?.Invoke();
         }
         catch (Exception ex)
         {
             lblStatus.Text = "Lỗi tải thông báo: " + ex.Message;
         }
+    }
+
+    private void UpdateButtons()
+    {
+        var selected = GetSelectedItem();
+        var waiting = "Đang xử lý thông báo. Vui lòng chờ hoàn tất.";
+        btnDanhDauDoc.AccessibleDescription = _busy ? waiting : "Chọn một thông báo chưa đọc.";
+        btnDocTatCa.AccessibleDescription = _busy ? waiting : "Không còn thông báo chưa đọc.";
+        btnXuLyKhanCap.AccessibleDescription = _busy ? waiting
+            : !AccessControl.Can(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionView)
+                ? "Tài khoản không có quyền xem tin báo."
+                : "Chọn thông báo có liên quan đến tin báo cần xử lý.";
+        btnLamMoi.Enabled = chkChuaDoc.Enabled = !_busy;
+        btnDong.Enabled = !_busy;
+        btnDanhDauDoc.Enabled = !_busy && selected is { TrangThaiDoc: false };
+        btnDocTatCa.Enabled = !_busy && UnreadCount > 0;
+        btnXuLyKhanCap.Enabled = !_busy && selected != null &&
+            AccessControl.Can(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionView);
     }
 
     private NotificationItemDto? GetSelectedItem()
