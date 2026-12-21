@@ -143,11 +143,11 @@ export interface MissingPersonDetail {
 }
 
 export const MISSING_STATUS_LABELS: Record<string, string> = {
-  DangTimKiem: 'Đang tìm kiếm',
-  CoHoSoNghiVan: 'Có hồ sơ nghi vấn',
-  DaTimThay: 'Đã tìm thấy',
-  DaXacDinh: 'Đã xác định',
-  DaDong: 'Đã đóng',
+  DangTimKiem: 'Đang tiếp nhận & tìm kiếm',
+  CoHoSoNghiVan: 'Đang đối chiếu thông tin',
+  DaTimThay: 'Đã hoàn tất xác minh',
+  DaXacDinh: 'Đã cập nhật thông tin',
+  DaDong: 'Đã đóng hồ sơ',
 };
 
 export const MISSING_STATUS_BADGES: Record<string, string> = {
@@ -216,8 +216,8 @@ export const GENDER_OPTIONS = [
 
 export const STATUS_OPTIONS = [
   { value: '', label: '-- Tất cả trạng thái --', color: '#6b7280' },
-  { value: 'DangTimKiem', label: 'Đang tìm kiếm', color: '#2563eb' },
-  { value: 'CoHoSoNghiVan', label: 'Có hồ sơ nghi vấn', color: '#d97706' },
-  { value: 'DaTimThay', label: 'Đã tìm thấy', color: '#16a34a' },
+  { value: 'DangTimKiem', label: 'Đang tiếp nhận & tìm kiếm', color: '#2563eb' },
+  { value: 'CoHoSoNghiVan', label: 'Đang đối chiếu thông tin', color: '#d97706' },
+  { value: 'DaTimThay', label: 'Đã hoàn tất xác minh', color: '#16a34a' },
   { value: 'DaDong', label: 'Đã đóng hồ sơ', color: '#6b7280' },
 ];

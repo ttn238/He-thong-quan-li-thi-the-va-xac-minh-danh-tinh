@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import EmergencySosButton from '../../components/common/EmergencySosButton';
 import GpsLocationPicker from '../../components/forms/GpsLocationPicker';
 import incidentService from '../../services/incidentService';
 import { appendOrReplaceGpsTag, type WebGpsLocationResult } from '../../utils/gpsUtils';
@@ -390,7 +391,9 @@ const ReportIncident: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div className="mx-auto max-w-4xl p-3 sm:p-6 space-y-5">
+      <EmergencySosButton compact />
+
       <div className="mb-6 flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <Link to="/dashboard" className="text-xs font-mono font-bold text-[#B72C32] hover:underline">

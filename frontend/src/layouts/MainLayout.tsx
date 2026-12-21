@@ -208,7 +208,7 @@ export function buildDefaultNavItems(): AppNavItem[] {
         {
             to: '/objects',
             label: 'Quản lý đồ vật',
-            icon: 'body',
+            icon: 'storage',
             matchPrefixes: ['/objects'],
             visible: canViewStorage,
         },

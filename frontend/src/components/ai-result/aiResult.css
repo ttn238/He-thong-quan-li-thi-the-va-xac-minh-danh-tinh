@@ -106,3 +106,9 @@
 .ai-box--obj span {
     background: #f2994a;
 }
+
+@media (max-width: 640px), (hover: none) {
+    .ai-zoom-lens {
+        display: none;
+    }
+}

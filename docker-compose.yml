@@ -1,5 +1,5 @@
 services:
-  # Database Service (SQL Server)
+  # Database Service (SQL Server 2022)
   database:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: death_management_db
@@ -10,15 +10,61 @@ services:
       - "1433:1433"
     volumes:
       - db_data:/var/opt/mssql/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
 
-  # Backend .NET API
+  # Tự động khởi tạo Schema + Seed cho QL_XACMINHTHITHE
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: death_management_db_init
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or environment}
+    volumes:
+      - ./database:/database:ro
+    entrypoint: ["/bin/bash", "/database/init-docker.sh"]
+    restart: "no"
+
+  # Backend Core API (DeathManagement.API - 17 Controllers)
+  core-api:
+    build:
+      context: ./backend
+      dockerfile: src/DeathManagement.API/Dockerfile
+    container_name: death_management_core_api
+    ports:
+      - "5000:8080"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=database,1433;Database=QL_XACMINHTHITHE;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or environment};TrustServerCertificate=True;
+      - Storage__RootPath=/app/storage
+      - Storage__EncryptionKey=${STORAGE_ENCRYPTION_KEY:?Set STORAGE_ENCRYPTION_KEY in .env or environment}
+      - Jwt__Key=${JWT_KEY:?Set JWT_KEY to the same 32+ character key used by the desktop app}
+      - Jwt__Issuer=DeathManagement.API
+      - Jwt__Audience=DeathManagement.Client
+      - AiService__BaseUrl=http://ai-service:8000
+      - AiService__TimeoutSeconds=45
+    volumes:
+      - core_storage:/app/storage
+
+  # Backend Image / AI Gateway API (DeathManagement.ImageApi)
   backend:
     build:
       context: ./backend/src/DeathManagement.ImageApi
       dockerfile: Dockerfile
     container_name: death_management_image_api
     ports:
-      - "5000:8080"
+      - "5001:8080"
+    depends_on:
+      - ai-service
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - Jwt__Key=${JWT_KEY:?Set JWT_KEY to the same 32+ character key used by the desktop app}
@@ -31,8 +77,8 @@ services:
       context: ./ai-service
       dockerfile: Dockerfile
     container_name: death_management_ai
-    expose:
-      - "8000"
+    ports:
+      - "8000:8000"
     environment:
       - ENVIRONMENT=development
       - AI_DATA_DIR=/app/app/data
@@ -40,7 +86,7 @@ services:
       - ai_data:/app/app/data
       - ai_models:/app/app/models/image_model
 
-  # Frontend (React Vite)
+  # Frontend Web Cổng Công dân (React + Vite + Nginx)
   frontend:
     build:
       context: ./frontend
@@ -49,9 +95,11 @@ services:
     ports:
       - "3000:80"
     depends_on:
+      - core-api
       - backend
 
 volumes:
   db_data:
+  core_storage:
   ai_data:
   ai_models:

@@ -49,7 +49,9 @@ export default function CitizenNoirLayout() {
                             DM // CỔNG CÔNG DÂN PWA
                         </div>
                         <div className="mt-0.5 text-[var(--noir-text)] font-bold">
-                            CCCD {maskCccd(user?.cccd, user?.tenDangNhap)} · {user?.hoTen ?? 'Công dân'}
+                            {user
+                                ? `CCCD ${maskCccd(user.cccd, user.tenDangNhap)} · ${user.hoTen}`
+                                : 'KHÁCH VÃNG LAI · BÁO TIN & TRA CỨU CÔNG KHAI'}
                         </div>
                     </Link>
 
@@ -65,13 +67,22 @@ export default function CitizenNoirLayout() {
                         >
                             {isOnline ? 'TRỰC TUYẾN' : 'NGOẠI TUYẾN'}
                         </span>
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-3 py-1 text-[11px] noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)] transition"
-                        >
-                            ĐĂNG XUẤT
-                        </button>
+                        {user ? (
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-3 py-1 text-[11px] noir-mono font-bold uppercase text-[var(--noir-text)] hover:border-[var(--noir-accent)] transition"
+                            >
+                                ĐĂNG XUẤT
+                            </button>
+                        ) : (
+                            <Link
+                                to="/login"
+                                className="border border-[var(--noir-accent)] bg-[var(--noir-accent)] px-3 py-1 text-[11px] noir-mono font-bold uppercase text-white transition"
+                            >
+                                ĐĂNG NHẬP
+                            </Link>
+                        )}
                     </div>
                 </header>
 
@@ -81,15 +92,15 @@ export default function CitizenNoirLayout() {
             </div>
 
             {/* Bottom PWA Tab Bar */}
-            <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[var(--noir-border)] bg-[var(--noir-surface)]">
-                <div className="mx-auto grid max-w-5xl grid-cols-5 text-center text-[10px] sm:text-[11px] noir-mono uppercase tracking-wider">
+            <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[var(--noir-border)] bg-[var(--noir-surface)] pb-[env(safe-area-inset-bottom)]">
+                <div className="mx-auto grid max-w-5xl grid-cols-5 text-center text-[9px] sm:text-[11px] noir-mono uppercase tracking-normal sm:tracking-wider">
                     {NAV_ITEMS.map((item) => (
                         <NavLink
                             key={item.to}
                             to={item.to}
                             end={item.end}
                             className={({ isActive }) =>
-                                `py-3 transition ${
+                                `flex items-center justify-center px-1 py-3 leading-tight transition ${
                                     isActive
                                         ? 'border-t-2 border-[var(--noir-accent)] font-bold text-[var(--noir-accent)] bg-[var(--noir-raised)]'
                                         : 'text-[var(--noir-muted)] hover:text-[var(--noir-text)]'

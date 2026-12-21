@@ -75,7 +75,8 @@ export default function ObjectsPage() {
             )}
 
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <table className="w-full border-collapse text-left text-sm">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                     <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
                         <tr>
                             <th className="px-4 py-3">Mã ĐV</th>
@@ -109,6 +110,7 @@ export default function ObjectsPage() {
                         )}
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     );

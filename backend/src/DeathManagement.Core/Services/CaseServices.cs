@@ -44,6 +44,35 @@ public class TinBaoService(ApplicationDbContext db)
         return Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Tiếp nhận tin báo công khai / khẩn cấp từ khách vãng lai (không yêu cầu đăng nhập).
+    /// </summary>
+    public async Task<int> GuiTinBaoCongKhaiAsync(GuiTinBaoRequest req, string? ghiChuXuLy = null)
+    {
+        ArgumentNullException.ThrowIfNull(req);
+
+        var validationErrors = req.Validate();
+        if (validationErrors.Count > 0)
+            throw new ArgumentException(string.Join(Environment.NewLine, validationErrors), nameof(req));
+
+        var diaDiem = req.BuildFullAddress();
+        var hoTen = req.AnDanh ? null : NormalizeOptional(req.HoTenNguoiBao);
+        var soDienThoai = req.AnDanh ? null : NormalizeOptional(req.SoDienThoaiNguoiBao);
+        var ghiChu = NormalizeOptional(ghiChuXuLy);
+
+        var maTinBao = await db.Database.SqlQuery<int>($"""
+            INSERT INTO dbo.TinBao (
+                MaLoaiTinBao, TieuDe, NoiDung, ThoiGianXayRa, DiaDiem, NguonTin,
+                HoTenNguoiBao, SoDienThoaiNguoiBao, MaTaiKhoanTiepNhan, MucDoUuTien, GhiChuXuLy)
+            OUTPUT INSERTED.MaTinBao AS [Value]
+            VALUES (
+                {req.MaLoaiTinBao}, {req.TieuDe.Trim()}, {req.NoiDung.Trim()}, {req.ThoiGianXayRa},
+                {diaDiem}, N'NguoiDan', {hoTen}, {soDienThoai}, NULL, {req.MucDoUuTien.Trim()}, {ghiChu})
+            """).SingleAsync();
+
+        return maTinBao;
+    }
+
     private static string? NormalizeOptional(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

@@ -3,8 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../services/api';
 import incidentService from '../../services/incidentService';
 import type { IncidentStatus, IncidentTrackingResult } from '../../types/Incident';
-import { INCIDENT_STATUS_OPTIONS } from '../../types/Incident';
-import authHelper from '../../features/auth/authHelper';
 
 const STEPS = ['Tiếp nhận', 'Phân loại / xác minh', 'Đang xử lý', 'Hoàn tất'];
 const STATUS_STEP: Record<IncidentStatus, number> = {
@@ -15,90 +13,14 @@ const STATUS_STEP: Record<IncidentStatus, number> = {
   TuChoi: 3,
   DaXuLy: 3,
 };
-const STATUS_FLOW: Record<IncidentStatus, IncidentStatus[]> = {
-  MoiTiepNhan: ['DaTiepNhan', 'YeuCauBoSung', 'TuChoi'],
-  DaTiepNhan: ['DangXacMinh'],
-  YeuCauBoSung: ['MoiTiepNhan'],
-  DangXacMinh: ['DaXuLy'],
-  TuChoi: [],
-  DaXuLy: [],
-};
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-function InlineEditor({
-  item,
-  onSaved,
-}: {
-  item: IncidentTrackingResult;
-  onSaved: () => Promise<void>;
-}) {
-  const [status, setStatus] = useState<IncidentStatus | ''>('');
-  const [feedback, setFeedback] = useState(item.phanHoiNguoiBao ?? '');
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!status && !feedback.trim()) {
-      setMessage('Chọn trạng thái hoặc nhập phản hồi trước khi lưu.');
-      return;
-    }
-    setSaving(true);
-    setMessage('');
-    try {
-      await incidentService.process(Number(item.maTin.replace(/^TB/i, '')), {
-        ...(status ? { trangThai: status } : {}),
-        ...(feedback.trim() ? { phanHoiNguoiBao: feedback.trim() } : {}),
-      });
-      setMessage('Đã cập nhật tiến trình và phản hồi.');
-      setStatus('');
-      await onSaved();
-    } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : 'Không lưu được cập nhật. Vui lòng thử lại.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const allowed = STATUS_FLOW[item.trangThai];
-  const options = INCIDENT_STATUS_OPTIONS.filter((option) => allowed.includes(option.value));
-  return (
-    <form onSubmit={save} className="mt-5 space-y-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-      <h3 className="font-semibold text-slate-800">Cập nhật cho người báo</h3>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <label className="text-sm font-medium text-slate-700">
-          Trạng thái mới
-          <select value={status} onChange={(e) => setStatus(e.target.value as IncidentStatus | '')}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal">
-            <option value="">Giữ nguyên trạng thái</option>
-            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-medium text-slate-700">
-          Phản hồi công khai
-          <textarea value={feedback} maxLength={1000} rows={3} onChange={(e) => setFeedback(e.target.value)}
-            placeholder="Nội dung này sẽ hiển thị cho người gửi tin báo. Không nhập ghi chú nội bộ."
-            className="mt-1 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal" />
-          <span className="mt-1 block text-right text-xs font-normal text-slate-500">{feedback.length}/1000</span>
-        </label>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-slate-600">{message}</p>
-        <button disabled={saving} className="rounded-lg bg-[#0f2b4d] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-          {saving ? 'Đang lưu…' : 'Lưu cập nhật'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function TrackingCard({ item, onRefresh }: { item: IncidentTrackingResult; onRefresh: () => Promise<void> }) {
+function TrackingCard({ item }: { item: IncidentTrackingResult }) {
   const currentStep = STATUS_STEP[item.trangThai];
   const terminalReject = item.trangThai === 'TuChoi';
-  const canProcess = authHelper.isOfficer() || authHelper.isApprover();
   return (
     <article className="dossier-panel dossier-corners p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E1B17] pb-4">
@@ -144,16 +66,15 @@ function TrackingCard({ item, onRefresh }: { item: IncidentTrackingResult; onRef
         </ol>
         <p className="mt-3 text-xs noir-mono text-[#8C8473]">Cập nhật lần cuối: {formatDate(item.ngayCapNhat)}</p>
       </section>
-
-      {canProcess && <InlineEditor key={`${item.maTin}-${item.ngayCapNhat}`} item={item} onSaved={onRefresh} />}
     </article>
   );
 }
 
 export default function TrackIncidentPage() {
   const [searchParams] = useSearchParams();
-  const [mode, setMode] = useState<'code' | 'phone'>(searchParams.has('maTin') ? 'code' : 'phone');
-  const [code, setCode] = useState(searchParams.get('maTin') ?? '');
+  const initialCode = searchParams.get('maTin') ?? searchParams.get('code') ?? '';
+  const [mode, setMode] = useState<'code' | 'phone'>(initialCode ? 'code' : 'phone');
+  const [code, setCode] = useState(initialCode);
   const [phone, setPhone] = useState('');
   const [items, setItems] = useState<IncidentTrackingResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -208,7 +129,7 @@ export default function TrackIncidentPage() {
     {searched && !loading && !error && items.length === 0 && <p className="dossier-panel p-5 text-xs noir-mono text-[#968D7E]">KHÔNG CÓ TIN BÁO PHÙ HỢP VỚI THÔNG TIN TRA CỨU.</p>}
     {items.length > 0 && <section className="space-y-4" aria-live="polite">
       {items.length > 1 && <p className="text-xs noir-mono text-[#968D7E]">TÌM THẤY {items.length} TIN BÁO. CHỌN TIN BÁO CẦN XEM TIẾN TRÌNH.</p>}
-      {items.map((item) => <TrackingCard key={item.maTin} item={item} onRefresh={() => lookup()} />)}
+      {items.map((item) => <TrackingCard key={item.maTin} item={item} />)}
     </section>}
   </div>;
 }

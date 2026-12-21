@@ -66,11 +66,21 @@ public class IncidentController : ControllerBase
         }
     }
 
-    /// <summary>Tra cứu tiến trình tin báo bằng mã tra cứu hoặc số điện thoại người gửi.</summary>
+    /// <summary>Tra cứu tiến trình tin báo bằng mã tra cứu hoặc số điện thoại người gửi (hỗ trợ công khai).</summary>
+    [AllowAnonymous]
     [HttpPost("track")]
     public async Task<IActionResult> Track([FromBody] TrackIncidentRequest request)
     {
-        AccessControl.RequireAny((ResourceIncident, ActionView), (ResourceIncident, ActionCreate));
+        var isAuthenticated = User?.Identity?.IsAuthenticated == true && AccessControl.UserId != null;
+        string? scope = null;
+        if (isAuthenticated)
+        {
+            AccessControl.RequireAny((ResourceIncident, ActionView), (ResourceIncident, ActionCreate));
+            scope = AccessControl.ScopeOf(ResourceIncident, ActionView)
+                ?? AccessControl.ScopeOf(ResourceIncident, ActionCreate);
+            if (scope is not ScopeOwn and not ScopeAll)
+                return StatusCode(403, new { message = "Phạm vi quyền hiện tại không cho phép tra cứu tiến trình tin báo." });
+        }
 
         var code = request.MaTin?.Trim().ToUpperInvariant();
         if (!string.IsNullOrWhiteSpace(request.SoDienThoai)
@@ -84,15 +94,11 @@ public class IncidentController : ControllerBase
         if (phone != null && !Regex.IsMatch(phone, @"^\d{9,12}$"))
             return BadRequest(new { message = "Số điện thoại cần có từ 9 đến 12 chữ số." });
 
-        var scope = AccessControl.ScopeOf(ResourceIncident, ActionView)
-            ?? AccessControl.ScopeOf(ResourceIncident, ActionCreate);
-        if (scope is not ScopeOwn and not ScopeAll)
-            return StatusCode(403, new { message = "Phạm vi quyền hiện tại không cho phép tra cứu tiến trình tin báo." });
         var accountId = AccessControl.UserId;
         var db = _db ?? AppRuntime.NewDb();
         try
         {
-            var rows = scope == ScopeOwn
+            var rows = isAuthenticated && scope == ScopeOwn
                 ? await QueryOwnIncidentsAsync(db, code, phone, accountId ?? 0)
                 : await QueryIncidentsAsync(db, code, phone);
 
@@ -358,13 +364,13 @@ public class IncidentController : ControllerBase
     /// Lấy danh sách loại tin báo đang hoạt động (bảng LoaiTinBao).
     /// GET /api/v1/incidents/types
     /// </summary>
+    /// <summary>Lấy danh sách loại tin báo đang hoạt động (công khai).</summary>
+    [AllowAnonymous]
     [HttpGet("types")]
     public async Task<ActionResult<List<LoaiTinBaoDto>>> GetIncidentTypes()
     {
         try
         {
-            AccessControl.RequireAny((ResourceIncident, ActionCreate), (ResourceIncident, ActionView));
-
             if (_db != null)
             {
                 var list = await _db.Database.SqlQuery<LoaiTinBaoDto>(
@@ -408,7 +414,13 @@ public class IncidentController : ControllerBase
                 return BadRequest(new { message = errors[0], errors });
 
             var normalized = NormalizeRequest(request);
-            var maTinBao = await CreateTinBaoInternalAsync(normalized);
+            var (lat, lng) = NearestAgencyHelper.TryExtractCoordinates(normalized.DiaDiem);
+            var agency = lat.HasValue && lng.HasValue ? NearestAgencyHelper.Resolve(lat, lng) : null;
+            var routingNote = agency != null
+                ? $"Định tuyến tự động tới: {agency.TenCoQuan} (~{agency.KhoangCachKm} km, ĐT: {agency.SoDienThoai})"
+                : null;
+
+            var maTinBao = await CreateTinBaoInternalAsync(normalized, true, routingNote);
             var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
 
             return StatusCode(201, new GuiTinBaoResultDto
@@ -420,7 +432,11 @@ public class IncidentController : ControllerBase
                 ThoiGianXayRa = normalized.ThoiGianXayRa,
                 MucDoUuTien = normalized.MucDoUuTien,
                 SoAnhDaTaiLen = 0,
-                ThongBao = $"Gửi tin báo thành công! Mã tra cứu tin báo của bạn là {maTin}."
+                CoQuanGanNhat = agency?.TenCoQuan,
+                KhoangCachKm = agency?.KhoangCachKm,
+                ThongBao = agency != null
+                    ? $"Gửi tin báo thành công! Mã tra cứu: {maTin}. Đã chuyển tới {agency.TenCoQuan} (~{agency.KhoangCachKm} km)."
+                    : $"Gửi tin báo thành công! Mã tra cứu tin báo của bạn là {maTin}."
             });
         }
         catch (ForbiddenException ex)
@@ -438,9 +454,112 @@ public class IncidentController : ControllerBase
     }
 
     /// <summary>
-    /// Gửi tin báo kèm nhiều tệp hình ảnh/tài liệu đính kèm (multipart/form-data - Task 10.3).
+    /// Gửi tin báo công khai cho khách vãng lai (không cần đăng nhập).
+    /// POST /api/v1/incidents/public
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("public")]
+    public async Task<ActionResult<GuiTinBaoResultDto>> SubmitPublic([FromBody] GuiTinBaoRequest request)
+    {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu tin báo không hợp lệ." });
+
+        try
+        {
+            var errors = request.Validate();
+            if (errors.Count > 0)
+                return BadRequest(new { message = errors[0], errors });
+
+            var normalized = NormalizeRequest(request);
+            var (lat, lng) = NearestAgencyHelper.TryExtractCoordinates(normalized.DiaDiem);
+            var agency = lat.HasValue && lng.HasValue ? NearestAgencyHelper.Resolve(lat, lng) : null;
+            var routingNote = agency != null
+                ? $"Định tuyến tự động tới: {agency.TenCoQuan} (~{agency.KhoangCachKm} km, ĐT: {agency.SoDienThoai})"
+                : null;
+
+            var maTinBao = await CreateTinBaoInternalAsync(normalized, false, routingNote);
+            var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
+
+            return StatusCode(201, new GuiTinBaoResultDto
+            {
+                MaTinBao = maTinBao,
+                MaTin = maTin,
+                TieuDe = normalized.TieuDe,
+                DiaDiem = normalized.DiaDiem,
+                ThoiGianXayRa = normalized.ThoiGianXayRa,
+                MucDoUuTien = normalized.MucDoUuTien,
+                SoAnhDaTaiLen = 0,
+                CoQuanGanNhat = agency?.TenCoQuan,
+                KhoangCachKm = agency?.KhoangCachKm,
+                ThongBao = agency != null
+                    ? $"Gửi tin báo thành công! Mã tra cứu: {maTin}. Đã chuyển tới {agency.TenCoQuan} (~{agency.KhoangCachKm} km)."
+                    : $"Gửi tin báo thành công! Mã tra cứu tin báo của bạn là {maTin}."
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Gửi tin báo công khai kèm nhiều tệp hình ảnh cho khách vãng lai (không cần đăng nhập).
+    /// POST /api/v1/incidents/public/with-images
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("public/with-images")]
+    [RequestSizeLimit(50 * 1024 * 1024)]
+    public async Task<ActionResult<GuiTinBaoResultDto>> SubmitPublicWithImages(
+        [FromForm] GuiTinBaoRequest request,
+        [FromForm] List<IFormFile>? files)
+    {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu tin báo không hợp lệ." });
+
+        try
+        {
+            var errors = request.Validate();
+            if (errors.Count > 0)
+                return BadRequest(new { message = errors[0], errors });
+
+            var normalized = NormalizeRequest(request);
+            var (lat, lng) = NearestAgencyHelper.TryExtractCoordinates(normalized.DiaDiem);
+            var agency = lat.HasValue && lng.HasValue ? NearestAgencyHelper.Resolve(lat, lng) : null;
+            var routingNote = agency != null
+                ? $"Định tuyến tự động tới: {agency.TenCoQuan} (~{agency.KhoangCachKm} km, ĐT: {agency.SoDienThoai})"
+                : null;
+
+            var maTinBao = await CreateTinBaoInternalAsync(normalized, false, routingNote);
+            var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
+            int uploadedCount = await SaveIncidentImagesAsync(maTinBao, files, false);
+
+            return StatusCode(201, new GuiTinBaoResultDto
+            {
+                MaTinBao = maTinBao,
+                MaTin = maTin,
+                TieuDe = normalized.TieuDe,
+                DiaDiem = normalized.DiaDiem,
+                ThoiGianXayRa = normalized.ThoiGianXayRa,
+                MucDoUuTien = normalized.MucDoUuTien,
+                SoAnhDaTaiLen = uploadedCount,
+                CoQuanGanNhat = agency?.TenCoQuan,
+                KhoangCachKm = agency?.KhoangCachKm,
+                ThongBao = uploadedCount > 0
+                    ? $"Gửi tin báo thành công! Mã tra cứu: {maTin} (đã đính kèm {uploadedCount} hình ảnh)."
+                    : $"Gửi tin báo thành công! Mã tra cứu tin báo của bạn là {maTin}."
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Gửi tin báo kèm nhiều tệp hình ảnh/tài liệu đính kèm (hỗ trợ cả khách vãng lai).
     /// POST /api/v1/incidents/with-images
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("with-images")]
     [RequestSizeLimit(50 * 1024 * 1024)]
     public async Task<ActionResult<GuiTinBaoResultDto>> SubmitWithImages(
@@ -452,58 +571,25 @@ public class IncidentController : ControllerBase
 
         try
         {
-            AccessControl.Require(ResourceIncident, ActionCreate);
+            var isAuthenticated = User?.Identity?.IsAuthenticated == true && AccessControl.UserId != null;
+            if (isAuthenticated)
+                AccessControl.Require(ResourceIncident, ActionCreate);
 
             var errors = request.Validate();
             if (errors.Count > 0)
                 return BadRequest(new { message = errors[0], errors });
 
             var normalized = NormalizeRequest(request);
-            var maTinBao = await CreateTinBaoInternalAsync(normalized);
+            var (lat, lng) = NearestAgencyHelper.TryExtractCoordinates(normalized.DiaDiem);
+            var agency = lat.HasValue && lng.HasValue ? NearestAgencyHelper.Resolve(lat, lng) : null;
+            var routingNote = agency != null
+                ? $"Định tuyến tự động tới: {agency.TenCoQuan} (~{agency.KhoangCachKm} km, ĐT: {agency.SoDienThoai})"
+                : null;
+
+            var maTinBao = await CreateTinBaoInternalAsync(normalized, isAuthenticated, routingNote);
             var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
 
-            int uploadedCount = 0;
-            if (files is { Count: > 0 } && _submitHandler == null)
-            {
-                var dbToUse = _db ?? AppRuntime.NewDb();
-                var disposeDb = _db == null;
-                try
-                {
-                    var imgSvc = new ImageService(dbToUse);
-                    var tempDir = Path.Combine(Path.GetTempPath(), "qltt_incident_uploads");
-                    Directory.CreateDirectory(tempDir);
-
-                    foreach (var file in files.Take(ImageHelper.MaxAnhMoiTinBao))
-                    {
-                        if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
-                            continue;
-
-                        var tempPath = Path.Combine(tempDir, $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}");
-                        try
-                        {
-                            await using (var fs = System.IO.File.Create(tempPath))
-                                await file.CopyToAsync(fs);
-
-                            await imgSvc.TaiLenHinhAnhAsync(new UploadImageRequest
-                            {
-                                FilePath = tempPath,
-                                LoaiHinhAnh = ImageHelper.TypeIncidentItem,
-                                MaTinBao = maTinBao
-                            });
-                            uploadedCount++;
-                        }
-                        finally
-                        {
-                            if (System.IO.File.Exists(tempPath))
-                                try { System.IO.File.Delete(tempPath); } catch { }
-                        }
-                    }
-                }
-                finally
-                {
-                    if (disposeDb) await dbToUse.DisposeAsync();
-                }
-            }
+            int uploadedCount = await SaveIncidentImagesAsync(maTinBao, files, isAuthenticated);
 
             return StatusCode(201, new GuiTinBaoResultDto
             {
@@ -514,6 +600,8 @@ public class IncidentController : ControllerBase
                 ThoiGianXayRa = normalized.ThoiGianXayRa,
                 MucDoUuTien = normalized.MucDoUuTien,
                 SoAnhDaTaiLen = uploadedCount,
+                CoQuanGanNhat = agency?.TenCoQuan,
+                KhoangCachKm = agency?.KhoangCachKm,
                 ThongBao = uploadedCount > 0
                     ? $"Gửi tin báo thành công! Mã tra cứu: {maTin} (đã đính kèm {uploadedCount} hình ảnh)."
                     : $"Gửi tin báo thành công! Mã tra cứu tin báo của bạn là {maTin}."
@@ -612,16 +700,100 @@ public class IncidentController : ControllerBase
         AnDanh = req.AnDanh
     };
 
-    private async Task<int> CreateTinBaoInternalAsync(GuiTinBaoRequest normalized)
+    private async Task<int> CreateTinBaoInternalAsync(
+        GuiTinBaoRequest normalized,
+        bool isAuthenticated = true,
+        string? routingNote = null)
     {
         if (_submitHandler != null)
             return await _submitHandler(normalized);
 
         if (_db != null)
-            return await new TinBaoService(_db).GuiTinBaoAsync(normalized);
+        {
+            var svc = new TinBaoService(_db);
+            return isAuthenticated
+                ? await svc.GuiTinBaoAsync(normalized)
+                : await svc.GuiTinBaoCongKhaiAsync(normalized, routingNote);
+        }
 
         await using var db = AppRuntime.NewDb();
-        return await new TinBaoService(db).GuiTinBaoAsync(normalized);
+        var service = new TinBaoService(db);
+        return isAuthenticated
+            ? await service.GuiTinBaoAsync(normalized)
+            : await service.GuiTinBaoCongKhaiAsync(normalized, routingNote);
+    }
+
+    private async Task<int> SaveIncidentImagesAsync(int maTinBao, List<IFormFile>? files, bool isAuthenticated)
+    {
+        if (files is not { Count: > 0 } || _submitHandler != null)
+            return 0;
+
+        int uploadedCount = 0;
+        var dbToUse = _db ?? AppRuntime.NewDb();
+        var disposeDb = _db == null;
+        try
+        {
+            if (isAuthenticated)
+            {
+                var imgSvc = new ImageService(dbToUse);
+                var tempDir = Path.Combine(Path.GetTempPath(), "qltt_incident_uploads");
+                Directory.CreateDirectory(tempDir);
+
+                foreach (var file in files.Take(ImageHelper.MaxAnhMoiTinBao))
+                {
+                    if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
+                        continue;
+
+                    var tempPath = Path.Combine(tempDir, $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}");
+                    try
+                    {
+                        await using (var fs = System.IO.File.Create(tempPath))
+                            await file.CopyToAsync(fs);
+
+                        await imgSvc.TaiLenHinhAnhAsync(new UploadImageRequest
+                        {
+                            FilePath = tempPath,
+                            LoaiHinhAnh = ImageHelper.TypeIncidentItem,
+                            MaTinBao = maTinBao
+                        });
+                        uploadedCount++;
+                    }
+                    finally
+                    {
+                        if (System.IO.File.Exists(tempPath))
+                            try { System.IO.File.Delete(tempPath); } catch { }
+                    }
+                }
+            }
+            else
+            {
+                var publicDir = Path.Combine(AppContext.BaseDirectory, "uploads", "incidents", maTinBao.ToString());
+                Directory.CreateDirectory(publicDir);
+
+                foreach (var file in files.Take(ImageHelper.MaxAnhMoiTinBao))
+                {
+                    if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
+                        continue;
+
+                    var safeName = Path.GetFileName(file.FileName);
+                    var destPath = Path.Combine(publicDir, $"{Guid.NewGuid():N}_{safeName}");
+                    await using (var fs = System.IO.File.Create(destPath))
+                        await file.CopyToAsync(fs);
+
+                    await dbToUse.Database.ExecuteSqlInterpolatedAsync($"""
+                        INSERT INTO dbo.TepTinBao (MaTinBao, TenTep, DuongDan, LoaiTep, KichThuoc, MaNguoiTaiLen)
+                        VALUES ({maTinBao}, {safeName}, {destPath}, {"HinhAnh"}, {file.Length}, NULL)
+                        """);
+                    uploadedCount++;
+                }
+            }
+        }
+        finally
+        {
+            if (disposeDb) await dbToUse.DisposeAsync();
+        }
+
+        return uploadedCount;
     }
 
     private sealed class IncidentDetailRow

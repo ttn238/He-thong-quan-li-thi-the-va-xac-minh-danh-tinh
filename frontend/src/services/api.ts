@@ -122,6 +122,11 @@ export class ApiClient {
         return this.request<T>(endpoint, { method: 'PUT', body }, baseUrl);
     }
 
+    public static patch<T = any>(endpoint: string, data?: unknown, baseUrl?: string): Promise<T> {
+        const body = data === undefined ? undefined : JSON.stringify(data);
+        return this.request<T>(endpoint, { method: 'PATCH', body }, baseUrl);
+    }
+
     public static delete<T = any>(endpoint: string, baseUrl?: string): Promise<T> {
         return this.request<T>(endpoint, { method: 'DELETE' }, baseUrl);
     }
