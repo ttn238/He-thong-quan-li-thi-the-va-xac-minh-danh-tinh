@@ -1,9 +1,11 @@
-"""Trich dac diem nhan dang va Image/Face Embedding (Task 9.5 - QLTT-89).
+"""Trich dac diem nhan dang va Image/Face Embedding (Task 9.5 & 15.4).
 
 Ho tro:
-- Dac diem mau sac (trang phuc, xe) cho pipeline object detection.
-- Trich xuat vector dac trung hinh anh / khuon mat (CLIP / Hybrid 512-d L2-normalized embedding).
-- Chuyen doi qua lai giua numpy float32 vector <-> bytes (VARBINARY SQL Server) <-> Base64.
+- Dac diem mau sac (trang phuc, xe, vat dung ca nhan) cho pipeline object detection.
+- Trich xuat vector khuon mat 512-d chuan L2 bang InsightFace SCRFD + ArcFace ONNX truc tiep
+  (`buffalo_l` mac dinh hoac `buffalo_sc` sieu nhe), kem chuoi fallback an toan:
+  ArcFace ONNX -> OpenCLIP (neu cai) -> Hybrid Spatial-HOG 512-d.
+- Luon tra `model_name` thuc te va chuyen doi vector <-> bytes (VARBINARY SQL) <-> Base64.
 """
 from __future__ import annotations
 
@@ -12,10 +14,13 @@ import importlib.util
 import logging
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 import cv2
 import numpy as np
+
+from app.services.arcface_onnx import ArcFaceOnnxPipeline
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +68,13 @@ def vehicle_attributes(bgr: np.ndarray, box: tuple[int, int, int, int]) -> dict[
     return {"color": dominant_color(core)}
 
 
+def item_attributes(bgr: np.ndarray, box: tuple[int, int, int, int]) -> dict[str, str]:
+    """Uoc luong mau sac chinh cua vat dung ca nhan / do vat hien truong."""
+    return vehicle_attributes(bgr, box)
+
+
 # ---------------------------------------------------------------------------
-# Task 9.5: CLIP / Image & Face Embedding Extraction + VARBINARY conversion
+# Task 9.5 & 15.4: ArcFace ONNX / CLIP / Hybrid Embedding + VARBINARY helpers
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -74,6 +84,8 @@ class EmbeddingResult:
     face_detected: bool
     face_box: Optional[tuple[int, int, int, int]]  # (x1, y1, x2, y2)
     model_name: str
+    aligned: bool = False
+    warning: Optional[str] = None
 
 
 @lru_cache(maxsize=1)
@@ -174,7 +186,14 @@ def _compute_hybrid_descriptor(bgr: np.ndarray, out_dim: int = 512) -> np.ndarra
 
 
 class ImageEmbeddingExtractor:
-    """Bo trich xuat CLIP / Image & Face Embedding thong nhat cho AI Service."""
+    """Bo trich xuat embedding khuon mat / hinh anh thong nhat cho AI Service.
+
+    Thu tu uu tien khi `backend="auto"`:
+    1. InsightFace SCRFD + ArcFace ONNX (`buffalo_l` mac dinh hoac `buffalo_sc` nhe) — 512-d,
+       co can chinh khuon mat 5 diem moc (112x112).
+    2. OpenCLIP (neu cai `open_clip`).
+    3. Hybrid Spatial-HOG descriptor (`hybrid-spatial-hog-512d`, 100% offline fallback).
+    """
 
     def __init__(
         self,
@@ -182,19 +201,53 @@ class ImageEmbeddingExtractor:
         clip_model_name: str = "ViT-B-32",
         clip_pretrained: str = "laion2b_s34b_b79k",
         embedding_dim: int = 512,
+        face_model_dir: Optional[Path] = None,
+        face_model_pack: str = "buffalo_l",
+        face_det_threshold: float = 0.45,
+        face_auto_download: bool = False,
     ):
         self.backend = backend
         self.clip_model_name = clip_model_name
         self.clip_pretrained = clip_pretrained
         self.embedding_dim = embedding_dim
+        self.face_model_dir = Path(face_model_dir) if face_model_dir is not None else (
+            Path(__file__).resolve().parent.parent / "models" / "face_model"
+        )
+        self.face_model_pack = face_model_pack
+        self.face_det_threshold = face_det_threshold
+        self.face_auto_download = face_auto_download
+
+        self._arcface: Optional[ArcFaceOnnxPipeline] = None
         self._clip_model = None
         self._clip_preprocess = None
         self._active_model_name: Optional[str] = None
 
+    def _get_arcface(self) -> Optional[ArcFaceOnnxPipeline]:
+        if self.backend in ("clip", "hybrid"):
+            return None
+        if self._arcface is None:
+            self._arcface = ArcFaceOnnxPipeline(
+                model_dir=self.face_model_dir,
+                pack=self.face_model_pack,
+                det_thresh=self.face_det_threshold,
+                auto_download=self.face_auto_download,
+            )
+        return self._arcface if self._arcface.load() else None
+
+    @property
+    def active_backend_name(self) -> str:
+        """Ten model uu tien cao nhat hien co the nap duoc tren moi truong nay."""
+        arc = self._get_arcface()
+        if arc is not None:
+            return arc.model_name
+        if self.backend not in ("hybrid", "arcface") and self._try_load_clip():
+            return self._active_model_name or f"open_clip/{self.clip_model_name}"
+        return f"hybrid-spatial-hog-{self.embedding_dim}d"
+
     def _try_load_clip(self) -> bool:
         if self._clip_model is not None:
             return True
-        if self.backend == "hybrid":
+        if self.backend in ("hybrid", "arcface"):
             return False
         if importlib.util.find_spec("open_clip") is None:
             return False
@@ -216,10 +269,43 @@ class ImageEmbeddingExtractor:
 
     def extract(self, bgr: np.ndarray, prefer_face: bool = True) -> EmbeddingResult:
         """Trich xuat embedding tu anh BGR.
-        Neu `prefer_face=True` va tim thay khuon mat, uu tien crop khuon mat truoc khi trich xuat.
+
+        Neu `prefer_face=True` va ArcFace ONNX san sang:
+        - Phat hien khuon mat bang SCRFD, can chinh 5 diem moc (112x112) va trich xuat ArcFace 512-d.
+        - Neu khong phat hien duoc khuon mat, tu dong fallback ve OpenCLIP/Hybrid va gan `warning` ro rang.
         """
         if bgr is None or bgr.size == 0:
             raise ValueError("Anh dau vao rong")
+
+        warning: Optional[str] = None
+        if prefer_face and self.backend in ("auto", "arcface"):
+            arc = self._get_arcface()
+            if arc is not None:
+                arc_out = arc.extract(bgr)
+                if arc_out is not None:
+                    vec, face = arc_out
+                    return EmbeddingResult(
+                        vector=_l2_normalize(vec),
+                        dimension=int(vec.shape[0]),
+                        face_detected=True,
+                        face_box=face.box,
+                        model_name=arc.model_name,
+                        aligned=True,
+                    )
+                warning = (
+                    f"Khong phat hien khuon mat ro rang bang SCRFD ({self.face_model_pack}); "
+                    "da fallback sang mo hinh du phong."
+                )
+            elif self.backend == "arcface":
+                warning = (
+                    f"Chua nap duoc trong so ArcFace ONNX ({self.face_model_pack}) trong {self.face_model_dir}; "
+                    "da fallback sang mo hinh du phong."
+                )
+            else:
+                warning = (
+                    f"Trong so ArcFace ONNX ({self.face_model_pack}) chua duoc cai dat; "
+                    "dang su dung mo hinh du phong."
+                )
 
         face_box = detect_primary_face(bgr) if prefer_face else None
         face_detected = face_box is not None
@@ -245,6 +331,8 @@ class ImageEmbeddingExtractor:
                 face_detected=face_detected,
                 face_box=face_box,
                 model_name=self._active_model_name or f"open_clip/{self.clip_model_name}",
+                aligned=False,
+                warning=warning,
             )
 
         vec = _compute_hybrid_descriptor(roi, out_dim=self.embedding_dim)
@@ -254,6 +342,8 @@ class ImageEmbeddingExtractor:
             face_detected=face_detected,
             face_box=face_box,
             model_name=f"hybrid-spatial-hog-{self.embedding_dim}d",
+            aligned=False,
+            warning=warning,
         )
 
 

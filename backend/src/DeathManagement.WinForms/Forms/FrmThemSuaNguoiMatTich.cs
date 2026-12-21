@@ -20,6 +20,8 @@ public partial class FrmThemSuaNguoiMatTich : Form
         _service = service ?? new MissingPersonService();
 
         InitializeComponent();
+        FormUi.Configure(this);
+        FormUi.ConfirmDiscard(this, "Đóng biểu mẫu và bỏ thay đổi chưa lưu?");
         Text = _id.HasValue ? $"Cập nhật hồ sơ người mất tích #{_id}" : "Lập hồ sơ người mất tích mới";
         lblTitle.Text = _id.HasValue ? $"CẬP NHẬT HỒ SƠ NGƯỜI MẤT TÍCH #{_id}" : "TẠO MỚI HỒ SƠ NGƯỜI MẤT TÍCH";
 

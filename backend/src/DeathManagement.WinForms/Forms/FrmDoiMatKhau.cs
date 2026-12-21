@@ -1,4 +1,6 @@
+using DeathManagement.API.DTOs.Auth;
 using DeathManagement.API.Security;
+using DeathManagement.API.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeathManagement.API.Forms;
@@ -8,6 +10,7 @@ public partial class FrmDoiMatKhau : Form
     public FrmDoiMatKhau()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         lblSub.Text = $"Tài khoản: {Session.TaiKhoan?.TenDangNhap} ({Session.TaiKhoan?.HoTen})";
 
         pnlCard.Paint += (_, e) =>
@@ -60,38 +63,47 @@ public partial class FrmDoiMatKhau : Form
 
         try
         {
-            using var db = Program.NewDb();
-            var maTaiKhoan = Session.TaiKhoan?.MaTaiKhoan;
-            if (maTaiKhoan == null)
+            if (WinFormsApiClient.HasApiConfigured && WinFormsApiClient.HasToken)
             {
-                HienLoi("Không xác định được phiên làm việc.");
-                return;
+                await WinFormsApiClient.ChangePasswordAsync(new ChangePasswordRequest
+                {
+                    MatKhauCu = cu,
+                    MatKhauMoi = moi
+                });
             }
-
-            var user = await db.Users.FirstOrDefaultAsync(x => x.MaTaiKhoan == maTaiKhoan.Value);
-            if (user == null)
+            else
             {
-                HienLoi("Không tìm thấy thông tin tài khoản.");
-                return;
+                using var db = Program.NewDb();
+                var maTaiKhoan = Session.TaiKhoan?.MaTaiKhoan;
+                if (maTaiKhoan == null)
+                {
+                    HienLoi("Không xác định được phiên làm việc.");
+                    return;
+                }
+
+                var user = await db.Users.FirstOrDefaultAsync(x => x.MaTaiKhoan == maTaiKhoan.Value);
+                if (user == null)
+                {
+                    HienLoi("Không tìm thấy thông tin tài khoản.");
+                    return;
+                }
+
+                if (!PasswordHasher.Verify(cu, user.MatKhauHash))
+                {
+                    HienLoi("Mật khẩu hiện tại không chính xác.");
+                    return;
+                }
+
+                user.MatKhauHash = PasswordHasher.HashPassword(moi);
+                user.NgayCapNhat = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+
+                try
+                {
+                    await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_GhiNhatKy N'DoiMatKhau', {user.TenDangNhap}, {user.MaTaiKhoan}");
+                }
+                catch { }
             }
-
-            if (!PasswordHasher.Verify(cu, user.MatKhauHash))
-            {
-                HienLoi("Mật khẩu hiện tại không chính xác.");
-                return;
-            }
-
-            var newHash = PasswordHasher.HashPassword(moi);
-            user.MatKhauHash = newHash;
-            user.NgayCapNhat = DateTime.UtcNow;
-
-            await db.SaveChangesAsync();
-
-            try
-            {
-                await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_GhiNhatKy N'DoiMatKhau', {user.TenDangNhap}, {user.MaTaiKhoan}");
-            }
-            catch { }
 
             MessageBox.Show("Đổi mật khẩu thành công! Vui lòng ghi nhớ mật khẩu mới cho lần đăng nhập sau.",
                 "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);

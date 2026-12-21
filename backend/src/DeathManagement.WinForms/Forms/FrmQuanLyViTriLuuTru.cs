@@ -27,6 +27,7 @@ public partial class FrmQuanLyViTriLuuTru : Form
         _mortuaryService = mortuaryService ?? new MortuaryService();
 
         InitializeComponent();
+        FormUi.Configure(this);
         BuildUI();
         FormClosed += (_, _) => _searchTimer.Dispose();
         InitializeDataAsync();

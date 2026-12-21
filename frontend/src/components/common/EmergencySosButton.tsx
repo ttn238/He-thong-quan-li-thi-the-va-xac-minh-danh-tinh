@@ -184,7 +184,9 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                 <p className="text-[var(--noir-text)]">{result.thongBao}</p>
                 <div className="text-[var(--noir-brass)]">
                   Mã tra cứu: <strong>{result.maTin}</strong>
-                  {result.coQuanGanNhat ? ` · Cơ quan tiếp nhận: ${result.coQuanGanNhat}` : ''}
+                  {(result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat)
+                    ? ` · Cơ quan tiếp nhận: ${result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat}`
+                    : ''}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link

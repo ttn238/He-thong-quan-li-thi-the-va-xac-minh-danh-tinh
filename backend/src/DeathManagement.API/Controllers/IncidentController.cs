@@ -622,83 +622,68 @@ public class IncidentController : ControllerBase
     }
 
     /// <summary>
-    /// Tiếp nhận tin báo KHẨN CẤP 1-chạm kèm GPS và ảnh chụp tại chỗ (không cần đăng nhập).
+    /// Tiếp nhận Tin báo khẩn cấp không cần đăng nhập ([AllowAnonymous]):
+    /// nhận tọa độ GPS + ảnh hiện trường, tự tính khoảng cách Haversine tìm cơ quan gần nhất,
+    /// gán MaCoQuanTiepNhan và bắn thông báo mức ưu tiên khẩn (ThongBao).
     /// POST /api/v1/incidents/emergency
     /// </summary>
     [AllowAnonymous]
     [HttpPost("emergency")]
     [RequestSizeLimit(50 * 1024 * 1024)]
-    public async Task<ActionResult<GuiTinBaoResultDto>> SubmitEmergency(
-        [FromForm] double? lat,
-        [FromForm] double? lng,
-        [FromForm] string? diaDiem,
-        [FromForm] string? noiDung,
-        [FromForm] string? soDienThoaiNguoiBao,
-        [FromForm] List<IFormFile>? files)
+    public async Task<ActionResult<EmergencyIncidentResponse>> SubmitEmergency(
+        [FromForm] EmergencyIncidentRequest request,
+        [FromForm] List<IFormFile>? files,
+        CancellationToken ct)
     {
+        if (request == null)
+            return BadRequest(new { message = "Dữ liệu tin báo khẩn cấp không hợp lệ." });
+
+        if (!GeoDistanceHelper.IsValidCoordinate(request.ViDo, request.KinhDo))
+            return BadRequest(new { message = "Tọa độ GPS không hợp lệ (Vĩ độ [-90, 90], Kinh độ [-180, 180])." });
+
+        var dbToUse = _db ?? AppRuntime.NewDb();
+        var disposeDb = _db == null;
         try
         {
-            var isAuthenticated = User?.Identity?.IsAuthenticated == true && AccessControl.UserId != null;
-            var hasCoords = lat is >= -90 and <= 90 && lng is >= -180 and <= 180;
-            var agency = NearestAgencyHelper.Resolve(hasCoords ? lat : null, hasCoords ? lng : null);
+            var routing = new EmergencyRoutingService(dbToUse, new NotificationService(dbToUse));
+            var result = await routing.SubmitEmergencyAsync(request, ct);
 
-            var gpsTag = hasCoords ? $"[GPS: {lat!.Value:F6}, {lng!.Value:F6}]" : "";
-            var resolvedAddress = string.IsNullOrWhiteSpace(diaDiem)
-                ? (hasCoords ? $"Vị trí khẩn cấp {gpsTag}" : "Vị trí khẩn cấp từ Cổng Công dân")
-                : (string.IsNullOrEmpty(gpsTag) || diaDiem.Contains("[GPS:", StringComparison.OrdinalIgnoreCase)
-                    ? diaDiem.Trim()
-                    : $"{diaDiem.Trim()} {gpsTag}");
-
-            var dbForType = _db ?? AppRuntime.NewDb();
-            int loaiTinBaoId = 1;
-            try
+            int uploadedCount = 0;
+            if (files is { Count: > 0 })
             {
-                loaiTinBaoId = await dbForType.Database
-                    .SqlQuery<int>($"SELECT TOP (1) MaLoaiTinBao AS [Value] FROM dbo.LoaiTinBao WHERE TrangThai = 1 ORDER BY CASE WHEN MaLoaiTinBao = 3 THEN 0 ELSE 1 END, MaLoaiTinBao")
-                    .FirstOrDefaultAsync();
-                if (loaiTinBaoId <= 0) loaiTinBaoId = 1;
+                var rootPath = AppRuntime.Config["Storage:RootPath"];
+                if (string.IsNullOrWhiteSpace(rootPath))
+                    rootPath = Path.Combine(AppContext.BaseDirectory, "storage");
+
+                var targetDir = Path.Combine(rootPath, "emergency", result.MaTin);
+                Directory.CreateDirectory(targetDir);
+
+                foreach (var file in files.Take(ImageHelper.MaxAnhMoiTinBao))
+                {
+                    if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
+                        continue;
+
+                    var safeName = $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}";
+                    var fullPath = Path.Combine(targetDir, safeName);
+                    await using (var fs = System.IO.File.Create(fullPath))
+                        await file.CopyToAsync(fs, ct);
+
+                    await dbToUse.Database.ExecuteSqlInterpolatedAsync($@"
+                        INSERT INTO dbo.TepTin (TenFile, DuongDan, LoaiFile, KichThuoc, MaTinBao)
+                        VALUES ({Path.GetFileName(file.FileName)}, {fullPath}, {file.ContentType}, {file.Length}, {result.MaTinBao})", ct);
+                    uploadedCount++;
+                }
             }
-            finally
-            {
-                if (_db == null) await dbForType.DisposeAsync();
-            }
 
-            var req = new GuiTinBaoRequest
-            {
-                MaLoaiTinBao = loaiTinBaoId,
-                TieuDe = $"[KHẨN CẤP 1-CHẠM] Yêu cầu hỗ trợ tại {agency.TenCoQuan}",
-                NoiDung = string.IsNullOrWhiteSpace(noiDung)
-                    ? $"Tín hiệu khẩn cấp 1-chạm gửi từ Cổng Công dân. Định tuyến tới {agency.TenCoQuan} ({agency.DiaChi})."
-                    : noiDung.Trim(),
-                ThoiGianXayRa = DateTime.Now,
-                DiaDiem = resolvedAddress,
-                SoDienThoaiNguoiBao = string.IsNullOrWhiteSpace(soDienThoaiNguoiBao) ? null : soDienThoaiNguoiBao.Trim(),
-                MucDoUuTien = "KhanCap",
-                AnDanh = string.IsNullOrWhiteSpace(soDienThoaiNguoiBao),
-            };
-
-            var routingNote = $"KHẨN CẤP 1-CHẠM -> Định tuyến tới: {agency.TenCoQuan} (~{agency.KhoangCachKm} km, ĐT: {agency.SoDienThoai})";
-            var maTinBao = await CreateTinBaoInternalAsync(req, isAuthenticated, routingNote);
-            var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
-            var uploadedCount = await SaveIncidentImagesAsync(maTinBao, files, isAuthenticated);
-
-            return StatusCode(201, new GuiTinBaoResultDto
-            {
-                MaTinBao = maTinBao,
-                MaTin = maTin,
-                TieuDe = req.TieuDe,
-                DiaDiem = req.DiaDiem,
-                ThoiGianXayRa = req.ThoiGianXayRa,
-                MucDoUuTien = req.MucDoUuTien,
-                SoAnhDaTaiLen = uploadedCount,
-                CoQuanGanNhat = agency.TenCoQuan,
-                KhoangCachKm = agency.KhoangCachKm,
-                ThongBao = $"Đã gửi tin KHẨN CẤP ({maTin}) tới {agency.TenCoQuan} (~{agency.KhoangCachKm} km). Có thể gọi ngay 113 / 115."
-            });
+            return StatusCode(201, result with { SoAnhDaTaiLen = uploadedCount });
         }
         catch (ArgumentException ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+        finally
+        {
+            if (disposeDb) await dbToUse.DisposeAsync();
         }
     }
 

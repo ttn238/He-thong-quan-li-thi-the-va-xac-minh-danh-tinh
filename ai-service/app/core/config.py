@@ -45,14 +45,24 @@ class Settings(BaseSettings):
     paddle_rec_model: Optional[str] = None  # vi du PP-OCRv5_mobile_rec (chua kiem thu), None = mac dinh
     paddle_retry_cooldown_s: float = Field(30.0, ge=0, description="Cho bay nhieu giay sau loi nap truoc khi thu lai")
 
-    # --- Nhan dien doi tuong ---
+    # --- Nhan dien doi tuong & pipeline vet xam / seo (Task 15.4) ---
     # The official pretrained COCO weight is downloaded on first load if it is not present.
     detector_weights: Path = BASE_DIR / "models" / "image_model" / "yolov8n.pt"
     detector_min_confidence: float = Field(0.35, ge=0, le=1)
     detector_max_objects: int = Field(50, ge=1)
+    # Trong so YOLOv8 fine-tune rieng cho vet xam / seo (de None = chua ho tro, bao unsupported trong missing_fields)
+    forensic_weights: Optional[Path] = None
+    forensic_min_confidence: float = Field(0.35, ge=0, le=1)
 
-    # --- CLIP / Image & Face Embedding (Task 9.5) ---
-    embedding_backend: Literal["auto", "clip", "hybrid"] = "auto"
+    # --- Nhan dien khuon mat ArcFace ONNX / CLIP / Hybrid (Task 9.5 & 15.4) ---
+    # auto: uu tien ArcFace ONNX (buffalo_l / buffalo_sc) -> OpenCLIP -> Hybrid 512-d offline
+    embedding_backend: Literal["auto", "arcface", "clip", "hybrid"] = "auto"
+    face_model_dir: Path = BASE_DIR / "models" / "face_model"
+    # buffalo_l: chinh xac cao nhat (det_10g + w600k_r50, ~191 MB)
+    # buffalo_sc: sieu nhe cho may van phong yeu / CI (det_500m + w600k_mbf, ~16 MB)
+    face_model_pack: Literal["buffalo_l", "buffalo_sc"] = "buffalo_l"
+    face_det_threshold: float = Field(0.45, ge=0.1, le=0.99)
+    face_auto_download: bool = False
     clip_model_name: str = "ViT-B-32"
     clip_pretrained: str = "laion2b_s34b_b79k"
     embedding_dim: int = Field(512, ge=64, le=2048)

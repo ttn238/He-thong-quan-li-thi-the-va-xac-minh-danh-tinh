@@ -69,7 +69,18 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="AI Service - Nhan dang va doi chieu ho so",
+        title="AI Service — Nhận dạng & Đối chiếu Hồ sơ (Hỗ trợ Gợi ý)",
+        description=(
+            "Microservice hỗ trợ nghiệp vụ cho Hệ thống Quản lý Thi thể và Xác minh Danh tính:\n"
+            "- **Face Matching (ArcFace ONNX)**: SCRFD + ArcFace (`buffalo_l` mặc định / `buffalo_sc` siêu nhẹ), "
+            "căn chỉnh 5 điểm mốc 112x112, fallback an toàn sang OpenCLIP / Hybrid 512-d.\n"
+            "- **Object Detection (YOLOv8n COCO)**: người, phương tiện, vật dụng cá nhân (`personal_item`), "
+            "tách riêng pipeline vết xăm/sẹo (`ForensicMarkDetector`, cần trọng số fine-tune `AI_FORENSIC_WEIGHTS`).\n"
+            "- **OCR & Document Extraction**: biển số xe & CCCD/CMND (RapidOCR / VietOCR / PaddleOCR).\n"
+            "- **Location Search**: chuẩn hóa địa chỉ & tra cứu tọa độ Nominatim/OpenStreetMap.\n\n"
+            "**Lưu ý pháp lý:** Mọi kết quả AI chỉ mang tính **gợi ý tham khảo**, không tự kết luận danh tính "
+            "và không thay thế phương pháp định danh chính chuẩn DVI (ADN, vân tay, nha khoa)."
+        ),
         version=settings.app_version,
         lifespan=lifespan,
     )

@@ -15,9 +15,13 @@ public partial class FrmQuanLyNguoiDung : Form
     {
         AccessControl.Require(ResourceAccount, ActionView);   // chặn từ gốc nếu thiếu quyền
         InitializeComponent();
+        FormUi.Configure(this);
+        btnSua.AccessibleDescription = "Cần quyền cập nhật tài khoản.";
+        btnKhoa.AccessibleDescription = "Cần quyền cập nhật tài khoản.";
+        btnXacNhanGanRole.AccessibleDescription = "Cần quyền quản lý phân quyền.";
 
         BuildUI();
-        LoadFiltersAndData();
+        Load += (_, _) => LoadFiltersAndData();
     }
 
     private void BuildUI()

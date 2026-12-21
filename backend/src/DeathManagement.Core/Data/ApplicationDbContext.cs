@@ -25,6 +25,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Handover> Handovers => Set<Handover>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<ReceivingAgency> ReceivingAgencies => Set<ReceivingAgency>();
+    public DbSet<DviRecord> DviRecords => Set<DviRecord>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {

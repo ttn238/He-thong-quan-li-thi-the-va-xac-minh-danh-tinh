@@ -5,6 +5,7 @@ using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
+using DeathManagement.API.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using static DeathManagement.API.Security.AuthorizationPolicies;
 
@@ -177,7 +178,7 @@ public partial class FrmChiTietThiThe : Form
     private readonly ComboBox cboChonNgan = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 270, Font = UITheme.FontRegular(9f) };
     private readonly Button btnXepViTri = new()
     {
-        Text = "📥 XẾP / ĐIỀU CHUYỂN NGĂN",
+        Text = "Xếp / điều chuyển ngăn",
         AutoSize = true,
         MinimumSize = new Size(195, 32),
         Padding = new Padding(10, 2, 10, 2),
@@ -221,14 +222,69 @@ public partial class FrmChiTietThiThe : Form
         Body.StatusDaXacDinh     => "✅ Đã xác định",
         Body.StatusDaBanGiao     => "🤝 Đã bàn giao",
         Body.StatusDongHoSo      => "🔒 Đóng hồ sơ",
-        Body.StatusTiepTucLuuGiu => "🔓 Tiếp tục lưu giữ",
+        Body.StatusTiepTucLuuGiu => "Tiếp tục lưu giữ",
         _                        => "🔄 Chuyển trạng thái"
     };
+
+    private readonly Button btnMoLaiHoSo = new()
+    {
+        Text = "🔓 Mở lại hồ sơ",
+        BackColor = Color.FromArgb(217, 119, 6),
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+        AutoSize = true,
+        MinimumSize = new Size(140, 34),
+        Padding = new Padding(10, 4, 10, 4),
+        Margin = new Padding(0, 0, 8, 0),
+        Cursor = Cursors.Hand,
+        Visible = false
+    };
+
+    // ─────────────── Tab 6: Định danh chính DVI (ADN, Vân tay, Nha khoa) ───────────────
+    private readonly TabPage tabDvi = new("🧬 Định danh DVI");
+    private readonly TextBox txtDviMaChuan = new() { Dock = DockStyle.Fill, PlaceholderText = "VD: DVI-VN-2026-0001" };
+    private readonly ComboBox cboDviHoanThien = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+    private readonly TextBox txtDviGhiChu = new() { Dock = DockStyle.Fill };
+    private readonly CheckBox chkAdnCoMau = new() { Text = "Đã thu mẫu ADN", AutoSize = true, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+    private readonly TextBox txtAdnMaMau = new() { Dock = DockStyle.Fill, PlaceholderText = "Mã mẫu ADN..." };
+    private readonly TextBox txtAdnStr = new() { Dock = DockStyle.Fill, PlaceholderText = "Hồ sơ STR / Locus..." };
+    private readonly TextBox txtAdnKetLuan = new() { Dock = DockStyle.Fill, PlaceholderText = "Kết luận giám định ADN..." };
+    private readonly CheckBox chkVanTayCoMau = new() { Text = "Đã thu mẫu vân tay", AutoSize = true, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+    private readonly TextBox txtVanTayMaMau = new() { Dock = DockStyle.Fill, PlaceholderText = "Mã mẫu vân tay..." };
+    private readonly TextBox txtVanTayChiTiet = new() { Dock = DockStyle.Fill, PlaceholderText = "Đặc điểm đường vân..." };
+    private readonly TextBox txtVanTayKetLuan = new() { Dock = DockStyle.Fill, PlaceholderText = "Kết luận đối chiếu vân tay..." };
+    private readonly CheckBox chkNhaKhoaCoMau = new() { Text = "Đã thu hồ sơ nha khoa", AutoSize = true, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
+    private readonly TextBox txtNhaKhoaMaHoSo = new() { Dock = DockStyle.Fill, PlaceholderText = "Mã hồ sơ nha khoa..." };
+    private readonly TextBox txtNhaKhoaSoDo = new() { Dock = DockStyle.Fill, PlaceholderText = "Sơ đồ răng / phục hình..." };
+    private readonly TextBox txtNhaKhoaKetLuan = new() { Dock = DockStyle.Fill, PlaceholderText = "Kết luận nha khoa..." };
+    private readonly Button btnLuuDvi = new()
+    {
+        Text = "💾 Lưu hồ sơ DVI",
+        BackColor = Color.FromArgb(15, 118, 110),
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+        Size = new Size(175, 36),
+        Cursor = Cursors.Hand
+    };
+    private readonly Label lblDviTrangThai = new() { AutoSize = true, ForeColor = UITheme.Muted, Font = new Font("Segoe UI", 9F) };
 
     public FrmChiTietThiThe(long maHoSoThiThe)
     {
         _maHoSoThiThe = maHoSoThiThe;
         InitializeComponent();
+        FormUi.Configure(this);
+        btnTaiThemAnh.AccessibleDescription = "Không thể thêm ảnh khi hồ sơ đã đóng.";
+        btnXemChiTietAnh.AccessibleDescription = "Hồ sơ chưa có ảnh để xem.";
+        btnPhanTichAI.AccessibleDescription = "Cần ảnh hồ sơ để phân tích.";
+        btnChuyenTrangThai.AccessibleDescription = "Cần quyền cập nhật và trạng thái tiếp theo hợp lệ.";
+        btnLuuDvi.AccessibleDescription = "Cần quyền cập nhật và hồ sơ chưa đóng. Khi đang lưu, hãy chờ hoàn tất.";
+        btnMoLaiHoSo.AccessibleDescription = "Cần quyền cập nhật hồ sơ. Khi đang mở lại, hãy chờ hoàn tất.";
+        btnLuuThongTin.AccessibleDescription = "Cần hồ sơ đang mở và quyền sửa thông tin.";
+        btnLuuDacDiem.AccessibleDescription = "Cần hồ sơ đang mở và quyền sửa đặc điểm.";
+        btnPhanViTri.AccessibleDescription = "Cần quyền cập nhật kho và hồ sơ chưa bàn giao hoặc đóng.";
+        btnXepViTri.AccessibleDescription = "Cần quyền cập nhật kho, hồ sơ chưa bàn giao hoặc đóng và ngăn còn chỗ.";
         Text = $"Chi tiết hồ sơ thi thể #{maHoSoThiThe}";
 
         BuildUI();
@@ -305,12 +361,17 @@ public partial class FrmChiTietThiThe : Form
         };
         btnLamMoi.Click += async (_, _) => await TaiDuLieuAsync();
 
-        // 2. Build 5 Tabs
+        // 2. Build 6 Tabs
         BuildTabThongTinChung();
         BuildTabDacDiemDoVat();
         BuildTabHinhAnh();
         BuildTabLuuTru();
         BuildTabDoiSanh();
+        BuildTabDvi();
+
+        btnMoLaiHoSo.FlatAppearance.BorderSize = 0;
+        btnMoLaiHoSo.Click += async (_, _) => await XuLyMoLaiHoSoAsync();
+        pnlFlowBottom.Controls.Add(btnMoLaiHoSo);
 
         pnlBottom.Paint += (_, e) =>
         {
@@ -334,6 +395,7 @@ public partial class FrmChiTietThiThe : Form
         btnGiuVuAn.Visible = AccessControl.Can(ResourceBody, ActionUpdate);
         btnGiuVuAn.Click += async (_, _) =>
         {
+            if (!FormUi.Confirm(this, $"Tiếp tục lưu giữ hồ sơ #{_maHoSoThiThe} để điều tra và tạm hoãn bàn giao?")) return;
             try
             {
                 await using var db = Program.NewDb();
@@ -368,7 +430,8 @@ public partial class FrmChiTietThiThe : Form
     private void CapNhatNutChuyenTrangThai()
     {
         var selected = cboTrangThaiMoi.SelectedItem as StatusOption;
-        btnChuyenTrangThai.Text = GetStatusActionText(selected?.Code);
+        btnChuyenTrangThai.Text = _current?.TrangThai == Body.StatusDongHoSo && selected != null
+            ? "Mở lại hồ sơ" : GetStatusActionText(selected?.Code);
     }
 
     private void BuildTabThongTinChung()
@@ -518,7 +581,7 @@ public partial class FrmChiTietThiThe : Form
         var pnlDacDiemBottom = new FlowLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 40,
+            Height = 54,
             FlowDirection = FlowDirection.RightToLeft,
             Padding = new Padding(0, 4, 0, 0)
         };
@@ -613,7 +676,7 @@ public partial class FrmChiTietThiThe : Form
 
     private void BuildTabHinhAnh()
     {
-        var pnlBar = new Panel { Dock = DockStyle.Top, Height = 44, BackColor = Color.White, Padding = new Padding(12, 7, 12, 7) };
+        var pnlBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(12, 7, 12, 7) };
         lblDemHinhAnh.Location = new Point(12, 13);
 
         var flowBtn = new FlowLayoutPanel
@@ -760,6 +823,9 @@ public partial class FrmChiTietThiThe : Form
         btnXepViTri.FlatAppearance.BorderSize = 0;
         btnXepViTri.Click += async (_, _) => await XuLyXepViTriAsync();
 
+        flowAssign.WrapContents = true;
+        flowAssign.AutoSize = true;
+        grpAssign.Height = 148;
         flowAssign.Controls.AddRange(
         [
             new Label { Text = "Khu:", AutoSize = true, Margin = new Padding(0, 7, 4, 0), Font = UITheme.FontBold(9f) },
@@ -925,6 +991,7 @@ public partial class FrmChiTietThiThe : Form
             }
 
             HienThiDuLieu(detail);
+            await TaiDuLieuDviAsync();
             lblThongBao.Text = $"✅ Đã tải xong chi tiết hồ sơ #{detail.MaHoSoThiThe}.";
             lblThongBao.ForeColor = UITheme.Muted;
         }
@@ -1010,12 +1077,16 @@ public partial class FrmChiTietThiThe : Form
             lblGoiYChuyen.Text = "ℹ Hồ sơ không có trạng thái chuyển tiếp.";
         }
 
+        btnGiuVuAn.Enabled = canUpdate && dto.TrangThai == Body.StatusDangXacMinh;
+        btnGiuVuAn.AccessibleDescription = "Cần quyền cập nhật và hồ sơ đang xác minh. Hồ sơ đã đóng phải mở lại kèm lý do.";
         var canEditInfo = canUpdate && !restrictedUpdate && !isClosed;
         dtpThoiGian.Enabled = txtDiaDiem.Enabled = cboGioiTinh.Enabled = canEditInfo;
         chkTuoiNull.Enabled = chkChieuCaoNull.Enabled = canEditInfo;
         nudTuoi.Enabled = canEditInfo && !chkTuoiNull.Checked;
         nudChieuCao.Enabled = canEditInfo && !chkChieuCaoNull.Checked;
         btnLuuThongTin.Enabled = canEditInfo;
+        btnMoLaiHoSo.Visible = isClosed && canUpdate;
+        btnLuuDvi.Enabled = canUpdate && !isClosed;
 
         // Tin báo gốc
         if (dto.CheDoHanCheNhaXac)
@@ -1327,7 +1398,9 @@ public partial class FrmChiTietThiThe : Form
         }
 
         // Xác nhận trước khi chuyển trạng thái để tránh bấm nhầm (đặc biệt khi Đóng hồ sơ)
-        var canhBao = selected.Code == Body.StatusDongHoSo
+        var canhBao = _current?.TrangThai == Body.StatusDongHoSo
+            ? $"\nMở lại hồ sơ với lý do: {lyDo}"
+            : selected.Code == Body.StatusDongHoSo
             ? "\n\n⚠ Lưu ý: Sau khi Đóng hồ sơ, toàn bộ thông tin sẽ bị khóa (chỉ cho xem) và muốn sửa lại phải Mở lại hồ sơ kèm lý do."
             : string.Empty;
         var confirm = MessageBox.Show(
@@ -1508,6 +1581,7 @@ public partial class FrmChiTietThiThe : Form
             return;
         }
 
+        if (!FormUi.Confirm(this, $"Xếp hồ sơ #{_maHoSoThiThe} vào {selected.HienThiDropdown}?")) return;
         btnXepViTri.Enabled = false;
         try
         {
@@ -1578,6 +1652,265 @@ public partial class FrmChiTietThiThe : Form
                 lblThongBao.Text = "✅ " + dlg.Result.ThongBao;
                 lblThongBao.ForeColor = UITheme.Green;
             }
+        }
+    }
+
+    private void BuildTabDvi()
+    {
+        tabDvi.BackColor = Color.White;
+        tabDvi.Padding = new Padding(14);
+        tabMain.TabPages.Add(tabDvi);
+
+        cboDviHoanThien.Items.AddRange(["ChuaCo", "MotPhan", "DayDu"]);
+        cboDviHoanThien.SelectedIndex = 0;
+
+        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            ColumnCount = 2,
+            Padding = new Padding(6)
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 190));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+        static void AddRow(TableLayoutPanel t, string label, Control ctrl)
+        {
+            var r = t.RowCount++;
+            t.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            t.Controls.Add(new Label
+            {
+                Text = label,
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(4, 8, 8, 6),
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold)
+            }, 0, r);
+            ctrl.Margin = new Padding(4, 4, 4, 6);
+            t.Controls.Add(ctrl, 1, r);
+        }
+
+        AddRow(layout, "Mã DVI chuẩn:", txtDviMaChuan);
+        AddRow(layout, "Mức độ hoàn thiện DVI:", cboDviHoanThien);
+        AddRow(layout, "Ghi chú chung:", txtDviGhiChu);
+
+        AddRow(layout, "1. Giám định ADN:", chkAdnCoMau);
+        AddRow(layout, "Mã mẫu ADN:", txtAdnMaMau);
+        AddRow(layout, "Hồ sơ STR / Locus:", txtAdnStr);
+        AddRow(layout, "Kết luận ADN:", txtAdnKetLuan);
+
+        AddRow(layout, "2. Giám định Vân tay:", chkVanTayCoMau);
+        AddRow(layout, "Mã mẫu vân tay:", txtVanTayMaMau);
+        AddRow(layout, "Chi tiết đường vân:", txtVanTayChiTiet);
+        AddRow(layout, "Kết luận vân tay:", txtVanTayKetLuan);
+
+        AddRow(layout, "3. Hồ sơ Nha khoa:", chkNhaKhoaCoMau);
+        AddRow(layout, "Mã hồ sơ nha khoa:", txtNhaKhoaMaHoSo);
+        AddRow(layout, "Sơ đồ răng:", txtNhaKhoaSoDo);
+        AddRow(layout, "Kết luận nha khoa:", txtNhaKhoaKetLuan);
+
+        var footer = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 52,
+            Padding = new Padding(6, 8, 6, 8),
+            FlowDirection = FlowDirection.LeftToRight
+        };
+        btnLuuDvi.FlatAppearance.BorderSize = 0;
+        btnLuuDvi.Click += async (_, _) => await XuLyLuuDviAsync();
+        footer.Controls.Add(btnLuuDvi);
+        footer.Controls.Add(lblDviTrangThai);
+
+        scroll.Controls.Add(layout);
+        tabDvi.Controls.Add(scroll);
+        tabDvi.Controls.Add(footer);
+    }
+
+    private async Task TaiDuLieuDviAsync()
+    {
+        try
+        {
+            DviRecordDto? dvi;
+            if (WinFormsApiClient.HasApiConfigured && WinFormsApiClient.HasToken)
+            {
+                dvi = await WinFormsApiClient.GetBodyDviAsync(_maHoSoThiThe);
+            }
+            else
+            {
+                await using var db = Program.NewDb();
+                dvi = await new DviService(db).LayTheoHoSoThiTheAsync(_maHoSoThiThe);
+            }
+
+            if (dvi == null)
+            {
+                lblDviTrangThai.Text = "  Chưa có hồ sơ định danh chính (ADN / Vân tay / Nha khoa).";
+                return;
+            }
+
+            txtDviMaChuan.Text = dvi.MaDviChuan ?? "";
+            cboDviHoanThien.SelectedItem = dvi.MucDoHoanThienDVI;
+            txtDviGhiChu.Text = dvi.GhiChuChung ?? "";
+
+            chkAdnCoMau.Checked = dvi.AdnCoMau;
+            txtAdnMaMau.Text = dvi.AdnMaMau ?? "";
+            txtAdnStr.Text = dvi.AdnHoSoSTR ?? "";
+            txtAdnKetLuan.Text = dvi.AdnKetLuan ?? "";
+
+            chkVanTayCoMau.Checked = dvi.VanTayCoMau;
+            txtVanTayMaMau.Text = dvi.VanTayMaMau ?? "";
+            txtVanTayChiTiet.Text = dvi.VanTayChiTiet ?? "";
+            txtVanTayKetLuan.Text = dvi.VanTayKetLuan ?? "";
+
+            chkNhaKhoaCoMau.Checked = dvi.NhaKhoaCoMau;
+            txtNhaKhoaMaHoSo.Text = dvi.NhaKhoaMaHoSo ?? "";
+            txtNhaKhoaSoDo.Text = dvi.NhaKhoaSoDoRang ?? "";
+            txtNhaKhoaKetLuan.Text = dvi.NhaKhoaKetLuan ?? "";
+
+            lblDviTrangThai.Text = $"  Mức hoàn thiện: {dvi.MucDoHoanThienDVI} · Cập nhật: {dvi.NgayCapNhat.ToLocalTime():dd/MM/yyyy HH:mm}";
+        }
+        catch (Exception ex)
+        {
+            lblDviTrangThai.Text = "  Không tải được DVI: " + ex.Message;
+        }
+    }
+
+    private async Task XuLyLuuDviAsync()
+    {
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        btnLuuDvi.Enabled = false;
+        try
+        {
+            var req = new UpsertDviRequest(
+                MaDviChuan: string.IsNullOrWhiteSpace(txtDviMaChuan.Text) ? null : txtDviMaChuan.Text.Trim(),
+                AdnCoMau: chkAdnCoMau.Checked,
+                AdnMaMau: string.IsNullOrWhiteSpace(txtAdnMaMau.Text) ? null : txtAdnMaMau.Text.Trim(),
+                AdnHoSoSTR: string.IsNullOrWhiteSpace(txtAdnStr.Text) ? null : txtAdnStr.Text.Trim(),
+                AdnKetLuan: string.IsNullOrWhiteSpace(txtAdnKetLuan.Text) ? null : txtAdnKetLuan.Text.Trim(),
+                VanTayCoMau: chkVanTayCoMau.Checked,
+                VanTayMaMau: string.IsNullOrWhiteSpace(txtVanTayMaMau.Text) ? null : txtVanTayMaMau.Text.Trim(),
+                VanTayChiTiet: string.IsNullOrWhiteSpace(txtVanTayChiTiet.Text) ? null : txtVanTayChiTiet.Text.Trim(),
+                VanTayKetLuan: string.IsNullOrWhiteSpace(txtVanTayKetLuan.Text) ? null : txtVanTayKetLuan.Text.Trim(),
+                NhaKhoaCoMau: chkNhaKhoaCoMau.Checked,
+                NhaKhoaMaHoSo: string.IsNullOrWhiteSpace(txtNhaKhoaMaHoSo.Text) ? null : txtNhaKhoaMaHoSo.Text.Trim(),
+                NhaKhoaSoDoRang: string.IsNullOrWhiteSpace(txtNhaKhoaSoDo.Text) ? null : txtNhaKhoaSoDo.Text.Trim(),
+                NhaKhoaKetLuan: string.IsNullOrWhiteSpace(txtNhaKhoaKetLuan.Text) ? null : txtNhaKhoaKetLuan.Text.Trim(),
+                MucDoHoanThienDVI: cboDviHoanThien.SelectedItem?.ToString(),
+                GhiChuChung: string.IsNullOrWhiteSpace(txtDviGhiChu.Text) ? null : txtDviGhiChu.Text.Trim());
+
+            DviRecordDto saved;
+            if (WinFormsApiClient.HasApiConfigured && WinFormsApiClient.HasToken)
+            {
+                saved = await WinFormsApiClient.UpsertBodyDviAsync(_maHoSoThiThe, req);
+            }
+            else
+            {
+                await using var db = Program.NewDb();
+                saved = await new DviService(db).CapNhatHoSoDviAsync(_maHoSoThiThe, req);
+            }
+
+            _changed = true;
+            lblDviTrangThai.Text = $"  ✅ Đã lưu DVI ({saved.MucDoHoanThienDVI}) lúc {DateTime.Now:HH:mm:ss}";
+            lblThongBao.Text = $"✅ Đã lưu hồ sơ định danh DVI chuẩn {saved.MucDoHoanThienDVI}.";
+            lblThongBao.ForeColor = UITheme.Green;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Lỗi lưu hồ sơ DVI", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            btnLuuDvi.Enabled = AccessControl.Can(AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate)
+                                && _current?.TrangThai != Body.StatusDongHoSo;
+        }
+    }
+
+    private async Task XuLyMoLaiHoSoAsync()
+    {
+        if (!PermissionUi.Check(this, AuthorizationPolicies.ResourceBody, AuthorizationPolicies.ActionUpdate))
+            return;
+
+        using var dlg = new Form
+        {
+            Text = $"Mở lại hồ sơ thi thể #{_maHoSoThiThe}",
+            ClientSize = new Size(460, 210),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent
+        };
+
+        var lbl = new Label
+        {
+            Text = "Nhập lý do mở lại hồ sơ đã đóng (bắt buộc):",
+            Bounds = new Rectangle(16, 16, 428, 24),
+            Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
+        };
+        var txtReason = new TextBox
+        {
+            Multiline = true,
+            Bounds = new Rectangle(16, 46, 428, 96),
+            PlaceholderText = "VD: Bổ sung kết quả giám định ADN mới hoặc yêu cầu điều tra lại..."
+        };
+        var btnOk = new Button
+        {
+            Text = "🔓 Xác nhận mở lại",
+            BackColor = Color.FromArgb(217, 119, 6),
+            ForeColor = Color.White,
+            FlatStyle = FlatStyle.Flat,
+            Bounds = new Rectangle(188, 156, 150, 36),
+            DialogResult = DialogResult.OK
+        };
+        btnOk.FlatAppearance.BorderSize = 0;
+        var btnCancel = new Button
+        {
+            Text = "Hủy",
+            Bounds = new Rectangle(348, 156, 96, 36),
+            DialogResult = DialogResult.Cancel
+        };
+        dlg.Controls.AddRange([lbl, txtReason, btnOk, btnCancel]);
+        dlg.AcceptButton = btnOk;
+        dlg.CancelButton = btnCancel;
+        FormUi.Configure(dlg);
+
+        if (dlg.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        var lyDo = txtReason.Text.Trim();
+        if (string.IsNullOrWhiteSpace(lyDo))
+        {
+            MessageBox.Show(this, "Mở lại hồ sơ đã đóng bắt buộc phải nhập lý do.", "Thiếu lý do", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        btnMoLaiHoSo.Enabled = false;
+        try
+        {
+            if (WinFormsApiClient.HasApiConfigured && WinFormsApiClient.HasToken)
+            {
+                await WinFormsApiClient.ReopenBodyAsync(_maHoSoThiThe, lyDo);
+            }
+            else
+            {
+                await using var db = Program.NewDb();
+                await new BodyService(new BodyRepository(db)).ChuyenTrangThaiAsync(
+                    _maHoSoThiThe, Body.StatusTiepTucLuuGiu, lyDo);
+            }
+
+            _changed = true;
+            await TaiDuLieuAsync();
+            lblThongBao.Text = "✅ Đã mở lại hồ sơ thành công (chuyển sang Tiếp tục lưu giữ).";
+            lblThongBao.ForeColor = UITheme.Green;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Không thể mở lại hồ sơ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            btnMoLaiHoSo.Enabled = true;
         }
     }
 }

@@ -359,7 +359,8 @@ public partial class FrmQuanLyKhoLuuTru
         pnlListFilter.Dock = System.Windows.Forms.DockStyle.Top;
         pnlListFilter.Height = 46;
         pnlListFilter.Padding = new System.Windows.Forms.Padding(10, 9, 10, 6);
-        pnlListFilter.WrapContents = false;
+        pnlListFilter.WrapContents = true;
+        pnlListFilter.AutoSize = true;
 
         lblListKhu.AutoSize = true;
         lblListKhu.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);

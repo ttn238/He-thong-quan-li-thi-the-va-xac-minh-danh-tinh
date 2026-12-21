@@ -1,4 +1,4 @@
-"""API routes cho trich xuat CLIP / Image Embedding va so sanh khuon mat / hinh anh (Task 9.5 & 9.6)."""
+"""API routes cho trich xuat Face/Image Embedding (ArcFace ONNX) va so sanh khuon mat (Task 9.5, 9.6 & 15.4)."""
 import asyncio
 import logging
 from typing import Optional
@@ -18,7 +18,7 @@ from app.services.face_matching import compare_images, compare_vectors
 from app.services.feature_extraction import ImageEmbeddingExtractor, embedding_to_base64
 from app.utils.image_processing import decode_image, read_bytes_from_path
 
-router = APIRouter(prefix="/api/v1/face", tags=["Face & Image Embedding"])
+router = APIRouter(prefix="/api/v1/face", tags=["Face Matching (ArcFace ONNX)"])
 logger = logging.getLogger(__name__)
 
 
@@ -43,11 +43,17 @@ async def _read_pair_bytes(
 @router.post(
     "/embedding",
     response_model=ApiResponse[EmbeddingResponse],
-    summary="Trich xuat vector dac trung hinh anh / khuon mat (CLIP / Hybrid 512d + VARBINARY Base64)",
+    summary="Trích xuất vector đặc trưng khuôn mặt 512-d (ArcFace ONNX / fallback an toàn)",
+    description=(
+        "Ưu tiên mô hình InsightFace SCRFD + ArcFace ONNX (`buffalo_l` mặc định hoặc `buffalo_sc` siêu nhẹ) "
+        "với bước căn chỉnh 5 điểm mốc khuôn mặt 112x112. Nếu thiếu trọng số hoặc không phát hiện khuôn mặt, "
+        "hệ thống tự động fallback sang OpenCLIP (nếu cài) hoặc Hybrid Spatial-HOG 512-d và luôn trả về "
+        "`model_name` thực tế kèm cảnh báo trong `warnings`."
+    ),
 )
 async def extract_embedding(
     request: Request,
-    prefer_face: bool = Form(True, description="Uu tien cat vung khuon mat truoc khi trich xuat"),
+    prefer_face: bool = Form(True, description="Ưu tiên phát hiện, căn chỉnh khuôn mặt trước khi trích xuất"),
     data: Optional[bytes] = Depends(read_image_bytes),
     extractor: ImageEmbeddingExtractor = Depends(get_embedding_extractor),
 ):
@@ -68,8 +74,10 @@ async def extract_embedding(
             embedding_base64=embedding_to_base64(res.vector),
             face_detected=res.face_detected,
             face_box=box,
+            aligned=res.aligned,
             model_name=res.model_name,
             normalized=True,
+            warnings=[res.warning] if res.warning else [],
         )
 
     result = await run_limited(request, job)
@@ -79,16 +87,21 @@ async def extract_embedding(
 @router.post(
     "/compare",
     response_model=ApiResponse[FaceCompareResponse],
-    summary="So sanh do tuong dong giua 2 anh (thi the va nguoi mat tich)",
+    summary="So sánh độ tương đồng 2 khuôn mặt (CHỈ MANG TÍNH GỢI Ý THAM KHẢO)",
+    description=(
+        "Trích xuất vector 512-d bằng ArcFace ONNX (`buffalo_l` / `buffalo_sc`, có fallback an toàn) cho cả 2 ảnh "
+        "và tính Cosine Similarity + Euclidean Distance. Kết quả luôn kèm `is_advisory_only=true`, `advisory_label` "
+        "và `disclaimer` — tuyệt đối không thay thế kết luận pháp lý / DVI (ADN, vân tay, nha khoa)."
+    ),
 )
 async def compare_faces(
     request: Request,
-    file_a: Optional[UploadFile] = File(None, description="Anh A (multipart)"),
-    file_b: Optional[UploadFile] = File(None, description="Anh B (multipart)"),
-    image_path_a: Optional[str] = Form(None, description="Duong dan anh A"),
-    image_path_b: Optional[str] = Form(None, description="Duong dan anh B"),
-    threshold: float = Form(75.0, ge=0.0, le=100.0, description="Nguong danh gia khop (%)"),
-    prefer_face: bool = Form(True, description="Uu tien cat vung khuon mat neu phat hien"),
+    file_a: Optional[UploadFile] = File(None, description="Ảnh A (multipart)"),
+    file_b: Optional[UploadFile] = File(None, description="Ảnh B (multipart)"),
+    image_path_a: Optional[str] = Form(None, description="Đường dẫn ảnh A"),
+    image_path_b: Optional[str] = Form(None, description="Đường dẫn ảnh B"),
+    threshold: float = Form(75.0, ge=0.0, le=100.0, description="Ngưỡng đánh giá khớp tham khảo (%)"),
+    prefer_face: bool = Form(True, description="Ưu tiên phát hiện và căn chỉnh khuôn mặt 5 điểm mốc"),
     extractor: ImageEmbeddingExtractor = Depends(get_embedding_extractor),
 ):
     settings = request.app.state.settings
@@ -107,7 +120,11 @@ async def compare_faces(
 @router.post(
     "/compare-vectors",
     response_model=ApiResponse[FaceCompareResponse],
-    summary="So sanh truc tiep 2 vector embedding hoac chuoi Base64 VARBINARY da luu trong SQL",
+    summary="So sánh trực tiếp 2 vector embedding / Base64 VARBINARY đã lưu SQL (gợi ý tham khảo)",
+    description=(
+        "So sánh 2 vector float32[512] hoặc chuỗi Base64 đã lưu trong SQL Server. "
+        "Lưu ý: chỉ so sánh 2 vector được sinh bởi CÙNG `model_name` (không trộn `buffalo_l` với `buffalo_sc`)."
+    ),
 )
 async def compare_saved_vectors(
     request: Request,
@@ -121,6 +138,7 @@ async def compare_saved_vectors(
                 base64_a=payload.base64_a,
                 base64_b=payload.base64_b,
                 threshold=payload.threshold,
+                model_name=payload.model_name,
             )
         except ValueError as exc:
             raise AppError(400, "INVALID_VECTOR", str(exc)) from exc

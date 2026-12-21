@@ -242,7 +242,7 @@ public partial class FrmXacMinhDanhTinh
         btnChonBangChung.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
         btnChonBangChung.Text = "📎 Chọn tệp bằng chứng";
         btnChonBangChung.UseVisualStyleBackColor = false;
-        btnChonBangChung.Width = 155;
+        btnChonBangChung.Width = 210;
 
         txtYKienDuyet.Dock = System.Windows.Forms.DockStyle.Fill;
         txtYKienDuyet.Multiline = true;
@@ -254,7 +254,8 @@ public partial class FrmXacMinhDanhTinh
         flpButtons.Controls.Add(btnDuyet);
         flpButtons.Controls.Add(btnTuChoiDuyet);
         flpButtons.Dock = System.Windows.Forms.DockStyle.Top;
-        flpButtons.Height = 92;
+        flpButtons.AutoSize = true;
+        flpButtons.WrapContents = true;
         flpButtons.Padding = new System.Windows.Forms.Padding(0, 10, 0, 0);
 
         btnKetLuanKhop.AutoSize = true;
@@ -266,7 +267,7 @@ public partial class FrmXacMinhDanhTinh
         btnKetLuanKhop.ForeColor = System.Drawing.Color.White;
         btnKetLuanKhop.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnKetLuanKhop.Padding = new System.Windows.Forms.Padding(10, 6, 10, 6);
-        btnKetLuanKhop.Text = "✓ Kết luận KHỚP (Trình duyệt)";
+        btnKetLuanKhop.Text = "✓ Trình duyệt kết luận khớp";
         btnKetLuanKhop.UseVisualStyleBackColor = false;
 
         btnKetLuanKhongKhop.AutoSize = true;

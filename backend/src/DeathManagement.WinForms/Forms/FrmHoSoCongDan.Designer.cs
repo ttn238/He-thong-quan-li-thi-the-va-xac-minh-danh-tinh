@@ -63,7 +63,9 @@ public partial class FrmHoSoCongDan
         top.Dock = DockStyle.Top;
         top.Height = 46;
         top.Padding = new Padding(10, 8, 10, 6);
-        top.WrapContents = false;
+        top.WrapContents = true;
+        top.AutoSize = true;
+        top.SetFlowBreak(btnTim, true);
         top.Controls.Add(lblTuKhoa);
         top.Controls.Add(txtSearch);
         top.Controls.Add(lblGioiTinh);

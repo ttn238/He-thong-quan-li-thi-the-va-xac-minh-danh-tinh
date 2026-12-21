@@ -20,13 +20,22 @@ public static class AppRuntime
         .AddEnvironmentVariables()
         .Build();
 
-    private static readonly DbContextOptions<ApplicationDbContext> Options =
-        new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer(Config.GetConnectionString("DefaultConnection"))
+    private static readonly Lazy<DbContextOptions<ApplicationDbContext>> LazyOptions = new(() =>
+    {
+        var conn = Config.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(conn))
+        {
+            throw new InvalidOperationException(
+                "Chưa cấu hình chuỗi kết nối SQL Server (DefaultConnection). Nếu chạy máy trạm WinForms qua API, hãy đảm bảo cấu hình ApiBaseUrl hoặc thêm ConnectionStrings:DefaultConnection trong appsettings.local.json.");
+        }
+
+        return new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlServer(conn)
             .AddInterceptors(new AuthorizationSaveChangesInterceptor())
             .Options;
+    });
 
-    public static ApplicationDbContext NewDb() => new(Options);
+    public static ApplicationDbContext NewDb() => new(LazyOptions.Value);
     public static string ApiBaseUrl => Config["ApiBaseUrl"] ?? string.Empty;
     public static string AiBaseUrl => Config["AiService:BaseUrl"] ?? "http://localhost:8000";
     public static int AiTimeoutSeconds => int.TryParse(Config["AiService:TimeoutSeconds"], out var s) && s > 0 ? s : 30;

@@ -5,7 +5,7 @@ services:
     container_name: death_management_db
     environment:
       - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:-YourStrongPassword123!}
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or environment}
     ports:
       - "1433:1433"
     volumes:
@@ -25,7 +25,7 @@ services:
       database:
         condition: service_healthy
     environment:
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:-YourStrongPassword123!}
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or environment}
     volumes:
       - ./database:/database:ro
     entrypoint: ["/bin/bash", "/database/init-docker.sh"]
@@ -44,10 +44,10 @@ services:
         condition: service_completed_successfully
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Server=database,1433;Database=QL_XACMINHTHITHE;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrongPassword123!};TrustServerCertificate=True;
+      - ConnectionStrings__DefaultConnection=Server=database,1433;Database=QL_XACMINHTHITHE;User Id=sa;Password=${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env or environment};TrustServerCertificate=True;
       - Storage__RootPath=/app/storage
-      - Storage__EncryptionKey=${STORAGE_ENCRYPTION_KEY:-DeathManagement_Storage_Aes_Key_32!}
-      - Jwt__Key=${JWT_KEY:-DeathManagement_Secret_Key_For_Jwt_Signing_Must_Be_At_Least_32_Bytes_Long!}
+      - Storage__EncryptionKey=${STORAGE_ENCRYPTION_KEY:?Set STORAGE_ENCRYPTION_KEY in .env or environment}
+      - Jwt__Key=${JWT_KEY:?Set JWT_KEY to the same 32+ character key used by the desktop app}
       - Jwt__Issuer=DeathManagement.API
       - Jwt__Audience=DeathManagement.Client
       - AiService__BaseUrl=http://ai-service:8000
@@ -67,7 +67,7 @@ services:
       - ai-service
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - Jwt__Key=${JWT_KEY:-DeathManagement_Secret_Key_For_Jwt_Signing_Must_Be_At_Least_32_Bytes_Long!}
+      - Jwt__Key=${JWT_KEY:?Set JWT_KEY to the same 32+ character key used by the desktop app}
       - AiService__BaseUrl=http://ai-service:8000
       - AiService__TimeoutSeconds=45
 

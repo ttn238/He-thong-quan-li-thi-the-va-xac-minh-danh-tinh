@@ -18,6 +18,8 @@ public partial class FrmChiTietNguoiMatTich : Form
     {
         _maHoSoMatTich = maHoSoMatTich;
         InitializeComponent();
+        FormUi.Configure(this);
+        btnSuaDacDiem.AccessibleDescription = "Hồ sơ đã đóng, không thể sửa đặc điểm.";
         Text = $"Chi tiết hồ sơ người mất tích #{maHoSoMatTich}";
 
         BuildUI();
@@ -374,6 +376,7 @@ public partial class FrmChiTietNguoiMatTich : Form
         dlg.Controls.Add(ctrl);
         dlg.Controls.Add(pnlBottom);
 
+        FormUi.Configure(dlg);
         if (dlg.ShowDialog(this) == DialogResult.OK)
         {
             await TaiDuLieuAsync();

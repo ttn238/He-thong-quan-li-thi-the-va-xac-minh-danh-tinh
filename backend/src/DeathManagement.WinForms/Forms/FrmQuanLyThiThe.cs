@@ -21,6 +21,11 @@ public partial class FrmQuanLyThiThe : Form
     public FrmQuanLyThiThe()
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        detailBtn.AccessibleDescription = "Cần có hồ sơ trong danh sách.";
+        assignStorageBtn.AccessibleDescription = "Cần hồ sơ và quyền cập nhật vị trí lưu trữ.";
+        previous.AccessibleDescription = "Bạn đang ở trang đầu hoặc đang tải dữ liệu.";
+        next.AccessibleDescription = "Không còn trang tiếp theo hoặc đang tải dữ liệu.";
 
         // Bộ lọc trạng thái hiển thị nhãn tiếng Việt thống nhất
         status.Items.Add(new FilterOption(null, "-- Tất cả trạng thái --"));

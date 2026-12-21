@@ -16,12 +16,13 @@ public partial class FrmBanGiaoThiThe : Form
 {
     private readonly HandoverService _handoverService = new();
 
-    private List<HandoverEligibleCaseDto> _eligibleCases = [];
-    private List<HandoverDto> _handovers = [];
+
+
 
     public FrmBanGiaoThiThe()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         BuildUi();
         Load += async (_, _) => await RefreshAllAsync();
     }
@@ -30,6 +31,8 @@ public partial class FrmBanGiaoThiThe : Form
     {
         BuildEligibleTab();
         BuildHandoversTab();
+        UpdateCreateButtonState();
+        UpdateHandoverStepButtons();
     }
 
     private static void StyleGrid(DataGridView g)
@@ -68,14 +71,9 @@ public partial class FrmBanGiaoThiThe : Form
     {
         filterBar.Paint += (_, e) => ControlPaint.DrawBorder(e.Graphics, filterBar.ClientRectangle, UITheme.Line, ButtonBorderStyle.Solid);
 
-        _cboStatusFilter.Items.AddRange([
-            "-- Tất cả trạng thái --",
-            "ChoKiemTra",
-            "DaKiemTra",
-            "DaBanGiao",
-            "HoanTat",
-            "DaHuy"
-        ]);
+        _cboStatusFilter.Items.Add("Tất cả trạng thái");
+        foreach (var status in Handover.ValidStatuses)
+            _cboStatusFilter.Items.Add(Handover.GetStatusLabel(status));
         _cboStatusFilter.SelectedIndex = 0;
 
         btnFilterHandover.Click += async (_, _) => await LoadHandoversAsync();
@@ -127,19 +125,20 @@ public partial class FrmBanGiaoThiThe : Form
     {
         try
         {
-            _eligibleCases = await _handoverService.GetEligibleCasesAsync();
+            var eligibleCases = await _handoverService.GetEligibleCasesAsync();
             _dgvEligible.Rows.Clear();
-            foreach (var item in _eligibleCases)
+            foreach (var item in eligibleCases)
             {
-                _dgvEligible.Rows.Add(
+                var index = _dgvEligible.Rows.Add(
                     item.MaXacMinh,
                     item.MaHoSoThiThe,
                     item.MaHoSoMatTich,
                     item.HoTenNguoiMatTich,
-                    item.TrangThaiThiThe,
+                    Body.GetStatusLabel(item.TrangThaiThiThe),
                     item.ViTriLuuTruHienThi ?? "Chưa xếp ngăn",
                     item.ThoiGianDuyet?.ToString("dd/MM/yyyy HH:mm") ?? "—"
                 );
+                _dgvEligible.Rows[index].Tag = item;
             }
             OnEligibleSelectionChanged();
         }
@@ -153,7 +152,7 @@ public partial class FrmBanGiaoThiThe : Form
     {
         try
         {
-            var status = _cboStatusFilter.SelectedIndex > 0 ? _cboStatusFilter.SelectedItem?.ToString() : null;
+            var status = _cboStatusFilter.SelectedIndex > 0 ? Handover.ValidStatuses[_cboStatusFilter.SelectedIndex - 1] : null;
             var result = await _handoverService.GetPagedListAsync(new HandoverFilterRequest
             {
                 Keyword = string.IsNullOrWhiteSpace(_txtKeyword.Text) ? null : _txtKeyword.Text.Trim(),
@@ -161,11 +160,11 @@ public partial class FrmBanGiaoThiThe : Form
                 PageIndex = 1,
                 PageSize = 50
             });
-            _handovers = result.Items.ToList();
+
             _dgvHandovers.Rows.Clear();
-            foreach (var h in _handovers)
+            foreach (var h in result.Items)
             {
-                _dgvHandovers.Rows.Add(
+                var index = _dgvHandovers.Rows.Add(
                     h.MaBanGiao,
                     (object?)h.MaHoSoThiThe ?? "—",
                     h.HoTenNguoiMatTich ?? "—",
@@ -174,8 +173,9 @@ public partial class FrmBanGiaoThiThe : Form
                     h.ViTriLuuTruHienThi ?? "Chưa rõ",
                     h.DiaDiem ?? "—",
                     h.NhanTrangThai,
-                    h.TrangThaiThiThe ?? "—"
+                    h.NhanTrangThaiThiThe ?? "—"
                 );
+                _dgvHandovers.Rows[index].Tag = h;
             }
             UpdateHandoverStepButtons();
         }
@@ -185,15 +185,10 @@ public partial class FrmBanGiaoThiThe : Form
         }
     }
 
-    private HandoverEligibleCaseDto? SelectedEligibleCase
-        => _dgvEligible.CurrentRow?.Index is int idx && idx >= 0 && idx < _eligibleCases.Count
-            ? _eligibleCases[idx]
-            : null;
+    private HandoverEligibleCaseDto? SelectedEligibleCase =>
+        _dgvEligible.CurrentRow?.Tag as HandoverEligibleCaseDto;
 
-    private HandoverDto? SelectedHandover
-        => _dgvHandovers.CurrentRow?.Index is int idx && idx >= 0 && idx < _handovers.Count
-            ? _handovers[idx]
-            : null;
+    private HandoverDto? SelectedHandover => _dgvHandovers.CurrentRow?.Tag as HandoverDto;
 
     private void OnEligibleSelectionChanged()
     {
@@ -224,33 +219,33 @@ public partial class FrmBanGiaoThiThe : Form
             && SelectedEligibleCase is not null
             && _cboRelative.SelectedItem is RelativeChoice;
 
+        _btnCreateHandover.AccessibleDescription = !AccessControl.Can(ResourceHandover, ActionCreate)
+            ? "Bạn không có quyền lập biên bản." : "Chọn cặp đã duyệt và thân nhân nhận bàn giao.";
         SetButtonState(_btnCreateHandover, canCreate, UITheme.Navy, Color.White);
     }
 
     private void UpdateHandoverStepButtons()
     {
         var h = SelectedHandover;
-        var canStep = AccessControl.Can(ResourceHandover, ActionHandover) || AccessControl.Can(ResourceHandover, ActionUpdate);
-        var canCloseBody = AccessControl.Can(ResourceBody, ActionUpdate);
+        _lblSelectedHandover.Text = h == null ? "Chọn một biên bản để thực hiện chuyển bước."
+            : $"Biên bản #{h.MaBanGiao} · Hồ sơ #{h.MaHoSoThiThe} · {h.NhanTrangThai} · {h.NhanTrangThaiThiThe}";
 
-        if (h is null)
+        void Step(Button button, string step, string permission, string hint, Color color)
         {
-            _lblSelectedHandover.Text = "Chọn một biên bản bàn giao để thực hiện chuyển bước.";
-            SetButtonState(_btnStepInspect, false, UITheme.Navy, Color.White);
-            SetButtonState(_btnStepDeliver, false, UITheme.Navy, Color.White);
-            SetButtonState(_btnStepConfirm, false, UITheme.MagnusGreen, Color.White);
-            SetButtonState(_btnCloseBody, false, UITheme.DeusGold, UITheme.Navy);
-            SetButtonState(_btnStepCancel, false, UITheme.ControlRed, Color.White);
-            return;
+            var allowed = AccessControl.Can(ResourceHandover, permission);
+            button.AccessibleDescription = !allowed ? "Tài khoản không có quyền thực hiện bước này."
+                : h == null ? "Chọn biên bản bàn giao." : hint;
+            SetButtonState(button, allowed && h != null && Handover.CanExecuteStep(h.TrangThai, step), color, Color.White);
         }
 
-        _lblSelectedHandover.Text = $"Biên bản #{h.MaBanGiao} | Thi thể #{h.MaHoSoThiThe} ({h.HoTenNguoiMatTich ?? "N/A"}) | Trạng thái: {h.NhanTrangThai} | Hồ sơ thi thể: {h.TrangThaiThiThe ?? "N/A"}";
-
-        SetButtonState(_btnStepInspect, canStep && h.TrangThai == "ChoKiemTra", UITheme.Navy, Color.White);
-        SetButtonState(_btnStepDeliver, canStep && h.TrangThai == "DaKiemTra", UITheme.Navy, Color.White);
-        SetButtonState(_btnStepConfirm, canStep && h.TrangThai == "DaBanGiao", UITheme.MagnusGreen, Color.White);
-        SetButtonState(_btnCloseBody, canCloseBody && h.TrangThai == "HoanTat" && h.TrangThaiThiThe != Body.StatusDongHoSo, UITheme.DeusGold, UITheme.Navy);
-        SetButtonState(_btnStepCancel, canStep && h.TrangThai is "ChoKiemTra" or "DaKiemTra", UITheme.ControlRed, Color.White);
+        Step(_btnStepInspect, Handover.StepKiemTra, ActionUpdate, "Chọn biên bản chờ bàn giao.", UITheme.Navy);
+        Step(_btnStepDeliver, Handover.StepGiao, ActionHandover, "Chọn biên bản đang kiểm tra.", UITheme.Navy);
+        Step(_btnStepConfirm, Handover.StepXacNhan, ActionConfirm, "Chỉ xác nhận sau khi đã giao thi thể.", UITheme.MagnusGreen);
+        Step(_btnStepCancel, Handover.StepHuy, ActionCreate, "Chỉ hủy được trước khi giao thi thể.", UITheme.ControlRed);
+        var canClose = AccessControl.Can(ResourceBody, ActionUpdate);
+        _btnCloseBody.AccessibleDescription = !canClose ? "Cần quyền cập nhật hồ sơ." : "Chọn phiếu đã xác nhận có hồ sơ ở trạng thái đã bàn giao.";
+        SetButtonState(_btnCloseBody, canClose && h?.TrangThai == Handover.StatusDaXacNhan &&
+            h.TrangThaiThiThe == Body.StatusDaBanGiao, UITheme.Navy, Color.White);
     }
 
     private async Task CreateHandoverAsync()
@@ -259,7 +254,8 @@ public partial class FrmBanGiaoThiThe : Form
             return;
 
         var diaDiem = string.IsNullOrWhiteSpace(_txtDiaDiem.Text) ? "Nhà xác Trung tâm" : _txtDiaDiem.Text.Trim();
-        var maNguoiGiao = AccessControl.UserId is long uid && uid > 0 ? uid : 1;
+        if (AccessControl.UserId is not long maNguoiGiao || maNguoiGiao <= 0) return;
+        if (!FormUi.Confirm(this, $"Lập biên bản cho phiên xác minh #{pair.MaXacMinh}, người nhận {choice}, tại {diaDiem}?")) return;
 
         try
         {
@@ -290,7 +286,7 @@ public partial class FrmBanGiaoThiThe : Form
     {
         if (SelectedHandover is not { } h) return;
 
-        if (MessageBox.Show(confirmMessage, $"Chuyển bước: {buoc}", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+        if (!FormUi.Confirm(this, $"Biên bản #{h.MaBanGiao} · Hồ sơ #{h.MaHoSoThiThe}\n{confirmMessage}"))
             return;
 
         try

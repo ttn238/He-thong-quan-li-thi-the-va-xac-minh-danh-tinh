@@ -15,6 +15,7 @@ public partial class FrmXemChiTietAnh : Form
     {
         _imageDto = dto;
         InitializeComponent();
+        FormUi.Configure(this);
         Text = $"Chi tiết hình ảnh: {_imageDto.TenGoc} - [{_imageDto.LoaiHinhAnh}]";
 
         BuildUI();

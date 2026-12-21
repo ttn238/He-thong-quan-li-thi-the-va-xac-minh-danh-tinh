@@ -71,9 +71,9 @@ public partial class FrmDoiSanhXacMinh : Form
     private readonly ComboBox cboKetQua = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top };
     private readonly TextBox txtKetLuanNote = new() { Multiline = true, Height = 72, Dock = DockStyle.Top, PlaceholderText = "Nhập nội dung nhận xét, kết luận...", Font = UITheme.FontRegular(9.5f) };
     private readonly Label lblAttachment = new() { Text = "Hỗ trợ ảnh, pdf, doc...", Dock = DockStyle.Bottom, Height = 22, TextAlign = ContentAlignment.MiddleCenter, ForeColor = UITheme.Muted, Font = UITheme.FontRegular(8f) };
-    private readonly Button btnThamTra = new() { Text = "✓  Xác nhận (Chuyển thẩm tra)", Height = 40, Dock = DockStyle.Fill, BackColor = UITheme.Green, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9.5f), Cursor = Cursors.Hand, Enabled = false };
+    private readonly Button btnThamTra = new() { Text = "✓ Chuyển thẩm tra", Height = 40, Dock = DockStyle.Fill, BackColor = UITheme.Green, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9.5f), Cursor = Cursors.Hand, Enabled = false };
     private readonly Button btnRejectMatch = new() { Text = "✕  Không trùng khớp", Height = 40, Dock = DockStyle.Fill, BackColor = Color.White, ForeColor = UITheme.Red, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9.5f), Cursor = Cursors.Hand };
-    private readonly Button btnSavePending = new() { Text = "💾  Lưu kết quả / Chờ xác minh thêm", Height = 40, Dock = DockStyle.Fill, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9.5f), Cursor = Cursors.Hand };
+    private readonly Button btnViewHistory = new() { Text = "Xem lịch sử xác minh", Height = 40, Dock = DockStyle.Fill, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, FlatStyle = FlatStyle.Flat, Font = UITheme.FontBold(9.5f), Cursor = Cursors.Hand };
 
     // Step 4 controls (History)
     private readonly TextBox txtHistSearch = new() { PlaceholderText = "Nhập mã hồ sơ, tên người...", Width = 240 };
@@ -119,6 +119,10 @@ public partial class FrmDoiSanhXacMinh : Form
     {
         _initialBodyId = initialBodyId;
         InitializeComponent();
+        FormUi.Configure(this);
+        btnCompareAi.Enabled = false;
+        btnCompareAi.AccessibleDescription = "Cần tải đủ ảnh của hai hồ sơ để so sánh.";
+        btnThamTra.AccessibleDescription = "Chọn cặp đang chờ xử lý. Cần quyền tạo phiên xác minh.";
 
         BuildUi();
         FormClosed += (_, _) =>
@@ -157,7 +161,7 @@ public partial class FrmDoiSanhXacMinh : Form
         };
         btnThamTra.Click += async (_, _) => await CreateVerificationAsync();
         btnRejectMatch.Click += async (_, _) => await RejectCurrentMatchAsync();
-        btnSavePending.Click += async (_, _) => await SavePendingNoteAsync();
+        btnViewHistory.Click += (_, _) => SelectStep(3);
         grid.SelectionChanged += async (_, _) => { if (!_suppressSelectionEvents) await LoadComparisonAsync(); };
     }
 
@@ -478,10 +482,10 @@ public partial class FrmDoiSanhXacMinh : Form
         btnRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
         btnThamTra.FlatAppearance.BorderSize = 0;
         btnRejectMatch.FlatAppearance.BorderColor = UITheme.Red;
-        btnSavePending.FlatAppearance.BorderColor = UITheme.Line;
+        btnViewHistory.FlatAppearance.BorderColor = UITheme.Line;
         btnRow.Controls.Add(btnThamTra, 0, 0);
         btnRow.Controls.Add(btnRejectMatch, 1, 0);
-        btnRow.Controls.Add(btnSavePending, 2, 0);
+        btnRow.Controls.Add(btnViewHistory, 2, 0);
 
         conclCard.Controls.Add(conclBody);
         conclCard.Controls.Add(btnRow);
@@ -542,17 +546,16 @@ public partial class FrmDoiSanhXacMinh : Form
         headerBar.Controls.Add(new Label { Text = title, Dock = DockStyle.Fill, Font = UITheme.FontBold(9.5f), ForeColor = UITheme.Navy, TextAlign = ContentAlignment.MiddleLeft });
 
         var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12) };
-        var photoCol = new Panel { Dock = DockStyle.Left, Width = 175, Padding = new Padding(0, 0, 12, 0) };
+        var photoCol = new Panel { Dock = DockStyle.Left, Width = 210, Padding = new Padding(0, 0, 12, 0) };
 
-        picture.Dock = DockStyle.Top;
-        picture.Height = 185;
+        picture.Dock = DockStyle.Fill;
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(0, 6, 0, 0), WrapContents = false };
-        var btnPick = new Button { Text = isBodySide ? "📂 Chọn ảnh 1" : "📂 Chọn ảnh 2", Width = 86, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Navy, ForeColor = Color.White, Font = UITheme.FontBold(8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 6, 0, 0), WrapContents = false };
+        var btnPick = new Button { Text = isBodySide ? "Chọn ảnh 1" : "Chọn ảnh 2", Width = 94, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Navy, ForeColor = Color.White, Font = UITheme.FontBold(8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
         btnPick.FlatAppearance.BorderSize = 0;
         btnPick.Click += (_, _) => PickManualImage(picture, isBodySide);
 
-        var btnZoom = new Button { Text = "👁 Xem", Width = 44, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, Font = UITheme.FontBold(7.8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
+        var btnZoom = new Button { Text = "Xem", Width = 46, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, Font = UITheme.FontBold(7.8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
         btnZoom.FlatAppearance.BorderColor = UITheme.Line;
         btnZoom.Click += (_, _) => ShowImageZoomPopup(title, picture.Image);
 
@@ -897,7 +900,7 @@ public partial class FrmDoiSanhXacMinh : Form
                 grid.Rows.Add(i + 1, match.Name, match.Score.HasValue ? $"{match.Score:0.##}%" : "—", LabelFor(match.Score));
                 grid.Rows[grid.Rows.Count - 1].Tag = match;
             }
-            lblStatus.Text = matches.Count == 0 ? "Không có ứng viên đạt ngưỡng." : $"Đã xếp hạng {matches.Count} ứng viên · Hiển thị người khớp nhất.";
+            lblStatus.Text = matches.Count == 0 ? "Không có ứng viên đạt ngưỡng." : $"Đã xếp hạng {matches.Count} ứng viên · Hiển thị gợi ý có điểm cao nhất.";
             if (grid.Rows.Count > 0)
             {
                 _suppressSelectionEvents = true;
@@ -1021,7 +1024,7 @@ public partial class FrmDoiSanhXacMinh : Form
             catch { /* Nếu cặp chưa có trong DoiSanh, giữ điểm tạm trên giao diện */ }
 
             var faceTag = (res.FaceDetectedA || res.FaceDetectedB) ? "Có nhận diện khuôn mặt" : "So khớp toàn ảnh (Embedding)";
-            lblAiFaceResult.Text = $"🤖 AI Ảnh: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag})";
+            lblAiFaceResult.Text = $"🤖 Gợi ý AI: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag})";
             SyncResultView();
         }
         catch (Exception ex) { lblAiFaceResult.Text = $"⚠ AI: {ex.Message}"; }
@@ -1146,6 +1149,7 @@ public partial class FrmDoiSanhXacMinh : Form
         }
         using var dlg = new Form { Text = title, ClientSize = new Size(520, 620), StartPosition = FormStartPosition.CenterParent, BackColor = Color.White };
         dlg.Controls.Add(new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Image = new Bitmap(img) });
+        FormUi.Configure(dlg);
         dlg.ShowDialog(this);
     }
 
@@ -1205,6 +1209,7 @@ public partial class FrmDoiSanhXacMinh : Form
             return;
         }
         if (!PermissionUi.Check(this, ResourceVerification, ActionCreate)) return;
+        if (!FormUi.Confirm(this, $"Chuyển cặp hồ sơ #{match.BodyId} và #{match.MissingId} sang thẩm tra? Kết quả đối sánh chỉ là gợi ý.")) return;
         btnThamTra.Enabled = false;
         try
         {
@@ -1225,6 +1230,7 @@ public partial class FrmDoiSanhXacMinh : Form
     private async Task RejectCurrentMatchAsync()
     {
         if (grid.CurrentRow?.Tag is not MatchOption match) return;
+        if (!FormUi.Confirm(this, $"Loại cặp đối sánh #{match.Id} khỏi danh sách chờ xử lý?")) return;
         try
         {
             using var db = Program.NewDb();
@@ -1233,13 +1239,6 @@ public partial class FrmDoiSanhXacMinh : Form
             await LoadExistingMatchesForBodyAsync(match.BodyId);
         }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-    }
-
-    private async Task SavePendingNoteAsync()
-    {
-        await LoadHistoryAsync();
-        MessageBox.Show(this, "Đã lưu ghi chú tạm thời và cập nhật danh sách lịch sử xác minh.", "Đã lưu", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        SelectStep(3);
     }
 
     private async Task LoadHistoryAsync()

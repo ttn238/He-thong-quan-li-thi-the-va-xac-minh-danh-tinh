@@ -13,6 +13,7 @@ public partial class FrmNhatKyHeThong : Form
     public FrmNhatKyHeThong()
     {
         InitializeComponent();
+        FormUi.Configure(this);
         SetupColumns();
         btnSearch.Click += async (_, _) => await TaiDuLieuAsync();
         btnReload.Click += async (_, _) => { _txtKeyword.Clear(); await TaiDuLieuAsync(); };

@@ -113,27 +113,13 @@ public class IdentificationService : IIdentificationService
                 }
             }
 
-            const decimal wPersonal = 30m;
-            const decimal wImage = 25m;
-            const decimal wChars = 20m;
-            const decimal wLocation = 15m;
-            const decimal wTime = 10m;
-
-            decimal num = 0m;
-            decimal den = 0m;
-
-            if (personal.HasValue) { num += wPersonal * personal.Value; den += wPersonal; }
-            if (image.HasValue)    { num += wImage * image.Value;       den += wImage; }
-            if (chars.HasValue)    { num += wChars * chars.Value;       den += wChars; }
-            if (location.HasValue) { num += wLocation * location.Value; den += wLocation; }
-            if (time.HasValue)     { num += wTime * time.Value;         den += wTime; }
-
-            decimal? finalScore = den == 0m
-                ? null
-                : Math.Round(num / den, 2, MidpointRounding.AwayFromZero);
-
             var parameters = await GetMatchingParametersAsync();
-            var level = ClassifyLevel(finalScore, parameters);
+            // Thống nhất 1 công thức duy nhất với DB (dbo.fn_TongDiem trong 07_functions.sql):
+            // sử dụng 3 trọng số MATCH_W_BASIC (50), MATCH_W_LOCATION (30), MATCH_W_TIME (20) từ ThamSoHeThong.
+            var breakdown = CalculateSimilarityScore(personal, location, time, parameters);
+            var den = breakdown.TongMauSoHieuLuc;
+            decimal? finalScore = breakdown.TongDiem;
+            var level = breakdown.MucDoPhuHop;
 
             static string Fmt(decimal? v) => v.HasValue ? v.Value.ToString("0.##", CultureInfo.InvariantCulture) : "-";
             var tieuChi = $"ThongTinCaNhan={Fmt(personal)}; HinhAnh={Fmt(image)}; DacDiem={Fmt(chars)}; DiaDiem={Fmt(location)}; ThoiGian={Fmt(time)}";

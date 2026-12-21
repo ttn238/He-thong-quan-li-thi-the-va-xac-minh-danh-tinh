@@ -111,11 +111,14 @@ export const incidentService = {
     files: File[] = []
   ): Promise<SubmitIncidentResult> {
     const formData = new FormData();
-    if (payload.lat != null) formData.append('lat', String(payload.lat));
-    if (payload.lng != null) formData.append('lng', String(payload.lng));
-    if (payload.diaDiem) formData.append('diaDiem', payload.diaDiem);
-    if (payload.noiDung) formData.append('noiDung', payload.noiDung);
-    if (payload.soDienThoaiNguoiBao) formData.append('soDienThoaiNguoiBao', payload.soDienThoaiNguoiBao);
+    const viDo = payload.lat != null ? payload.lat : 10.776889;
+    const kinhDo = payload.lng != null ? payload.lng : 106.700806;
+    formData.append('ViDo', String(viDo));
+    formData.append('KinhDo', String(kinhDo));
+    if (payload.diaDiem) formData.append('DiaDiem', payload.diaDiem);
+    if (payload.noiDung) formData.append('NoiDung', payload.noiDung);
+    if (payload.soDienThoaiNguoiBao) formData.append('SoDienThoaiNguoiBao', payload.soDienThoaiNguoiBao);
+    formData.append('AnDanh', payload.soDienThoaiNguoiBao ? 'false' : 'true');
     for (const f of files) {
       formData.append('files', f);
     }

@@ -30,14 +30,24 @@ public partial class FrmDanhSachTinBao : Form
         public override string ToString() => Label;
     }
 
-    public FrmDanhSachTinBao()
+    public FrmDanhSachTinBao() : this(false) { }
+
+    public FrmDanhSachTinBao(bool emergencyOnly)
     {
         InitializeComponent();
+        FormUi.Configure(this);
+        btnPrevious.AccessibleDescription = "Bạn đang ở trang đầu hoặc đang tải dữ liệu.";
+        btnNext.AccessibleDescription = "Không còn trang tiếp theo hoặc đang tải dữ liệu.";
 
         InitFilterOptions();
         BuildLayout();
+        if (emergencyOnly)
+        {
+            cboUuTien.SelectedItem = cboUuTien.Items.OfType<FilterOption>().Single(x => x.Code == "KhanCap");
+            lblHeaderSub.Text = "Bấm đúp vào tin khẩn → Tiếp nhận → Lập hồ sơ thi thể → Phân vị trí lưu giữ.";
+        }
         BindEvents();
-        _ = InitAsync();
+        Load += async (_, _) => await InitAsync();
     }
 
     private void InitFilterOptions()

@@ -19,6 +19,7 @@ public partial class FrmLichSuCase : Form
     {
         _service = service ?? new AuditLogService();
         InitializeComponent();
+        FormUi.Configure(this);
         SetupGrid();
 
         if (initialBodyId.HasValue && initialBodyId.Value > 0) nudBodyId.Value = initialBodyId.Value;

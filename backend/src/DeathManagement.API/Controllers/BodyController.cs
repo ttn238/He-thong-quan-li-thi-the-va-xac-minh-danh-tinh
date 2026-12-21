@@ -19,7 +19,7 @@ namespace DeathManagement.API.Controllers;
 [Authorize]
 [Route("api/bodies")]
 [Route("api/v1/bodies")]
-public class BodyController(IBodyService service, IImageService? images = null) : ControllerBase
+public class BodyController(IBodyService service, IImageService? images = null, IDviService? dviService = null) : ControllerBase
 {
     /// <summary>
     /// Lấy danh sách hồ sơ thi thể có phân trang, tìm kiếm và lọc trạng thái (Yêu cầu quyền BODY:VIEW).
@@ -267,5 +267,40 @@ public class BodyController(IBodyService service, IImageService? images = null) 
             return NotFound(new { message = "Không tìm thấy ảnh hoặc bạn không có quyền xem ảnh này." });
 
         return File(ketQua.Value.DuLieu, ketQua.Value.DinhDang);
+    }
+
+    /// <summary>
+    /// Lấy thông tin định danh chính chuẩn DVI (ADN, vân tay, nha khoa - G1, G2) của hồ sơ thi thể.
+    /// </summary>
+    [HttpGet("{id:long}/dvi")]
+    [RequirePermission(ResourceBody, ActionView)]
+    public async Task<IActionResult> GetDvi(long id, CancellationToken ct)
+    {
+        if (dviService is null)
+            return StatusCode(500, new { message = "Dịch vụ DVI chưa được cấu hình." });
+
+        var dvi = await dviService.LayTheoHoSoThiTheAsync(id, ct);
+        if (dvi is null)
+            return NotFound(new { message = $"Hồ sơ thi thể #{id} chưa có dữ liệu DVI." });
+
+        return Ok(dvi);
+    }
+
+    /// <summary>
+    /// Tạo mới hoặc cập nhật dữ liệu định danh chính chuẩn DVI (ADN, vân tay, nha khoa - G1, G2).
+    /// </summary>
+    [HttpPut("{id:long}/dvi")]
+    [RequirePermission(ResourceBody, ActionUpdate)]
+    public async Task<IActionResult> UpsertDvi(long id, [FromBody] UpsertDviRequest request, CancellationToken ct)
+    {
+        if (dviService is null)
+            return StatusCode(500, new { message = "Dịch vụ DVI chưa được cấu hình." });
+
+        var updated = await dviService.CapNhatHoSoDviAsync(id, request, ct);
+        return Ok(new
+        {
+            message = $"Đã cập nhật hồ sơ DVI chuẩn {updated.MucDoHoanThienDVI} cho thi thể #{id}.",
+            data = updated
+        });
     }
 }

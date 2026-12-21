@@ -66,6 +66,7 @@ public partial class FrmTheoDoiTinBao
         toolbar.Height = 58;
         toolbar.Padding = new Padding(14, 12, 14, 8);
         toolbar.WrapContents = true;
+        toolbar.AutoSize = true;
         toolbar.Controls.Add(lblMaTin);
         toolbar.Controls.Add(txtMaTin);
         toolbar.Controls.Add(lblSdt);

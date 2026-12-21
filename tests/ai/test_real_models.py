@@ -27,15 +27,17 @@ def client(tmp_path_factory):
         patch.setattr(settings, 'ocr_engine', 'rapidocr')
         patch.setattr(settings, 'request_timeout_s', 120)
         patch.setattr(settings, 'data_dir', tmp_path_factory.mktemp('ai-results'))
-        from app.api.deps import get_ocr_engine, get_detector
+        from app.api.deps import get_detector, get_embedding_extractor, get_ocr_engine
         get_ocr_engine.cache_clear()
         get_detector.cache_clear()
+        get_embedding_extractor.cache_clear()
         try:
             with TestClient(main.app) as http:
                 yield http
         finally:
             get_ocr_engine.cache_clear()
             get_detector.cache_clear()
+            get_embedding_extractor.cache_clear()
 
 
 def upload(client, route, data, record_property):
@@ -115,6 +117,9 @@ def test_yolo_bus_and_people(client, record_property):
     assert asset.is_file(), 'Install Ultralytics sample bus.jpg or provide the documented fixture'
     data = upload(client, '/api/v1/image/analyze', asset.read_bytes(), record_property)['data']
     assert {'bus', 'person'} <= {item['label'] for item in data['objects']}
+    assert data['forensicMarksSupported'] is False
+    assert data['forensicMarks'] == []
+    assert 'vết xăm/sẹo' in data['advisoryNote']
     for item in data['objects']:
         b = item['box']
         assert 0 <= b['xMin'] < b['xMax'] <= data['image']['width']
@@ -125,7 +130,108 @@ def test_combined_result_roundtrip(client, record_property):
     result = upload(client, '/v1/results', picture(['TEST STREET']), record_property)
     assert result['status'] == 'completed'
     assert any('TEST' in item['text'] for item in result['ocr'])
+    forensic_field = next(m for m in result['missingFields'] if 'vết xăm/sẹo' in m['field'])
+    assert forensic_field['status'] == 'unsupported'
     stored = client.get('/v1/results/' + result['requestId'])
     assert stored.status_code == 200
     assert stored.json()['requestId'] == result['requestId']
     assert client.get(result['image']['url']).status_code == 200
+
+
+def test_arcface_real_face_embedding_and_compare(client, record_property):
+    from PIL import Image, ImageEnhance
+    from app.core.config import get_settings
+    from app.services.arcface_onnx import resolve_pack_paths
+
+    settings = get_settings()
+    det_path, rec_path = resolve_pack_paths(settings.face_model_dir, settings.face_model_pack)
+    if not (det_path.is_file() and rec_path.is_file()):
+        pytest.skip(f'Download {settings.face_model_pack} ONNX weights first using scripts/download_face_models.py')
+
+    spec = importlib.util.find_spec('ultralytics')
+    assert spec and spec.origin
+    assets = Path(spec.origin).parent / 'assets'
+    zidane_path = assets / 'zidane.jpg'
+    bus_path = assets / 'bus.jpg'
+    assert zidane_path.is_file() and bus_path.is_file()
+
+    # Create a darkened / horizontally flipped variant of the same portrait
+    img = Image.open(zidane_path).convert('RGB')
+    variant = ImageEnhance.Brightness(img.transpose(Image.FLIP_LEFT_RIGHT)).enhance(0.75)
+    buf = BytesIO()
+    variant.save(buf, format='JPEG')
+    variant_bytes = buf.getvalue()
+    zidane_bytes = zidane_path.read_bytes()
+    bus_bytes = bus_path.read_bytes()
+
+    # 1. Single embedding extraction
+    start = time.perf_counter()
+    r_emb = client.post(
+        '/api/v1/face/embedding',
+        files={'file': ('zidane.jpg', zidane_bytes, 'image/jpeg')},
+        data={'prefer_face': 'true'},
+    )
+    emb_elapsed = time.perf_counter() - start
+    assert r_emb.status_code == 200, r_emb.text
+    emb_data = r_emb.json()['data']
+    assert emb_data['face_detected'] is True
+    assert emb_data['aligned'] is True
+    assert emb_data['dimension'] == 512
+    assert emb_data['model_name'].startswith('insightface/')
+    record_property('embedding_model', emb_data['model_name'])
+    record_property('embedding_latency_s', round(emb_elapsed, 3))
+
+    # 2. Same person (original vs flipped + darkened)
+    start = time.perf_counter()
+    r_same = client.post(
+        '/api/v1/face/compare',
+        files={
+            'file_a': ('zidane.jpg', zidane_bytes, 'image/jpeg'),
+            'file_b': ('zidane_flip_dark.jpg', variant_bytes, 'image/jpeg'),
+        },
+        data={'threshold': '40', 'prefer_face': 'true'},
+    )
+    same_elapsed = time.perf_counter() - start
+    assert r_same.status_code == 200, r_same.text
+    same_data = r_same.json()['data']
+    assert same_data['model_name'].startswith('insightface/')
+    assert same_data['aligned_a'] is True and same_data['aligned_b'] is True
+    assert same_data['is_advisory_only'] is True
+    assert 'GỢI Ý' in same_data['advisory_label']
+    assert same_data['recommended_cosine_threshold'] == 0.50
+    assert same_data['cosine_similarity'] > 0.60
+    assert same_data['is_match'] is True
+    record_property('same_person_cosine', same_data['cosine_similarity'])
+    record_property('same_person_latency_s', round(same_elapsed, 3))
+
+    # 3. Different person (zidane vs person in bus.jpg)
+    r_diff = client.post(
+        '/api/v1/face/compare',
+        files={
+            'file_a': ('zidane.jpg', zidane_bytes, 'image/jpeg'),
+            'file_b': ('bus.jpg', bus_bytes, 'image/jpeg'),
+        },
+        data={'threshold': '40', 'prefer_face': 'true'},
+    )
+    assert r_diff.status_code == 200, r_diff.text
+    diff_data = r_diff.json()['data']
+    assert diff_data['is_advisory_only'] is True
+    assert diff_data['cosine_similarity'] < same_data['cosine_similarity']
+    assert diff_data['is_match'] is False
+    record_property('diff_person_cosine', diff_data['cosine_similarity'])
+
+    # 4. Face image vs blank image (model mismatch guard)
+    r_blank = client.post(
+        '/api/v1/face/compare',
+        files={
+            'file_a': ('zidane.jpg', zidane_bytes, 'image/jpeg'),
+            'file_b': ('blank.png', picture([]), 'image/png'),
+        },
+        data={'threshold': '40', 'prefer_face': 'true'},
+    )
+    assert r_blank.status_code == 200, r_blank.text
+    blank_data = r_blank.json()['data']
+    assert blank_data['similarity_score'] == 0.0
+    assert blank_data['is_match'] is False
+    assert blank_data['model_name'].startswith('mismatch:')
+    assert blank_data['warnings']

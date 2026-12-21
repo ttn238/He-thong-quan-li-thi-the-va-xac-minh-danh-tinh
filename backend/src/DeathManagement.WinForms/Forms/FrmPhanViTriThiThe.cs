@@ -36,6 +36,8 @@ public partial class FrmPhanViTriThiThe : Form
         _storageService = storageService ?? new StorageService();
 
         InitializeComponent();
+        FormUi.Configure(this);
+        btnXacNhan.AccessibleDescription = "Chọn ngăn còn chỗ. Cần quyền cập nhật kho và hồ sơ chưa bàn giao hoặc đóng.";
         InitializeLayout();
         BindHeaderInfo();
 

@@ -28,6 +28,7 @@ public partial class FrmLichSuXacMinh : Form
         _injectedService = service;
 
         InitializeComponent();
+        FormUi.Configure(this);
         Text = BuildWindowTitle();
 
         if (_fixedBodyId.HasValue)

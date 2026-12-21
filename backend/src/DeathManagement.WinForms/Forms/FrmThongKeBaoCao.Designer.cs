@@ -124,6 +124,7 @@ public partial class FrmThongKeBaoCao
         toolbar.Height = 58;
         toolbar.Padding = new Padding(14, 12, 14, 8);
         toolbar.WrapContents = true;
+        toolbar.AutoSize = true;
         toolbar.Controls.Add(lblTuNgay);
         toolbar.Controls.Add(dtpTuNgay);
         toolbar.Controls.Add(lblDenNgay);
