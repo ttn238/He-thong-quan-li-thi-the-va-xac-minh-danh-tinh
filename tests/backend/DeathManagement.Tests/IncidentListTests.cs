@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Claims;
 using DeathManagement.API.DTOs.TinBao;
 using DeathManagement.API.Forms;
@@ -72,6 +73,22 @@ public class IncidentListTests
             Assert.True(grid.Columns.Contains("NhanNguonTin"));
             Assert.True(grid.Columns.Contains("NhanMucDoUuTien"));
             Assert.True(grid.Columns.Contains("NhanTrangThai"));
+
+            var item = new IncidentListItemDto
+            {
+                MaTinBao = 16,
+                MaTin = "TB000016",
+                ThoiGianXayRa = new DateTime(2026, 12, 23, 17, 46, 0)
+            };
+            frm.BindingContext = new System.Windows.Forms.BindingContext();
+            typeof(FrmDanhSachTinBao).GetMethod("BindResults", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(frm, [new IncidentPagedResultDto { Items = [item], TotalCount = 1, TotalPages = 1 }]);
+
+            Assert.Equal(9, grid.Columns.Count);
+            var row = Assert.Single(grid.Rows.Cast<System.Windows.Forms.DataGridViewRow>());
+            Assert.Same(item, row.DataBoundItem);
+            Assert.Equal("Ẩn danh", row.Cells["HoTenNguoiBao"].FormattedValue);
+            Assert.Equal(item.ThoiGianXayRa.ToString("dd/MM/yyyy HH:mm"), row.Cells["ThoiGianXayRa"].FormattedValue);
         }
         finally
         {

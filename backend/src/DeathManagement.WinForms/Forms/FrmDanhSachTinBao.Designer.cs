@@ -304,6 +304,7 @@ public partial class FrmDanhSachTinBao
         // 
         grid.AllowUserToAddRows = false;
         grid.AllowUserToDeleteRows = false;
+        grid.AutoGenerateColumns = false;
         grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
         grid.BackgroundColor = Color.White;
         grid.BorderStyle = BorderStyle.None;
