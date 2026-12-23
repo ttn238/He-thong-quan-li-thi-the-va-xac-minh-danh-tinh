@@ -551,11 +551,11 @@ public partial class FrmDoiSanhXacMinh : Form
         picture.Dock = DockStyle.Fill;
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 6, 0, 0), WrapContents = false };
-        var btnPick = new Button { Text = isBodySide ? "Chọn ảnh 1" : "Chọn ảnh 2", Width = 94, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Navy, ForeColor = Color.White, Font = UITheme.FontBold(8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
+        var btnPick = new Button { Text = isBodySide ? "Chọn ảnh 1" : "Chọn ảnh 2", Width = 94, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Navy, ForeColor = Color.White, Font = UITheme.FontBold(8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 6, 0) };
         btnPick.FlatAppearance.BorderSize = 0;
         btnPick.Click += (_, _) => PickManualImage(picture, isBodySide);
 
-        var btnZoom = new Button { Text = "Xem", Width = 46, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, Font = UITheme.FontBold(7.8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 4, 0) };
+        var btnZoom = new Button { Text = "Xem", Width = 46, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = UITheme.Soft, ForeColor = UITheme.Navy, Font = UITheme.FontBold(7.8f), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 6, 0) };
         btnZoom.FlatAppearance.BorderColor = UITheme.Line;
         btnZoom.Click += (_, _) => ShowImageZoomPopup(title, picture.Image);
 

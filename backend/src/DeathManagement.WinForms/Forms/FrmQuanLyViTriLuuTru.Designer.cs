@@ -118,10 +118,11 @@ public partial class FrmQuanLyViTriLuuTru
 
         // pnlFilter
         pnlFilter.BackColor = System.Drawing.Color.White;
-        pnlFilter.Controls.Add(flpFilterLeft);
         pnlFilter.Controls.Add(flpFilterRight);
+        pnlFilter.Controls.Add(flpFilterLeft);
         pnlFilter.Dock = System.Windows.Forms.DockStyle.Top;
-        pnlFilter.Height = 55;
+        pnlFilter.AutoSize = true;
+        pnlFilter.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
 
         flpFilterLeft.AutoSize = true;
         flpFilterLeft.Controls.Add(lblLocKhu);
@@ -131,7 +132,7 @@ public partial class FrmQuanLyViTriLuuTru
         flpFilterLeft.Controls.Add(lblTim);
         flpFilterLeft.Controls.Add(txtTimKiem);
         flpFilterLeft.Controls.Add(btnTim);
-        flpFilterLeft.Dock = System.Windows.Forms.DockStyle.Left;
+        flpFilterLeft.Dock = System.Windows.Forms.DockStyle.Top;
         flpFilterLeft.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
         flpFilterLeft.Padding = new System.Windows.Forms.Padding(20, 13, 0, 0);
         flpFilterLeft.WrapContents = false;
@@ -182,9 +183,9 @@ public partial class FrmQuanLyViTriLuuTru
         flpFilterRight.AutoSize = true;
         flpFilterRight.Controls.Add(btnLamMoi);
         flpFilterRight.Controls.Add(btnThem);
-        flpFilterRight.Dock = System.Windows.Forms.DockStyle.Right;
+        flpFilterRight.Dock = System.Windows.Forms.DockStyle.Top;
         flpFilterRight.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-        flpFilterRight.Padding = new System.Windows.Forms.Padding(0, 10, 20, 0);
+        flpFilterRight.Padding = new System.Windows.Forms.Padding(0, 8, 20, 8);
         flpFilterRight.WrapContents = false;
 
         btnLamMoi.BackColor = System.Drawing.Color.FromArgb(226, 232, 240);

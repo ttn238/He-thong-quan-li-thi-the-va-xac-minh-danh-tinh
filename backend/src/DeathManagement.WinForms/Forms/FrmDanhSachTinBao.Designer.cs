@@ -8,7 +8,7 @@ public partial class FrmDanhSachTinBao
     private System.Windows.Forms.Panel pnlHeader = null!;
     private System.Windows.Forms.Label lblHeaderTitle = null!;
     private System.Windows.Forms.Label lblHeaderSub = null!;
-    private System.Windows.Forms.Panel pnlFilterContainer = null!;
+    private System.Windows.Forms.TableLayoutPanel pnlFilterContainer = null!;
     private System.Windows.Forms.FlowLayoutPanel row1 = null!;
     private System.Windows.Forms.Label lblKeyword = null!;
     private DeathManagement.API.Forms.ImeSearchTextBox txtKeyword = null!;
@@ -44,7 +44,7 @@ public partial class FrmDanhSachTinBao
         pnlHeader = new Panel();
         lblHeaderTitle = new Label();
         lblHeaderSub = new Label();
-        pnlFilterContainer = new Panel();
+        pnlFilterContainer = new TableLayoutPanel();
         row2 = new FlowLayoutPanel();
         btnSearch = new Button();
         btnReset = new Button();
@@ -113,8 +113,13 @@ public partial class FrmDanhSachTinBao
         pnlFilterContainer.AutoSize = true;
         pnlFilterContainer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         pnlFilterContainer.BackColor = Color.White;
-        pnlFilterContainer.Controls.Add(row2);
-        pnlFilterContainer.Controls.Add(row1);
+        pnlFilterContainer.ColumnCount = 1;
+        pnlFilterContainer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        pnlFilterContainer.RowCount = 2;
+        pnlFilterContainer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pnlFilterContainer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        pnlFilterContainer.Controls.Add(row1, 0, 0);
+        pnlFilterContainer.Controls.Add(row2, 0, 1);
         pnlFilterContainer.Dock = DockStyle.Top;
         pnlFilterContainer.Location = new Point(0, 64);
         pnlFilterContainer.Name = "pnlFilterContainer";
@@ -129,7 +134,7 @@ public partial class FrmDanhSachTinBao
         row2.Controls.Add(btnSearch);
         row2.Controls.Add(btnReset);
         row2.Controls.Add(btnCreate);
-        row2.Dock = DockStyle.Top;
+        row2.Dock = DockStyle.Fill;
         row2.Location = new Point(12, 49);
         row2.Margin = new Padding(0);
         row2.Name = "row2";
@@ -196,7 +201,7 @@ public partial class FrmDanhSachTinBao
         row1.Controls.Add(cboUuTien);
         row1.Controls.Add(lblTrangThai);
         row1.Controls.Add(cboTrangThai);
-        row1.Dock = DockStyle.Top;
+        row1.Dock = DockStyle.Fill;
         row1.Location = new Point(12, 8);
         row1.Margin = new Padding(0);
         row1.Name = "row1";
