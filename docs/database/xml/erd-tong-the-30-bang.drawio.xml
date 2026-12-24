@@ -1,0 +1,1157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="erd-30-master" name="ERD Tong the 30 bang">
+    <mxGraphModel dx="2030" dy="1210" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2030" pageHeight="1210" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title_banner" value="SƠ ĐỒ THỰC THỂ LIÊN KẾT (ERD) TỔNG THỂ — CSDL QL_XACMINHTHITHE (30 BẢNG, CHUẨN 3NF)" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="18" width="1970" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_1" value="1. Phân quyền RBAC &amp; Hệ thống (6 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="30" y="75" width="860" height="385" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_2" value="2. Giám sát &amp; Thông báo (2 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="920" y="75" width="290" height="385" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_3" value="3. Tin báo &amp; Định tuyến khẩn cấp (4 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="75" width="645" height="385" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_4" value="4. Hồ sơ thi thể, Chuẩn DVI &amp; Lưu trữ (7 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="30" y="550" width="595" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_5" value="5. Tệp tin, Hình ảnh, OCR &amp; Phương tiện (4 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="680" y="550" width="300" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_6" value="6. Đối sánh, Xác minh, Bàn giao, Mất tích &amp; Công dân mô phỏng (7 bảng)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.9;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontFamily=Times New Roman;fontSize=11;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1045" y="550" width="955" height="565" as="geometry" />
+        </mxCell>
+        <mxCell id="legend_box" value="Chú thích ký hiệu:&#10;• PK: Khóa chính | FK: Khóa ngoại | UK: Duy nhất&#10;• FK* (MaTaiKhoan*, MaNguoi*): tham chiếu TaiKhoanNguoiDung(MaTaiKhoan) — lược giản dây chéo để tránh rối.&#10;• HoSoCongDan (V003): 50 hồ sơ dữ liệu giả lập (không kết nối CSDL Quốc gia về dân cư).&#10;• NhatKyHeThong: bảng chỉ thêm mới (Append-Only); HoSoDVI &amp; CoQuanTiepNhan bổ sung ở V004." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=0.8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=8;spacingTop=6;fontFamily=Times New Roman;fontSize=10;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1715" y="760" width="270" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_QuyenHeThong" value="QuyenHeThong" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="110" width="215" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="r_100" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_QuyenHeThong">
+          <mxGeometry y="26" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_101" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_100">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_102" value="MaQuyen" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_100">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_103" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_QuyenHeThong">
+          <mxGeometry y="44" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_104" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_103">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_105" value="Resource, Action" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_103">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_VaiTro_Quyen" value="VaiTro_Quyen" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="325" y="110" width="225" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="r_106" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_VaiTro_Quyen">
+          <mxGeometry y="26" width="225" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_107" value="PK,FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_106">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_108" value="MaVaiTro, MaQuyen" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_106">
+          <mxGeometry x="46" width="179" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_109" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_VaiTro_Quyen">
+          <mxGeometry y="44" width="225" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_110" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_109">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_111" value="PhamVi (ALL/OWN/PARTIAL)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_109">
+          <mxGeometry x="46" width="179" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_VaiTro" value="VaiTro" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="220" width="215" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="r_112" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_VaiTro">
+          <mxGeometry y="26" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_113" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_112">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_114" value="MaVaiTro" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_112">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_115" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_VaiTro">
+          <mxGeometry y="44" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_116" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_115">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_117" value="TenVaiTro" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_115">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ThamSoHeThong" value="ThamSoHeThong" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="362" width="215" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_118" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_ThamSoHeThong">
+          <mxGeometry y="26" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_119" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_118">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_120" value="MaThamSo" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_118">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_121" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ThamSoHeThong">
+          <mxGeometry y="44" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_122" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_121">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_123" value="TenThamSo" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_121">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_124" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ThamSoHeThong">
+          <mxGeometry y="62" width="215" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_125" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_124">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_126" value="GiaTri (MATCH_W=100)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_124">
+          <mxGeometry x="46" width="169" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_TaiKhoanNguoiDung" value="TaiKhoanNguoiDung" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="615" y="110" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_127" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_TaiKhoanNguoiDung">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_128" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_127">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_129" value="MaTaiKhoan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_127">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_130" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TaiKhoanNguoiDung">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_131" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_130">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_132" value="TenDangNhap, Email, SDT, CCCD" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_130">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_133" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TaiKhoanNguoiDung">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_134" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_133">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_135" value="MaVaiTro" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_133">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_136" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TaiKhoanNguoiDung">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_137" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_136">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_138" value="TrangThai, SoLanSai" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_136">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_LichSuDangNhap" value="LichSuDangNhap" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="325" y="220" width="225" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_139" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_LichSuDangNhap">
+          <mxGeometry y="26" width="225" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_140" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_139">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_141" value="MaLichSu" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_139">
+          <mxGeometry x="46" width="179" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_142" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LichSuDangNhap">
+          <mxGeometry y="44" width="225" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_143" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_142">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_144" value="MaTaiKhoan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_142">
+          <mxGeometry x="46" width="179" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_145" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LichSuDangNhap">
+          <mxGeometry y="62" width="225" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_146" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_145">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_147" value="ThoiGian, ThanhCong" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_145">
+          <mxGeometry x="46" width="179" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_NhatKyHeThong" value="NhatKyHeThong (Append-Only)" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="945" y="110" width="240" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_148" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_NhatKyHeThong">
+          <mxGeometry y="26" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_149" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_148">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_150" value="MaNhatKy" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_148">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_151" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_NhatKyHeThong">
+          <mxGeometry y="44" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_152" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_151">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_153" value="MaTaiKhoan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_151">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_154" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_NhatKyHeThong">
+          <mxGeometry y="62" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_155" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_154">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_156" value="HanhDong, ThoiGian" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_154">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ThongBao" value="ThongBao" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="945" y="240" width="240" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_157" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_ThongBao">
+          <mxGeometry y="26" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_158" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_157">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_159" value="MaThongBao" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_157">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_160" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ThongBao">
+          <mxGeometry y="44" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_161" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_160">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_162" value="MaTaiKhoan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_160">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_163" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ThongBao">
+          <mxGeometry y="62" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_164" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_163">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_165" value="NoiDung, TrangThaiDoc" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_163">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_TinBao" value="TinBao" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1295" y="110" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_166" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_TinBao">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_167" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_166">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_168" value="MaTinBao (MaTin PERSISTED)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_166">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_169" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TinBao">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_170" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_169">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_171" value="MaLoaiTinBao, MaCoQuanTiepNhan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_169">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_172" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TinBao">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_173" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_172">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_174" value="MaTaiKhoanTiepNhan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_172">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_175" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TinBao">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_176" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_175">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_177" value="MucDoUuTien, TrangThai, PhanHoi" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_175">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_LoaiTinBao" value="LoaiTinBao" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1645" y="110" width="235" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="r_178" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_LoaiTinBao">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_179" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_178">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_180" value="MaLoaiTinBao" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_178">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_181" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LoaiTinBao">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_182" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_181">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_183" value="TenLoaiTinBao" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_181">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_CoQuanTiepNhan" value="CoQuanTiepNhan (V004)" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1645" y="220" width="235" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_184" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_CoQuanTiepNhan">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_185" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_184">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_186" value="MaCoQuan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_184">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_187" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_CoQuanTiepNhan">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_188" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_187">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_189" value="TenDonVi, DiaBan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_187">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_190" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_CoQuanTiepNhan">
+          <mxGeometry y="62" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_191" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_190">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_192" value="ViDo, KinhDo (GPS)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_190">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_TepTinBao" value="TepTinBao" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1645" y="345" width="235" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_193" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_TepTinBao">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_194" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_193">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_195" value="MaTep" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_193">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_196" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TepTinBao">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_197" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_196">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_198" value="MaTinBao, MaNguoiTaiLen*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_196">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_199" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TepTinBao">
+          <mxGeometry y="62" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_200" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_199">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_201" value="TenTep, LoaiTep" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_199">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_HoSoDVI" value="HoSoDVI (V004 - G1/G2)" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="595" width="235" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_202" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_HoSoDVI">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_203" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_202">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_204" value="MaDVI" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_202">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_205" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoDVI">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_206" value="UK,FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_205">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_207" value="MaHoSoThiThe" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_205">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_208" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoDVI">
+          <mxGeometry y="62" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_209" value="FK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_208">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_210" value="MaNguoiCapNhat*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_208">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_211" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoDVI">
+          <mxGeometry y="80" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_212" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_211">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_213" value="ADN, VanTay, NhaKhoa" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_211">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_DacDiemNhanDang" value="DacDiemNhanDang" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="745" width="235" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_214" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_DacDiemNhanDang">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_215" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_214">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_216" value="MaDacDiem" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_214">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_217" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DacDiemNhanDang">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_218" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_217">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_219" value="MaHoSoThiThe" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_217">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_220" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DacDiemNhanDang">
+          <mxGeometry y="62" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_221" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_220">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_222" value="LoaiDacDiem, ViTri" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_220">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_DoVatCaNhan" value="DoVatCaNhan" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="885" width="235" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_223" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_DoVatCaNhan">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_224" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_223">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_225" value="MaDoVat" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_223">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_226" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DoVatCaNhan">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_227" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_226">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_228" value="MaHoSoThiThe, MaLoaiDoVat" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_226">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_229" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DoVatCaNhan">
+          <mxGeometry y="62" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_230" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_229">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_231" value="Ten, TinhTrang" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_229">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_LoaiDoVat" value="LoaiDoVat" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1025" width="235" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="r_232" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_LoaiDoVat">
+          <mxGeometry y="26" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_233" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_232">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_234" value="MaLoaiDoVat" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_232">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_235" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LoaiDoVat">
+          <mxGeometry y="44" width="235" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_236" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_235">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_237" value="TenLoai" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_235">
+          <mxGeometry x="46" width="189" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_HoSoThiThe" value="HoSoThiThe" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="355" y="595" width="245" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_238" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_HoSoThiThe">
+          <mxGeometry y="26" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_239" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_238">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_240" value="MaHoSoThiThe" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_238">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_241" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoThiThe">
+          <mxGeometry y="44" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_242" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_241">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_243" value="MaTinBao" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_241">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_244" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoThiThe">
+          <mxGeometry y="62" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_245" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_244">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_246" value="KhuonMat VARBINARY (512-d)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_244">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_247" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoThiThe">
+          <mxGeometry y="80" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_248" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_247">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_249" value="GioiTinh, Tuoi, TrangThai" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_247">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_LichSuLuuTru" value="LichSuLuuTru" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="355" y="785" width="245" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_250" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_LichSuLuuTru">
+          <mxGeometry y="26" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_251" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_250">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_252" value="MaLichSu" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_250">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_253" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LichSuLuuTru">
+          <mxGeometry y="44" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_254" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_253">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_255" value="MaHoSoThiThe, MaViTri" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_253">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_256" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_LichSuLuuTru">
+          <mxGeometry y="62" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_257" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_256">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_258" value="ThoiGian" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_256">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_ViTriLuuTru" value="ViTriLuuTru" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="355" y="935" width="245" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_259" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_ViTriLuuTru">
+          <mxGeometry y="26" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_260" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_259">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_261" value="MaViTri" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_259">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_262" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ViTriLuuTru">
+          <mxGeometry y="44" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_263" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_262">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_264" value="Khu, Tu, Ngan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_262">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_265" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_ViTriLuuTru">
+          <mxGeometry y="62" width="245" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_266" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_265">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_267" value="SucChua (&gt; 0)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_265">
+          <mxGeometry x="46" width="199" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_HinhAnh" value="HinhAnh" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="705" y="595" width="250" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_268" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_HinhAnh">
+          <mxGeometry y="26" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_269" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_268">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_270" value="MaHinhAnh" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_268">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_271" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HinhAnh">
+          <mxGeometry y="44" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_272" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_271">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_273" value="MaHoSoThiThe, MaHoSoMatTich" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_271">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_274" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HinhAnh">
+          <mxGeometry y="62" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_275" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_274">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_276" value="MaTinBao, MaXacMinh, MaTK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_274">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_277" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HinhAnh">
+          <mxGeometry y="80" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_278" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_277">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_279" value="LaNhayCam (=1 với thi thể)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_277">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_TepTin" value="TepTin" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="705" y="775" width="250" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_280" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_TepTin">
+          <mxGeometry y="26" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_281" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_280">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_282" value="MaTep" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_280">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_283" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TepTin">
+          <mxGeometry y="44" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_284" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_283">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_285" value="MaHoSoThiThe, MaHoSoMatTich" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_283">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_286" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_TepTin">
+          <mxGeometry y="62" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_287" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_286">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_288" value="TenFile, LoaiFile" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_286">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_KetQuaOCR" value="KetQuaOCR" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="705" y="920" width="250" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_289" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_KetQuaOCR">
+          <mxGeometry y="26" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_290" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_289">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_291" value="MaKetQua" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_289">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_292" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_KetQuaOCR">
+          <mxGeometry y="44" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_293" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_292">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_294" value="MaTep" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_292">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_295" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_KetQuaOCR">
+          <mxGeometry y="62" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_296" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_295">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_297" value="NoiDung, DoTinCay" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_295">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_PhuongTien" value="PhuongTien" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="705" y="1065" width="250" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_298" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_PhuongTien">
+          <mxGeometry y="26" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_299" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_298">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_300" value="MaPhuongTien" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_298">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_301" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_PhuongTien">
+          <mxGeometry y="44" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_302" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_301">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_303" value="MaKetQua" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_301">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_304" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_PhuongTien">
+          <mxGeometry y="62" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_305" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_304">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_306" value="BienSo, LoaiXe, ChuXe" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_304">
+          <mxGeometry x="46" width="204" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_DoiSanh" value="DoiSanh" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="595" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_307" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_DoiSanh">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_308" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_307">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_309" value="MaDoiSanh" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_307">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_310" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DoiSanh">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_311" value="UK,FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_310">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_312" value="MaHoSoThiThe, MaHoSoMatTich" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_310">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_313" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DoiSanh">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_314" value="FK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_313">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_315" value="MaTaiKhoanYeuCau*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_313">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_316" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_DoiSanh">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_317" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_316">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_318" value="DiemDoiSanh, MucDoPhuHop" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_316">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_XacMinh" value="XacMinh" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="775" width="255" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_319" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_XacMinh">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_320" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_319">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_321" value="MaXacMinh" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_319">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_322" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_XacMinh">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_323" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_322">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_324" value="MaDoiSanh, MaTKThucHien*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_322">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_325" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_XacMinh">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_326" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_325">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_327" value="TrangThai, KetQua, BangChung" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_325">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_PheDuyet" value="PheDuyet" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="940" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_328" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_PheDuyet">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_329" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_328">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_330" value="MaPheDuyet" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_328">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_331" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_PheDuyet">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_332" value="UK,FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_331">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_333" value="MaXacMinh" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_331">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_334" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_PheDuyet">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_335" value="FK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_334">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_336" value="MaNguoiDuyet*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_334">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_337" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_PheDuyet">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_338" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_337">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_339" value="TrangThai, YKien" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_337">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_BanGiao" value="BanGiao" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1425" y="940" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_340" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_BanGiao">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_341" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_340">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_342" value="MaBanGiao" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_340">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_343" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_BanGiao">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_344" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_343">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_345" value="MaXacMinh, MaNguoiThan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_343">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_346" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_BanGiao">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_347" value="FK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_346">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_348" value="MaNguoiGiao*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_346">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_349" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_BanGiao">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_350" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_349">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_351" value="TrangThai (UQ HieuLuc)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_349">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_HoSoNguoiMatTich" value="HoSoNguoiMatTich" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1425" y="595" width="255" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="r_352" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_HoSoNguoiMatTich">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_353" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_352">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_354" value="MaHoSoMatTich" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_352">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_355" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoNguoiMatTich">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_356" value="FK*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_355">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_357" value="MaNguoiTao*" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_355">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_358" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoNguoiMatTich">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_359" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_358">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_360" value="HoTen, NgaySinh, GioiTinh" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_358">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_361" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoNguoiMatTich">
+          <mxGeometry y="80" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_362" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_361">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_363" value="NoiMatTich, TrangThai" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_361">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_NguoiThan" value="NguoiThan" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1425" y="775" width="255" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_364" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_NguoiThan">
+          <mxGeometry y="26" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_365" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_364">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_366" value="MaNguoiThan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_364">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_367" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_NguoiThan">
+          <mxGeometry y="44" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_368" value="FK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_367">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_369" value="MaHoSoMatTich" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_367">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_370" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_NguoiThan">
+          <mxGeometry y="62" width="255" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_371" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_370">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_372" value="HoTen, QuanHe, SDT" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_370">
+          <mxGeometry x="46" width="209" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_HoSoCongDan" value="HoSoCongDan (V003 - Giả lập)" style="shape=table;startSize=26;container=1;collapsible=1;childLayout=tableLayout;fixedRows=1;rowLines=0;fontStyle=1;align=center;resizeLast=1;fontFamily=Times New Roman;fontSize=11;fillColor=#FFFFFF;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;" vertex="1" parent="1">
+          <mxGeometry x="1740" y="595" width="240" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="r_373" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=1;strokeColor=#000000;" vertex="1" parent="tbl_HoSoCongDan">
+          <mxGeometry y="26" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_374" value="PK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_373">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_375" value="MaCongDan" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=1;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_373">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_376" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoCongDan">
+          <mxGeometry y="44" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_377" value="UK" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_376">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_378" value="CCCD (50 mẫu giả lập)" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_376">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="r_379" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=#FFFFFF;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;top=0;left=0;right=0;bottom=0;strokeColor=#000000;" vertex="1" parent="tbl_HoSoCongDan">
+          <mxGeometry y="62" width="240" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_380" value="" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=1;strokeColor=#000000;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=center;overflow=hidden;" vertex="1" parent="r_379">
+          <mxGeometry width="46" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="c_381" value="HoTen, NgaySinh, TrangThai" style="shape=partialRectangle;connectable=0;fillColor=#FFFFFF;top=0;left=0;bottom=0;right=0;fontFamily=Times New Roman;fontSize=9.5;fontStyle=0;fontColor=#000000;align=left;spacingLeft=5;overflow=hidden;" vertex="1" parent="r_379">
+          <mxGeometry x="46" width="194" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_1" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_QuyenHeThong" target="tbl_VaiTro_Quyen">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_2" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_VaiTro" target="tbl_VaiTro_Quyen">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="240" />
+              <mxPoint x="295" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_3" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_VaiTro" target="tbl_TaiKhoanNguoiDung">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="295" y="270" />
+              <mxPoint x="295" y="336" />
+              <mxPoint x="582" y="336" />
+              <mxPoint x="582" y="198" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_4" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.55;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TaiKhoanNguoiDung" target="tbl_LichSuDangNhap">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="582" y="167" />
+              <mxPoint x="582" y="262" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_5" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TaiKhoanNguoiDung" target="tbl_NhatKyHeThong">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_6" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TaiKhoanNguoiDung" target="tbl_ThongBao">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="905" y="187" />
+              <mxPoint x="905" y="282" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_7" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TaiKhoanNguoiDung" target="tbl_TinBao">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="742" y="415" />
+              <mxPoint x="1235" y="415" />
+              <mxPoint x="1235" y="192" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_8" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.25;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_LoaiTinBao" target="tbl_TinBao">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_9" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.55;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_CoQuanTiepNhan" target="tbl_TinBao">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1598" y="262" />
+              <mxPoint x="1598" y="166" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_10" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.82;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TinBao" target="tbl_TepTinBao">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1598" y="194" />
+              <mxPoint x="1598" y="387" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_11" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TinBao" target="tbl_HoSoThiThe">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1372" y="492" />
+              <mxPoint x="478" y="492" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_12" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.85;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TinBao" target="tbl_HinhAnh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1422" y="510" />
+              <mxPoint x="918" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_13" value="1:0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_HoSoDVI">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_14" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.65;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_DacDiemNhanDang">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="318" y="661" />
+              <mxPoint x="318" y="787" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_15" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.88;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_DoVatCaNhan">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="332" y="685" />
+              <mxPoint x="332" y="927" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_16" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_LoaiDoVat" target="tbl_DoVatCaNhan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_17" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_LichSuLuuTru">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_18" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_ViTriLuuTru" target="tbl_LichSuLuuTru">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_19" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_HinhAnh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_20" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.72;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_TepTin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="668" />
+              <mxPoint x="650" y="804" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_21" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_TepTin" target="tbl_KetQuaOCR">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_22" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_KetQuaOCR" target="tbl_PhuongTien">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_23" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoThiThe" target="tbl_DoiSanh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="539" y="528" />
+              <mxPoint x="1198" y="528" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_24" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.35;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoNguoiMatTich" target="tbl_DoiSanh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_25" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoNguoiMatTich" target="tbl_NguoiThan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_26" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_DoiSanh" target="tbl_XacMinh">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_27" value="1:0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToOne;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_XacMinh" target="tbl_PheDuyet">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_28" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_XacMinh" target="tbl_BanGiao">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1378" y="829" />
+              <mxPoint x="1378" y="976" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_29" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_NguoiThan" target="tbl_BanGiao">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_30" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.78;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_XacMinh" target="tbl_HinhAnh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1012" y="804" />
+              <mxPoint x="1012" y="675" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_31" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.95;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoNguoiMatTich" target="tbl_HinhAnh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1552" y="474" />
+              <mxPoint x="943" y="474" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_32" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontFamily=Times New Roman;fontSize=9;fontColor=#000000;strokeColor=#000000;strokeWidth=1;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;exitX=0;exitY=0.78;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="tbl_HoSoNguoiMatTich" target="tbl_TepTin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1378" y="675" />
+              <mxPoint x="1378" y="725" />
+              <mxPoint x="1026" y="725" />
+              <mxPoint x="1026" y="817" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
