@@ -108,7 +108,7 @@ public partial class FrmChiTietThiThe
         pnlTopRight.Location = new Point(777, 10);
         pnlTopRight.Name = "pnlTopRight";
         pnlTopRight.Padding = new Padding(0, 8, 0, 0);
-        pnlTopRight.Size = new Size(325, 48);
+        pnlTopRight.Size = new Size(325, 62);
         pnlTopRight.TabIndex = 2;
         pnlTopRight.WrapContents = false;
         // 
@@ -145,10 +145,10 @@ public partial class FrmChiTietThiThe
         pnlTabs.BackColor = Color.FromArgb(241, 245, 249);
         pnlTabs.Controls.Add(tabMain);
         pnlTabs.Dock = DockStyle.Fill;
-        pnlTabs.Location = new Point(0, 68);
+        pnlTabs.Location = new Point(0, 82);
         pnlTabs.Name = "pnlTabs";
         pnlTabs.Padding = new Padding(12, 10, 12, 6);
-        pnlTabs.Size = new Size(1120, 664);
+        pnlTabs.Size = new Size(1120, 636);
         pnlTabs.TabIndex = 0;
         // 
         // tabMain
@@ -164,7 +164,7 @@ public partial class FrmChiTietThiThe
         tabMain.Name = "tabMain";
         tabMain.Padding = new Point(14, 6);
         tabMain.SelectedIndex = 0;
-        tabMain.Size = new Size(1096, 648);
+        tabMain.Size = new Size(1096, 620);
         tabMain.TabIndex = 0;
         // 
         // tabThongTinChung
@@ -173,7 +173,7 @@ public partial class FrmChiTietThiThe
         tabThongTinChung.Location = new Point(4, 36);
         tabThongTinChung.Name = "tabThongTinChung";
         tabThongTinChung.Padding = new Padding(10);
-        tabThongTinChung.Size = new Size(1088, 608);
+        tabThongTinChung.Size = new Size(1088, 580);
         tabThongTinChung.TabIndex = 0;
         tabThongTinChung.Text = "Thông tin chung";
         // 
@@ -183,7 +183,7 @@ public partial class FrmChiTietThiThe
         tabDacDiemDoVat.Location = new Point(4, 36);
         tabDacDiemDoVat.Name = "tabDacDiemDoVat";
         tabDacDiemDoVat.Padding = new Padding(10);
-        tabDacDiemDoVat.Size = new Size(1088, 608);
+        tabDacDiemDoVat.Size = new Size(1088, 580);
         tabDacDiemDoVat.TabIndex = 1;
         tabDacDiemDoVat.Text = "Đặc điểm & Đồ vật";
         // 
@@ -193,7 +193,7 @@ public partial class FrmChiTietThiThe
         tabHinhAnh.Location = new Point(4, 36);
         tabHinhAnh.Name = "tabHinhAnh";
         tabHinhAnh.Padding = new Padding(10);
-        tabHinhAnh.Size = new Size(1088, 608);
+        tabHinhAnh.Size = new Size(1088, 580);
         tabHinhAnh.TabIndex = 2;
         tabHinhAnh.Text = "Hình ảnh";
         // 
@@ -203,7 +203,7 @@ public partial class FrmChiTietThiThe
         tabLuuTru.Location = new Point(4, 36);
         tabLuuTru.Name = "tabLuuTru";
         tabLuuTru.Padding = new Padding(10);
-        tabLuuTru.Size = new Size(1088, 608);
+        tabLuuTru.Size = new Size(1088, 580);
         tabLuuTru.TabIndex = 3;
         tabLuuTru.Text = "Lưu trữ & Lịch sử";
         // 
@@ -213,7 +213,7 @@ public partial class FrmChiTietThiThe
         tabDoiSanh.Location = new Point(4, 36);
         tabDoiSanh.Name = "tabDoiSanh";
         tabDoiSanh.Padding = new Padding(10);
-        tabDoiSanh.Size = new Size(1088, 608);
+        tabDoiSanh.Size = new Size(1088, 580);
         tabDoiSanh.TabIndex = 4;
         tabDoiSanh.Text = "Kết quả Đối sánh";
         // 
@@ -223,7 +223,7 @@ public partial class FrmChiTietThiThe
         pnlBottom.Controls.Add(lblThongBao);
         pnlBottom.Controls.Add(pnlFlowBottom);
         pnlBottom.Dock = DockStyle.Bottom;
-        pnlBottom.Location = new Point(0, 732);
+        pnlBottom.Location = new Point(0, 718);
         pnlBottom.Name = "pnlBottom";
         pnlBottom.Padding = new Padding(16, 8, 16, 8);
         pnlBottom.Size = new Size(1120, 62);
@@ -252,7 +252,7 @@ public partial class FrmChiTietThiThe
         pnlFlowBottom.FlowDirection = FlowDirection.RightToLeft;
         pnlFlowBottom.Location = new Point(395, 8);
         pnlFlowBottom.Name = "pnlFlowBottom";
-        pnlFlowBottom.Size = new Size(709, 32);
+        pnlFlowBottom.Size = new Size(709, 46);
         pnlFlowBottom.TabIndex = 1;
         pnlFlowBottom.WrapContents = false;
         // 
