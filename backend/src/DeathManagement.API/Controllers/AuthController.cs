@@ -66,4 +66,31 @@ public class AuthController(IAuthService auth, ApplicationDbContext db) : Contro
 
         return Ok(new { message = "Đổi mật khẩu thành công." });
     }
+
+    [HttpPost("otp/request")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RequestOtp([FromBody] OtpRequestDto req)
+    {
+        var (success, status, message, data) = await auth.RequestOtpAsync(req);
+        if (!success) return StatusCode(status, new { message });
+        return Ok(data);
+    }
+
+    [HttpPost("otp/verify")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyOtp([FromBody] OtpVerifyDto req)
+    {
+        var (success, status, message, data) = await auth.VerifyOtpAsync(req);
+        if (!success) return StatusCode(status, new { message });
+        return Ok(data);
+    }
+
+    [HttpPost("set-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> SetPassword([FromBody] SetPasswordDto req)
+    {
+        var (success, status, message, tk) = await auth.SetPasswordWithTempTokenAsync(req);
+        if (!success) return StatusCode(status, new { message });
+        return Ok(tk);
+    }
 }

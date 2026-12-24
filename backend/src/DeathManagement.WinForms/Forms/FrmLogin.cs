@@ -385,9 +385,169 @@ public partial class FrmLogin : Form
             Font = F(8.5f),
             Location = new Point(304, 3),
         };
-        lnk.LinkClicked += (_, _) => MessageBox.Show(this, "Chức năng chưa được cập nhật.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        lnk.LinkClicked += (_, _) => ShowForgotPasswordDialog();
         p.Controls.Add(lnk);
         return p;
+    }
+
+    void ShowForgotPasswordDialog()
+    {
+        using var dlg = new Form
+        {
+            Text = "Khôi phục mật khẩu qua OTP",
+            ClientSize = new Size(430, 390),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = Color.White,
+            Font = F(9),
+        };
+
+        Label Lbl(string text, int top)
+        {
+            var l = new Label { Text = text, Bounds = new Rectangle(24, top, 382, 18), Font = F(8.5f, FontStyle.Bold), ForeColor = Navy };
+            dlg.Controls.Add(l);
+            return l;
+        }
+
+        TextBox Input(string placeholder, int top, int width = 382, bool isPass = false)
+        {
+            var tb = new TextBox
+            {
+                PlaceholderText = placeholder,
+                UseSystemPasswordChar = isPass,
+                Bounds = new Rectangle(24, top, width, 28),
+                Font = F(9.5f),
+            };
+            dlg.Controls.Add(tb);
+            return tb;
+        }
+
+        Lbl("Tên đăng nhập / Mã cán bộ / CCCD *", 16);
+        var txtIdentity = Input("VD: admin, canbo01 hoặc 12 số CCCD", 36, 260);
+        if (!string.IsNullOrWhiteSpace(txtUser.Text))
+            txtIdentity.Text = txtUser.Text.Trim();
+
+        var btnSendOtp = new Button
+        {
+            Text = "Gửi mã OTP",
+            Bounds = new Rectangle(292, 35, 114, 29),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Soft,
+            ForeColor = Navy,
+            Font = F(8.5f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+        };
+        btnSendOtp.FlatAppearance.BorderColor = Line;
+        dlg.Controls.Add(btnSendOtp);
+
+        var lblInfo = new Label { Bounds = new Rectangle(24, 70, 382, 34), ForeColor = Blue, Font = F(8.2f) };
+        dlg.Controls.Add(lblInfo);
+
+        Lbl("Mã OTP (6 chữ số) *", 110);
+        var txtOtp = Input("Nhập mã OTP 6 số", 130);
+
+        Lbl("Mật khẩu mới (tối thiểu 6 ký tự) *", 168);
+        var txtNewPass = Input("Nhập mật khẩu mới", 188, 382, true);
+
+        Lbl("Xác nhận mật khẩu mới *", 226);
+        var txtConfirmPass = Input("Nhập lại mật khẩu mới", 246, 382, true);
+
+        var lblErr = new Label { Bounds = new Rectangle(24, 282, 382, 32), ForeColor = Red, Font = F(8.2f) };
+        dlg.Controls.Add(lblErr);
+
+        var btnConfirm = new Button
+        {
+            Text = "XÁC NHẬN ĐẶT LẠI MẬT KHẨU",
+            Bounds = new Rectangle(24, 322, 382, 40),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Blue,
+            ForeColor = Color.White,
+            Font = F(9.25f, FontStyle.Bold),
+            Cursor = Cursors.Hand,
+        };
+        btnConfirm.FlatAppearance.BorderSize = 0;
+        dlg.Controls.Add(btnConfirm);
+
+        btnSendOtp.Click += async (_, _) =>
+        {
+            btnSendOtp.Enabled = false;
+            lblErr.Text = "";
+            lblInfo.Text = "";
+            try
+            {
+                using var db = Program.NewDb();
+                var auth = new AuthService(db);
+                var (ok, _, msg, data) = await auth.RequestOtpAsync(new OtpRequestDto(TenDangNhap: txtIdentity.Text.Trim()));
+                if (!ok || data is null)
+                {
+                    lblErr.Text = msg;
+                    return;
+                }
+                lblInfo.Text = data.Message;
+            }
+            catch (Exception ex)
+            {
+                lblErr.Text = ex.Message;
+            }
+            finally
+            {
+                btnSendOtp.Enabled = true;
+            }
+        };
+
+        btnConfirm.Click += async (_, _) =>
+        {
+            lblErr.Text = "";
+            if (string.IsNullOrWhiteSpace(txtIdentity.Text) || string.IsNullOrWhiteSpace(txtOtp.Text))
+            {
+                lblErr.Text = "Vui lòng nhập tài khoản và mã OTP 6 chữ số.";
+                return;
+            }
+            if (txtNewPass.Text.Length < 6 || txtNewPass.Text != txtConfirmPass.Text)
+            {
+                lblErr.Text = "Mật khẩu mới tối thiểu 6 ký tự và phải khớp xác nhận.";
+                return;
+            }
+
+            btnConfirm.Enabled = false;
+            try
+            {
+                using var db = Program.NewDb();
+                var auth = new AuthService(db);
+                var (okOtp, _, msgOtp, verifyData) = await auth.VerifyOtpAsync(
+                    new OtpVerifyDto(TenDangNhap: txtIdentity.Text.Trim(), Otp: txtOtp.Text.Trim(), Purpose: "forgot_password"));
+                if (!okOtp || verifyData?.TempToken is null)
+                {
+                    lblErr.Text = msgOtp;
+                    return;
+                }
+
+                var (okSet, _, msgSet, _) = await auth.SetPasswordWithTempTokenAsync(
+                    new SetPasswordDto(verifyData.TempToken, txtNewPass.Text));
+                if (!okSet)
+                {
+                    lblErr.Text = msgSet;
+                    return;
+                }
+
+                MessageBox.Show(dlg, "Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                txtUser.Text = txtIdentity.Text.Trim();
+                txtPass.Text = "";
+                dlg.DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex)
+            {
+                lblErr.Text = ex.Message;
+            }
+            finally
+            {
+                btnConfirm.Enabled = true;
+            }
+        };
+
+        dlg.ShowDialog(this);
     }
 
     static Panel BuildWarning()
