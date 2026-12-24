@@ -382,8 +382,8 @@ public partial class FrmDashboard : Form
         // Khu vực dưới: Bảng bên trái + Thông báo mới bên phải
         var tblBottom = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            MinimumSize = new Size(0, 260),
+            Dock = DockStyle.Top,
+            Height = 460,
             ColumnCount = 2,
             RowCount = 1,
             Padding = new Padding(0, 12, 0, 0),
@@ -590,6 +590,8 @@ public partial class FrmDashboard : Form
             pnlCards.BringToFront();
         }
 
+        // DockStyle.Top xếp theo thứ tự Z ngược, nên khối này phải ở trước để nằm dưới cùng.
+        tblBottom.BringToFront();
         if (storageKpiStrip != null) _ = LoadStorageOverviewAsync(storageKpiStrip);
 
         _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, lblCard5, lblCard6, lblCard7, dgvHoSo, flowThongBao);
@@ -1249,7 +1251,7 @@ public partial class FrmDashboard : Form
         card.Resize += (_, _) => card.Invalidate();
         var lbl = new Label
         {
-            Text = $"// {title.ToUpperInvariant()}",
+            Text = title.ToUpperInvariant(),
             UseMnemonic = false,
             AutoEllipsis = false,
             Dock = DockStyle.Top,
