@@ -253,7 +253,7 @@ public partial class FrmDashboard : Form
         {
             Text = "  " + text,
             Size = new Size(240, 40),
-            Margin = new Padding(0, 0, 0, 4),
+            Margin = new Padding(0, 0, 0, 6),
             FlatStyle = FlatStyle.Flat,
             BackColor = SidebarBg,
             ForeColor = ColorTranslator.FromHtml("#D6D0C4"),
@@ -382,8 +382,8 @@ public partial class FrmDashboard : Form
         // Khu vực dưới: Bảng bên trái + Thông báo mới bên phải
         var tblBottom = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
-            MinimumSize = new Size(0, 260),
+            Dock = DockStyle.Top,
+            Height = 460,
             ColumnCount = 2,
             RowCount = 1,
             Padding = new Padding(0, 12, 0, 0),
@@ -542,7 +542,7 @@ public partial class FrmDashboard : Form
                     AutoSize = true,
                     MinimumSize = new Size(155, 34),
                     Padding = new Padding(12, 0, 12, 0),
-                    Margin = new Padding(0, 0, 10, 0),
+                    Margin = new Padding(0, 0, 10, 6),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = bg,
                     ForeColor = Color.White,
@@ -590,6 +590,8 @@ public partial class FrmDashboard : Form
             pnlCards.BringToFront();
         }
 
+        // DockStyle.Top xếp theo thứ tự Z ngược, nên khối này phải ở trước để nằm dưới cùng.
+        tblBottom.BringToFront();
         if (storageKpiStrip != null) _ = LoadStorageOverviewAsync(storageKpiStrip);
 
         _ = LoadOverviewDataAsync(isCitizen, isMorgue, lblCard1, lblCard2, lblCard3, lblCard4, lblCard5, lblCard6, lblCard7, dgvHoSo, flowThongBao);
@@ -987,7 +989,7 @@ public partial class FrmDashboard : Form
                 AutoSize = true,
                 MinimumSize = new Size(180, 36),
                 Padding = new Padding(12, 0, 12, 0),
-                Margin = new Padding(0, 0, 10, 4),
+                Margin = new Padding(0, 0, 10, 6),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = enabled ? bg : UITheme.Soft,
                 ForeColor = enabled ? fg : UITheme.Muted,
@@ -1249,7 +1251,7 @@ public partial class FrmDashboard : Form
         card.Resize += (_, _) => card.Invalidate();
         var lbl = new Label
         {
-            Text = $"// {title.ToUpperInvariant()}",
+            Text = title.ToUpperInvariant(),
             UseMnemonic = false,
             AutoEllipsis = false,
             Dock = DockStyle.Top,

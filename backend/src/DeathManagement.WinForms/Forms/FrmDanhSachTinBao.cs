@@ -112,7 +112,7 @@ public partial class FrmDanhSachTinBao : Form
         AddColumn("NhanNguonTin", "Nguồn tin", 85);
         AddColumn("HoTenNguoiBao", "Người báo", 110);
         AddColumn("DiaDiem", "Địa điểm", 150);
-        AddColumn("ThoiGianXayRaHienThi", "Thời gian xảy ra", 115);
+        AddColumn(nameof(IncidentListItemDto.ThoiGianXayRa), "Thời gian xảy ra", 115).DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
         AddColumn("NhanMucDoUuTien", "Ưu tiên", 90);
         AddColumn("NhanTrangThai", "Trạng thái", 115);
 
@@ -122,7 +122,12 @@ public partial class FrmDanhSachTinBao : Form
             var colName = grid.Columns[e.ColumnIndex].Name;
             var val = e.Value?.ToString() ?? string.Empty;
 
-            if (colName == "NhanMucDoUuTien")
+            if (colName == nameof(IncidentListItemDto.HoTenNguoiBao) && string.IsNullOrWhiteSpace(val))
+            {
+                e.Value = "Ẩn danh";
+                e.FormattingApplied = true;
+            }
+            else if (colName == "NhanMucDoUuTien")
             {
                 e.CellStyle!.Font = UITheme.FontBold(8.5f);
                 e.CellStyle.ForeColor = val switch
@@ -148,16 +153,18 @@ public partial class FrmDanhSachTinBao : Form
         };
     }
 
-    private void AddColumn(string propName, string header, int minWidth)
+    private DataGridViewTextBoxColumn AddColumn(string propName, string header, int minWidth)
     {
-        grid.Columns.Add(new DataGridViewTextBoxColumn
+        var column = new DataGridViewTextBoxColumn
         {
             Name = propName,
             DataPropertyName = propName,
             HeaderText = header,
             MinimumWidth = minWidth,
             SortMode = DataGridViewColumnSortMode.NotSortable
-        });
+        };
+        grid.Columns.Add(column);
+        return column;
     }
 
     private void BindEvents()
@@ -343,25 +350,7 @@ public partial class FrmDanhSachTinBao : Form
             var result = await new TinBaoService(db).LayDanhSachTinBaoAsync(filter);
             if (IsDisposed) return;
 
-            _totalRecords = result.TotalCount;
-
-            grid.DataSource = result.Items.Select(x => new
-            {
-                x.MaTin,
-                x.TenLoaiTinBao,
-                x.TieuDe,
-                x.NhanNguonTin,
-                HoTenNguoiBao = string.IsNullOrWhiteSpace(x.HoTenNguoiBao) ? "Ẩn danh" : x.HoTenNguoiBao,
-                x.DiaDiem,
-                ThoiGianXayRaHienThi = x.ThoiGianXayRa.ToString("dd/MM/yyyy HH:mm"),
-                x.NhanMucDoUuTien,
-                x.NhanTrangThai
-            }).ToList();
-
-            var totalPages = Math.Max(1, result.TotalPages);
-            lblPaging.Text = $"Trang {_currentPage} / {totalPages} (Tổng số: {_totalRecords} tin báo)";
-            btnPrevious.Enabled = _currentPage > 1;
-            btnNext.Enabled = _currentPage < totalPages;
+            BindResults(result);
         }
         catch (Exception ex)
         {
@@ -380,5 +369,16 @@ public partial class FrmDanhSachTinBao : Form
                 await LoadDataAsync();
             }
         }
+    }
+
+    private void BindResults(IncidentPagedResultDto result)
+    {
+        _totalRecords = result.TotalCount;
+        grid.DataSource = result.Items;
+
+        var totalPages = Math.Max(1, result.TotalPages);
+        lblPaging.Text = $"Trang {_currentPage} / {totalPages} (Tổng số: {_totalRecords} tin báo)";
+        btnPrevious.Enabled = _currentPage > 1;
+        btnNext.Enabled = _currentPage < totalPages;
     }
 }

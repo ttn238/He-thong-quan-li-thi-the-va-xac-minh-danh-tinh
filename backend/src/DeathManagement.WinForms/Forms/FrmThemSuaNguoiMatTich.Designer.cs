@@ -118,6 +118,7 @@ public partial class FrmThemSuaNguoiMatTich
         // pnlFooter
         pnlFooter.BackColor = System.Drawing.Color.White;
         pnlFooter.Controls.Add(btnCancel);
+        pnlFooter.Controls.Add(new System.Windows.Forms.Panel { Dock = System.Windows.Forms.DockStyle.Right, Width = 8 });
         pnlFooter.Controls.Add(btnSave);
         pnlFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
         pnlFooter.Location = new System.Drawing.Point(0, 628);

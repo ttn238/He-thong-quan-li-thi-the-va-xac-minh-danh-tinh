@@ -140,7 +140,7 @@ public partial class FrmChiTietTinBao : Form
             // Nạp ảnh từ HinhAnh
             using (var cmdImg = conn.CreateCommand())
             {
-                cmdImg.CommandText = "SELECT MaHinhAnh, TenGoc, DuongDan FROM dbo.HinhAnh WHERE MaTinBao = @id ORDER BY NgayTaiLen DESC";
+                cmdImg.CommandText = "SELECT MaHinhAnh, TenGoc, DuongDan FROM dbo.HinhAnh WHERE MaTinBao = @id ORDER BY ThoiGianTaiLen DESC";
                 var p = cmdImg.CreateParameter();
                 p.ParameterName = "@id";
                 p.Value = _maTinBao;

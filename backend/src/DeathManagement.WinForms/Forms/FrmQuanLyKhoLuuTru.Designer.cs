@@ -259,9 +259,18 @@ public partial class FrmQuanLyKhoLuuTru
         pnlCellDetail.Controls.Add(pnlOccupantWrap);
         pnlCellDetail.Controls.Add(lblFullWarning);
         pnlCellDetail.Controls.Add(pnlCellHeader);
-        pnlCellDetail.Controls.Add(btnCellHistory);
-        pnlCellDetail.Controls.Add(btnCellMove);
-        pnlCellDetail.Controls.Add(btnCellAssign);
+        var cellActions = new System.Windows.Forms.TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Dock = System.Windows.Forms.DockStyle.Bottom
+        };
+        cellActions.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        cellActions.Controls.Add(btnCellHistory, 0, 0);
+        cellActions.Controls.Add(btnCellMove, 0, 1);
+        cellActions.Controls.Add(btnCellAssign, 0, 2);
+        pnlCellDetail.Controls.Add(cellActions);
         pnlCellDetail.Dock = System.Windows.Forms.DockStyle.Right;
         pnlCellDetail.Padding = new System.Windows.Forms.Padding(14);
         pnlCellDetail.Width = 340;
@@ -304,7 +313,8 @@ public partial class FrmQuanLyKhoLuuTru
 
         btnCellAssign.BackColor = System.Drawing.Color.FromArgb(15, 39, 68);
         btnCellAssign.Cursor = System.Windows.Forms.Cursors.Hand;
-        btnCellAssign.Dock = System.Windows.Forms.DockStyle.Bottom;
+        btnCellAssign.Dock = System.Windows.Forms.DockStyle.Fill;
+        btnCellAssign.Margin = new System.Windows.Forms.Padding(0, 6, 0, 0);
         btnCellAssign.FlatAppearance.BorderSize = 0;
         btnCellAssign.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnCellAssign.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
@@ -315,7 +325,8 @@ public partial class FrmQuanLyKhoLuuTru
 
         btnCellMove.BackColor = System.Drawing.Color.FromArgb(37, 99, 235);
         btnCellMove.Cursor = System.Windows.Forms.Cursors.Hand;
-        btnCellMove.Dock = System.Windows.Forms.DockStyle.Bottom;
+        btnCellMove.Dock = System.Windows.Forms.DockStyle.Fill;
+        btnCellMove.Margin = new System.Windows.Forms.Padding(0, 6, 0, 0);
         btnCellMove.FlatAppearance.BorderSize = 0;
         btnCellMove.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnCellMove.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
@@ -326,7 +337,8 @@ public partial class FrmQuanLyKhoLuuTru
 
         btnCellHistory.BackColor = System.Drawing.Color.FromArgb(226, 232, 240);
         btnCellHistory.Cursor = System.Windows.Forms.Cursors.Hand;
-        btnCellHistory.Dock = System.Windows.Forms.DockStyle.Bottom;
+        btnCellHistory.Dock = System.Windows.Forms.DockStyle.Fill;
+        btnCellHistory.Margin = new System.Windows.Forms.Padding(0, 6, 0, 0);
         btnCellHistory.FlatAppearance.BorderSize = 0;
         btnCellHistory.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnCellHistory.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);

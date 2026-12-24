@@ -217,7 +217,8 @@ public partial class FrmChiTietTinBao
         flpProcessBtns.Controls.Add(btnChuyenTuyen);
         flpProcessBtns.Controls.Add(btnLapBottom);
         flpProcessBtns.Dock = System.Windows.Forms.DockStyle.Bottom;
-        flpProcessBtns.Height = 144;
+        flpProcessBtns.AutoSize = true;
+        flpProcessBtns.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         flpProcessBtns.Padding = new System.Windows.Forms.Padding(0, 8, 0, 0);
         flpProcessBtns.WrapContents = true;
 
@@ -228,7 +229,7 @@ public partial class FrmChiTietTinBao
         btnTiepNhan.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnTiepNhan.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnTiepNhan.ForeColor = System.Drawing.Color.White;
-        btnTiepNhan.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
+        btnTiepNhan.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
         btnTiepNhan.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
         btnTiepNhan.Text = "✓ Tiếp nhận";
         btnTiepNhan.UseVisualStyleBackColor = false;
@@ -240,7 +241,7 @@ public partial class FrmChiTietTinBao
         btnBoSung.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnBoSung.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnBoSung.ForeColor = System.Drawing.Color.FromArgb(20, 23, 28);
-        btnBoSung.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
+        btnBoSung.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
         btnBoSung.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
         btnBoSung.Text = "? Yêu cầu bổ sung";
         btnBoSung.UseVisualStyleBackColor = false;
@@ -252,7 +253,7 @@ public partial class FrmChiTietTinBao
         btnTuChoi.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnTuChoi.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnTuChoi.ForeColor = System.Drawing.Color.White;
-        btnTuChoi.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
+        btnTuChoi.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
         btnTuChoi.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
         btnTuChoi.Text = "✕ Từ chối tin báo";
         btnTuChoi.UseVisualStyleBackColor = false;
@@ -264,7 +265,7 @@ public partial class FrmChiTietTinBao
         btnXacMinh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnXacMinh.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnXacMinh.ForeColor = System.Drawing.Color.White;
-        btnXacMinh.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
+        btnXacMinh.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
         btnXacMinh.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
         btnXacMinh.Text = "🔍 Chuyển xác minh";
         btnXacMinh.UseVisualStyleBackColor = false;
@@ -276,7 +277,7 @@ public partial class FrmChiTietTinBao
         btnChuyenTuyen.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnChuyenTuyen.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnChuyenTuyen.ForeColor = System.Drawing.Color.White;
-        btnChuyenTuyen.Margin = new System.Windows.Forms.Padding(0, 0, 6, 0);
+        btnChuyenTuyen.Margin = new System.Windows.Forms.Padding(0, 0, 6, 6);
         btnChuyenTuyen.Padding = new System.Windows.Forms.Padding(8, 4, 8, 4);
         btnChuyenTuyen.Text = "⬆️ Chuyển tuyến trên";
         btnChuyenTuyen.UseVisualStyleBackColor = false;

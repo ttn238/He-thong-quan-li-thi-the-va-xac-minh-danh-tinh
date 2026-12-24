@@ -23,7 +23,7 @@ public partial class FrmQuanLyNguoiDung
     private System.Windows.Forms.Panel pnlGridContainer = null!;
     private System.Windows.Forms.Panel pnlGridBorder = null!;
     private System.Windows.Forms.DataGridView dgvUsers = null!;
-    private System.Windows.Forms.Panel pnlBottom = null!;
+    private System.Windows.Forms.TableLayoutPanel pnlBottom = null!;
     private System.Windows.Forms.Label lblTongSo = null!;
     private System.Windows.Forms.FlowLayoutPanel flpBottomRight = null!;
     private System.Windows.Forms.Button btnSua = null!;
@@ -64,7 +64,7 @@ public partial class FrmQuanLyNguoiDung
         pnlGridContainer = new System.Windows.Forms.Panel();
         pnlGridBorder = new System.Windows.Forms.Panel();
         dgvUsers = new System.Windows.Forms.DataGridView();
-        pnlBottom = new System.Windows.Forms.Panel();
+        pnlBottom = new System.Windows.Forms.TableLayoutPanel();
         lblTongSo = new System.Windows.Forms.Label();
         flpBottomRight = new System.Windows.Forms.FlowLayoutPanel();
         btnSua = new System.Windows.Forms.Button();
@@ -198,7 +198,7 @@ public partial class FrmQuanLyNguoiDung
         btnThem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnThem.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnThem.ForeColor = System.Drawing.Color.White;
-        btnThem.Margin = new System.Windows.Forms.Padding(8, 0, 0, 0);
+        btnThem.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
         btnThem.Name = "btnThem";
         btnThem.Size = new System.Drawing.Size(115, 34);
         btnThem.Text = "+ THÊM MỚI";
@@ -235,8 +235,13 @@ public partial class FrmQuanLyNguoiDung
         pnlBottom.AutoSize = true;
         pnlBottom.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlBottom.BackColor = System.Drawing.Color.White;
-        pnlBottom.Controls.Add(lblTongSo);
-        pnlBottom.Controls.Add(flpBottomRight);
+        pnlBottom.ColumnCount = 1;
+        pnlBottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        pnlBottom.RowCount = 2;
+        pnlBottom.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlBottom.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlBottom.Controls.Add(flpBottomRight, 0, 0);
+        pnlBottom.Controls.Add(lblTongSo, 0, 1);
         pnlBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
         pnlBottom.Location = new System.Drawing.Point(0, 620);
         pnlBottom.Name = "pnlBottom";
@@ -244,7 +249,7 @@ public partial class FrmQuanLyNguoiDung
         pnlBottom.TabIndex = 4;
 
         lblTongSo.AutoSize = true;
-        lblTongSo.Dock = System.Windows.Forms.DockStyle.Bottom;
+        lblTongSo.Dock = System.Windows.Forms.DockStyle.Fill;
         lblTongSo.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
         lblTongSo.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
         lblTongSo.Name = "lblTongSo";
@@ -260,9 +265,10 @@ public partial class FrmQuanLyNguoiDung
         flpBottomRight.Controls.Add(btnPhanQuyen);
         flpBottomRight.Controls.Add(btnNhatKy);
         flpBottomRight.Controls.Add(btnDong);
-        flpBottomRight.Dock = System.Windows.Forms.DockStyle.Top;
+        flpBottomRight.Dock = System.Windows.Forms.DockStyle.Fill;
         flpBottomRight.FlowDirection = System.Windows.Forms.FlowDirection.LeftToRight;
-        flpBottomRight.Padding = new System.Windows.Forms.Padding(0, 13, 20, 0);
+        flpBottomRight.Margin = System.Windows.Forms.Padding.Empty;
+        flpBottomRight.Padding = new System.Windows.Forms.Padding(20, 10, 20, 4);
         flpBottomRight.WrapContents = true;
 
         btnSua.BackColor = System.Drawing.Color.White;
@@ -271,7 +277,7 @@ public partial class FrmQuanLyNguoiDung
         btnSua.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnSua.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnSua.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        btnSua.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnSua.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnSua.Name = "btnSua";
         btnSua.Size = new System.Drawing.Size(110, 32);
         btnSua.Text = "CHỈNH SỬA";
@@ -283,7 +289,7 @@ public partial class FrmQuanLyNguoiDung
         btnKhoa.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnKhoa.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnKhoa.ForeColor = System.Drawing.Color.FromArgb(220, 38, 38);
-        btnKhoa.Margin = new System.Windows.Forms.Padding(0, 0, 14, 0);
+        btnKhoa.Margin = new System.Windows.Forms.Padding(0, 0, 14, 6);
         btnKhoa.Name = "btnKhoa";
         btnKhoa.Size = new System.Drawing.Size(130, 32);
         btnKhoa.Text = "KHÓA / MỞ KHÓA";
@@ -307,7 +313,7 @@ public partial class FrmQuanLyNguoiDung
         btnXacNhanGanRole.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnXacNhanGanRole.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnXacNhanGanRole.ForeColor = System.Drawing.Color.White;
-        btnXacNhanGanRole.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnXacNhanGanRole.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnXacNhanGanRole.Name = "btnXacNhanGanRole";
         btnXacNhanGanRole.Size = new System.Drawing.Size(120, 32);
         btnXacNhanGanRole.Text = "GÁN VAI TRÒ";
@@ -319,7 +325,7 @@ public partial class FrmQuanLyNguoiDung
         btnPhanQuyen.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnPhanQuyen.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnPhanQuyen.ForeColor = System.Drawing.Color.White;
-        btnPhanQuyen.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnPhanQuyen.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnPhanQuyen.Name = "btnPhanQuyen";
         btnPhanQuyen.Size = new System.Drawing.Size(125, 32);
         btnPhanQuyen.Text = "🛡️ Ma trận Role";
@@ -331,7 +337,7 @@ public partial class FrmQuanLyNguoiDung
         btnNhatKy.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnNhatKy.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnNhatKy.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        btnNhatKy.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnNhatKy.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnNhatKy.Name = "btnNhatKy";
         btnNhatKy.Size = new System.Drawing.Size(125, 32);
         btnNhatKy.Text = "📜 Nhật ký & ĐN";

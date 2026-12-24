@@ -192,10 +192,10 @@ public class IncidentController : ControllerBase
             }
 
             var images = await db.Database.SqlQuery<IncidentImageRow>($"""
-                SELECT MaHinhAnh, TenGoc, TenFile, DuongDan, DinhDang, KichThuoc, MoTa, NgayTaiLen
+                SELECT MaHinhAnh, TenGoc, TenFile, DuongDan, DinhDang, KichThuoc, MoTa, ThoiGianTaiLen
                 FROM dbo.HinhAnh
                 WHERE MaTinBao = {id}
-                ORDER BY NgayTaiLen DESC
+                ORDER BY ThoiGianTaiLen DESC
                 """).ToListAsync();
 
             var files = await db.Database.SqlQuery<IncidentFileRow>($"""
@@ -216,7 +216,7 @@ public class IncidentController : ControllerBase
                     LoaiTep = "IMAGE",
                     KichThuoc = img.KichThuoc,
                     MoTa = img.MoTa,
-                    ThoiGianTaiLen = img.NgayTaiLen
+                    ThoiGianTaiLen = img.ThoiGianTaiLen
                 });
             }
             foreach (var f in files)
@@ -828,7 +828,7 @@ public class IncidentController : ControllerBase
         public string DinhDang { get; set; } = string.Empty;
         public long KichThuoc { get; set; }
         public string? MoTa { get; set; }
-        public DateTime NgayTaiLen { get; set; }
+        public DateTime ThoiGianTaiLen { get; set; }
     }
 
     private sealed class IncidentFileRow

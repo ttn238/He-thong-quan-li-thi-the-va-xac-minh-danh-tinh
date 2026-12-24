@@ -1,6 +1,7 @@
 using DeathManagement.API.DTOs.Handover;
 using Body = DeathManagement.API.Entities.Body;
 using DeathManagement.API.Security;
+using System.ComponentModel;
 using System.Security.Claims;
 using System.Drawing;
 using System.Reflection;
@@ -64,10 +65,12 @@ public class WinFormsLayoutTests
                         var content = form.Controls[0];
                         host.Controls.Add(content);
                         host.Show();
-                        foreach (var size in new[] { area.Size, new Size(1366, 768 - dpi / 2), new Size(1024, 536), new Size(1092, 574), area.Size })
+                        if (form is FrmDashboard dashboard) CheckEmbeddedButtons(dashboard, host, errors);
+                        foreach (var size in new[] { area.Size, new Size(1366, 768 - dpi / 2), new Size(1024, 536), new Size(1092, 574), new Size(1920, 1000), area.Size })
                         {
                             form.Size = size;
                             host.Size = size;
+                            var gap = (int)Math.Ceiling(4 * dpi / 96d);
                             foreach (var button in VisibleButtons(host))
                             {
                                 var parent = button.Parent!;
@@ -76,8 +79,13 @@ public class WinFormsLayoutTests
                                 var text = TextRenderer.MeasureText(graphics, button.Text, button.Font, Size.Empty, TextFormatFlags.NoPadding);
                                 if (text.Width > button.ClientSize.Width - button.Padding.Horizontal || text.Height > button.ClientSize.Height - button.Padding.Vertical)
                                     errors.Add($"{type.Name} {button.Text} text {text.Width}x{text.Height} in {button.Width}x{button.Height}");
-                                if (parent.Controls.OfType<Button>().Any(other => other.Visible && other != button && button.Bounds.IntersectsWith(other.Bounds)))
-                                    errors.Add($"{type.Name} {button.Text} overlaps");
+                                var boundsOnScreen = parent.RectangleToScreen(button.Bounds);
+                                boundsOnScreen.Inflate(gap, gap);
+                                foreach (var other in VisibleButtons(host, visitAllTabs: false).Where(other => other != button))
+                                {
+                                    if (boundsOnScreen.IntersectsWith(other.Parent!.RectangleToScreen(other.Bounds)))
+                                        errors.Add($"{type.Name} '{button.Text}' too close to '{other.Text}'");
+                                }
                                 if (parent.Controls.OfType<DataGridView>().Any(g => g.Visible && g.Bounds.IntersectsWith(button.Bounds)))
                                     errors.Add($"{type.Name} {button.Text} overlaps grid");
                                 if (parent is ScrollableControl { AutoScroll: true }) continue;
@@ -100,7 +108,74 @@ public class WinFormsLayoutTests
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(60)));
-        Assert.True(errors.Count == 0, string.Join("\n", errors.Distinct().Take(70)));
+        Assert.True(errors.Count == 0, string.Join("\n", errors.Distinct()));
+    }
+
+    private static void CheckEmbeddedButtons(FrmDashboard dashboard, Form host, List<string> errors)
+    {
+        var embed = typeof(FrmDashboard).GetMethod("EmbedForm", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var screens = new (string Title, Func<Form> Create)[]
+        {
+            ("Tin báo khẩn cấp", () => new FrmDanhSachTinBao(true)),
+            ("Quản lý tin báo", () => new FrmDanhSachTinBao()),
+            ("Người mất tích", () => new FrmQuanLyNguoiMatTich()),
+            ("Kho công dân", () => new FrmHoSoCongDan()),
+            ("Thi thể", () => new FrmQuanLyThiThe()),
+            ("Vị trí lưu trữ", () => new FrmQuanLyKhoLuuTru()),
+            ("Bàn giao thi thể", () => new FrmBanGiaoThiThe()),
+            ("Kho hình ảnh", () => new FrmQuanLyHinhAnh()),
+            ("Quản trị hệ thống", () => new FrmQuanLyNguoiDung()),
+            ("Quản lý đồ vật", () => new FrmQuanLyDoVat()),
+            ("Báo cáo - Thống kê", () => new FrmBieuDoDashboard())
+        };
+        foreach (var (title, create) in screens)
+        {
+            dashboard.ClientSize = host.ClientSize = new Size(1478, 840);
+            using var screen = create();
+            SkipDataLoads(screen);
+            embed.Invoke(dashboard, [title, screen]);
+            if (screen is FrmQuanLyNguoiDung)
+                screen.Controls.Find("lblTongSo", true).Single().Text = "Tổng số tài khoản: 10";
+            var sizes = new[] { new Size(1478, 840), new Size(1460, 730), new Size(1280, 660),
+                new Size(1366, 708), new Size(1024, 536), new Size(1920, 1000), new Size(1478, 840) };
+            foreach (var size in sizes)
+            {
+                dashboard.ClientSize = host.ClientSize = size;
+                if (screen is FrmDanhSachTinBao)
+                {
+                    foreach (var name in new[] { "btnSearch", "btnReset", "btnCreate" })
+                        if (!screen.Controls.Find(name, true).Single().Visible)
+                            errors.Add($"{title}: '{name}' is hidden. ({size})");
+                }
+                foreach (var button in VisibleControls<Button>(screen, performLayout: false))
+                {
+                    var bounds = button.Parent!.RectangleToScreen(button.Bounds);
+                    foreach (var grid in VisibleControls<DataGridView>(screen, visitAllTabs: false, performLayout: false))
+                    {
+                        if (bounds.IntersectsWith(grid.RectangleToScreen(grid.ClientRectangle)))
+                            errors.Add($"{title}: '{button.Text}' overlaps grid '{grid.Name}'. ({size})");
+                    }
+                    for (var parent = button.Parent; parent != null && parent != screen; parent = parent.Parent)
+                    {
+                        if (parent is ScrollableControl { AutoScroll: true }) break;
+                        if (!parent.RectangleToScreen(parent.ClientRectangle).Contains(bounds))
+                            errors.Add($"{title}: '{button.Text}' clipped by '{parent.Name}' ({parent.GetType().Name}). ({size})");
+                    }
+                }
+            }
+        }
+    }
+
+    private static void SkipDataLoads(Form form)
+    {
+        const BindingFlags instance = BindingFlags.Instance | BindingFlags.NonPublic;
+        const BindingFlags @static = BindingFlags.Static | BindingFlags.NonPublic;
+        var events = (EventHandlerList)typeof(Component).GetProperty("Events", instance)!.GetValue(form)!;
+        var load = typeof(Form).GetField("s_loadEvent", @static)!.GetValue(null)!;
+        var shown = typeof(Form).GetField("s_shownEvent", @static)!.GetValue(null)!;
+        // Keep the production layout handler and skip network/database loading.
+        events[load] = events[load]!.GetInvocationList()[0];
+        events[shown] = null;
     }
 
     private static void CheckHandover(FrmBanGiaoThiThe form)
@@ -161,23 +236,27 @@ public class WinFormsLayoutTests
         Assert.True(((Button)form.GetType().GetField("btnLamMoi", flags)!.GetValue(form)!).Enabled);
     }
 
-    private static IEnumerable<Button> VisibleButtons(Control control)
+    private static IEnumerable<Button> VisibleButtons(Control control, bool visitAllTabs = true) =>
+        VisibleControls<Button>(control, visitAllTabs);
+
+    private static IEnumerable<T> VisibleControls<T>(Control control, bool visitAllTabs = true, bool performLayout = true)
+        where T : Control
     {
-        control.PerformLayout();
-        if (control is TabControl tabs)
+        if (visitAllTabs && performLayout) control.PerformLayout();
+        if (visitAllTabs && control is TabControl tabs)
         {
             foreach (TabPage page in tabs.TabPages)
             {
                 tabs.SelectedTab = page;
-                foreach (var button in VisibleButtons(page)) yield return button;
+                foreach (var item in VisibleControls<T>(page, performLayout: performLayout)) yield return item;
             }
             yield break;
         }
         foreach (Control child in control.Controls)
         {
             if (!child.Visible) continue;
-            if (child is Button b) yield return b;
-            else foreach (var button in VisibleButtons(child)) yield return button;
+            if (child is T item) yield return item;
+            else foreach (var nested in VisibleControls<T>(child, visitAllTabs, performLayout)) yield return nested;
         }
     }
 }
