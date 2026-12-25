@@ -260,7 +260,19 @@ public static class AiResultClient
         form.Add(new StringContent(preferFace ? "true" : "false"), "prefer_face");
 
         var node = await SendAsync(() => Http.Value.PostAsync(BaseUrl + path, form, ct), path, ct);
+        return ParseFaceCompareResponse(node);
+    }
+
+    /// <summary>Chuyển JSON phản hồi từ /api/v1/face/compare sang DTO có đầy đủ trường cảnh báo (Task 15.4).</summary>
+    public static FaceCompareResultDto ParseFaceCompareResponse(JsonNode node)
+    {
         var data = node["data"] ?? node;
+        var warnings = data["warnings"] is JsonArray wa
+            ? wa.Select(x => x?.GetValue<string>() ?? "").Where(s => !string.IsNullOrWhiteSpace(s)).ToList()
+            : new List<string>();
+        var advisoryLabel = Str(data, "advisory_label");
+        var disclaimer = Str(data, "disclaimer");
+
         return new FaceCompareResultDto
         {
             SimilarityScore = data["similarity_score"]?.GetValue<double>() ?? 0,
@@ -269,10 +281,17 @@ public static class AiResultClient
             IsMatch = data["is_match"]?.GetValue<bool>() ?? false,
             Confidence = data["confidence"]?.GetValue<double>() ?? 0,
             MatchLevel = Str(data, "match_level") ?? "Thap",
+            RecommendedCosineThreshold = data["recommended_cosine_threshold"]?.GetValue<double>() ?? 0.50,
             FaceDetectedA = data["face_detected_a"]?.GetValue<bool>() ?? false,
             FaceDetectedB = data["face_detected_b"]?.GetValue<bool>() ?? false,
+            AlignedA = data["aligned_a"]?.GetValue<bool>() ?? false,
+            AlignedB = data["aligned_b"]?.GetValue<bool>() ?? false,
             EmbeddingDim = data["embedding_dim"]?.GetValue<int>() ?? 512,
-            ModelName = Str(data, "model_name") ?? ""
+            ModelName = Str(data, "model_name") ?? "",
+            IsAdvisoryOnly = data["is_advisory_only"]?.GetValue<bool>() ?? true,
+            AdvisoryLabel = string.IsNullOrWhiteSpace(advisoryLabel) ? FaceCompareResultDto.DefaultAdvisoryLabel : advisoryLabel,
+            Disclaimer = string.IsNullOrWhiteSpace(disclaimer) ? FaceCompareResultDto.DefaultDisclaimer : disclaimer,
+            Warnings = warnings
         };
     }
 

@@ -993,7 +993,7 @@ public partial class FrmDoiSanhXacMinh : Form
             return;
         }
         btnCompareAi.Enabled = false;
-        lblAiFaceResult.Text = "⏳ Đang gọi AI CLIP/Embedding…";
+        lblAiFaceResult.Text = "⏳ Đang gọi AI đối sánh khuôn mặt (ArcFace ONNX)…";
         try
         {
             var res = await AiResultClient.CompareFacesAsync(_lastBodyBytes, "body.jpg", _lastMissingBytes, "missing.jpg");
@@ -1023,8 +1023,16 @@ public partial class FrmDoiSanhXacMinh : Form
             }
             catch { /* Nếu cặp chưa có trong DoiSanh, giữ điểm tạm trên giao diện */ }
 
-            var faceTag = (res.FaceDetectedA || res.FaceDetectedB) ? "Có nhận diện khuôn mặt" : "So khớp toàn ảnh (Embedding)";
-            lblAiFaceResult.Text = $"🤖 Gợi ý AI: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag})";
+            var advisoryLabel = string.IsNullOrWhiteSpace(res.AdvisoryLabel)
+                ? DeathManagement.API.DTOs.Ai.FaceCompareResultDto.DefaultAdvisoryLabel
+                : res.AdvisoryLabel;
+            var faceTag = (res.FaceDetectedA || res.FaceDetectedB)
+                ? (res.AlignedA && res.AlignedB ? "Khuôn mặt đã căn chỉnh" : "Có nhận diện khuôn mặt")
+                : "So khớp toàn ảnh (Embedding)";
+            var warningSuffix = res.Warnings.Count > 0
+                ? $" | Lưu ý: {string.Join("; ", res.Warnings)}"
+                : "";
+            lblAiFaceResult.Text = $"🤖 {advisoryLabel}: {res.SimilarityScore:0.##}% (Cosine={res.CosineSimilarity:0.###}, {faceTag}){warningSuffix}";
             SyncResultView();
         }
         catch (Exception ex) { lblAiFaceResult.Text = $"⚠ AI: {ex.Message}"; }

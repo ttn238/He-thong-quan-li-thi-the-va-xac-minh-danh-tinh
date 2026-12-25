@@ -210,7 +210,7 @@ public sealed class IdentificationController : ControllerBase
         return Created($"/api/v1/verifications/history?maHoSoThiThe={match.MaHoSoThiThe}&maHoSoMatTich={match.MaHoSoMatTich}", created);
     }
 
-    /// <summary>So sánh trực tiếp ảnh thi thể và ảnh người mất tích qua AI CLIP/Embedding (Task 9.4 & 9.5).</summary>
+    /// <summary>So sánh trực tiếp ảnh thi thể và ảnh người mất tích qua AI ArcFace ONNX / Embedding (Task 9.4, 9.5 &amp; 15.4).</summary>
     [HttpPost("compare-images")]
     [RequireAnyPermission("MATCHING:VIEW", "MATCHING:CREATE")]
     public async Task<ActionResult<object>> CompareImages(
@@ -275,10 +275,17 @@ public sealed class IdentificationController : ControllerBase
                 aiRes.IsMatch,
                 aiRes.Confidence,
                 aiRes.MatchLevel,
+                aiRes.RecommendedCosineThreshold,
                 aiRes.FaceDetectedA,
                 aiRes.FaceDetectedB,
+                aiRes.AlignedA,
+                aiRes.AlignedB,
                 aiRes.EmbeddingDim,
-                aiRes.ModelName
+                aiRes.ModelName,
+                aiRes.IsAdvisoryOnly,
+                aiRes.AdvisoryLabel,
+                aiRes.Disclaimer,
+                aiRes.Warnings
             });
         }
         catch (AiServiceException ex)

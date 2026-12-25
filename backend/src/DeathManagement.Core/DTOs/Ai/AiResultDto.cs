@@ -124,19 +124,29 @@ public class FaceEmbeddingDto
     public string ModelName { get; set; } = "";
 }
 
-/// <summary>Kết quả so sánh 2 ảnh / 2 vector từ AI Service (Task 9.5 &amp; 9.6).</summary>
+/// <summary>Kết quả so sánh 2 ảnh / 2 vector từ AI Service (Task 9.5, 9.6 &amp; 15.4).</summary>
 public class FaceCompareResultDto
 {
+    public const string DefaultAdvisoryLabel = "CHỈ MANG TÍNH GỢI Ý THAM KHẢO";
+    public const string DefaultDisclaimer = "Kết quả đối sánh khuôn mặt/hình ảnh bằng AI chỉ mang tính gợi ý tham khảo, không có giá trị kết luận danh tính pháp lý. Bắt buộc xác minh bởi cán bộ thẩm tra và các phương pháp định danh chính chuẩn DVI (ADN, vân tay, nha khoa).";
+
     public double SimilarityScore { get; set; }
     public double CosineSimilarity { get; set; }
     public double EuclideanDistance { get; set; }
     public bool IsMatch { get; set; }
     public double Confidence { get; set; }
     public string MatchLevel { get; set; } = "Thap";
+    public double RecommendedCosineThreshold { get; set; } = 0.50;
     public bool FaceDetectedA { get; set; }
     public bool FaceDetectedB { get; set; }
+    public bool AlignedA { get; set; }
+    public bool AlignedB { get; set; }
     public int EmbeddingDim { get; set; }
     public string ModelName { get; set; } = "";
+    public bool IsAdvisoryOnly { get; set; } = true;
+    public string AdvisoryLabel { get; set; } = DefaultAdvisoryLabel;
+    public string Disclaimer { get; set; } = DefaultDisclaimer;
+    public List<string> Warnings { get; set; } = new();
 }
 
 /// <summary>Một dòng lịch sử phân tích AI gần đây từ GET /v1/results.</summary>
