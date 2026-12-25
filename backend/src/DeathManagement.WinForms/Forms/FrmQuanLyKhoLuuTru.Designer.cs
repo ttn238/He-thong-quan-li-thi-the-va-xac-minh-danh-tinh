@@ -138,15 +138,16 @@ public partial class FrmQuanLyKhoLuuTru
         lblSub.Text = "Sơ đồ lưới ngăn lạnh thời gian thực, xếp/điều chuyển thi thể và theo dõi lịch sử di chuyển";
 
         // pnlActions
+        pnlActions.AutoSize = true;
+        pnlActions.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlActions.BackColor = System.Drawing.Color.White;
         pnlActions.Controls.Add(btnQuickAssign);
         pnlActions.Controls.Add(btnQuickMove);
         pnlActions.Controls.Add(btnCrudLocations);
         pnlActions.Controls.Add(btnRefresh);
         pnlActions.Dock = System.Windows.Forms.DockStyle.Top;
-        pnlActions.Height = 48;
-        pnlActions.Padding = new System.Windows.Forms.Padding(14, 8, 14, 6);
-        pnlActions.WrapContents = false;
+        pnlActions.Padding = new System.Windows.Forms.Padding(14, 8, 14, 2);
+        pnlActions.WrapContents = true;
 
         btnQuickAssign.AutoSize = true;
         btnQuickAssign.BackColor = System.Drawing.Color.FromArgb(15, 39, 68);
@@ -155,7 +156,7 @@ public partial class FrmQuanLyKhoLuuTru
         btnQuickAssign.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnQuickAssign.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnQuickAssign.ForeColor = System.Drawing.Color.White;
-        btnQuickAssign.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnQuickAssign.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnQuickAssign.Padding = new System.Windows.Forms.Padding(10, 4, 10, 4);
         btnQuickAssign.Text = "📥 Xếp thi thể vào ngăn";
         btnQuickAssign.UseVisualStyleBackColor = false;
@@ -167,7 +168,7 @@ public partial class FrmQuanLyKhoLuuTru
         btnQuickMove.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnQuickMove.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnQuickMove.ForeColor = System.Drawing.Color.White;
-        btnQuickMove.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnQuickMove.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnQuickMove.Padding = new System.Windows.Forms.Padding(10, 4, 10, 4);
         btnQuickMove.Text = "🔄 Điều chuyển vị trí";
         btnQuickMove.UseVisualStyleBackColor = false;
@@ -179,7 +180,7 @@ public partial class FrmQuanLyKhoLuuTru
         btnCrudLocations.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnCrudLocations.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnCrudLocations.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        btnCrudLocations.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnCrudLocations.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnCrudLocations.Padding = new System.Windows.Forms.Padding(10, 4, 10, 4);
         btnCrudLocations.Text = "⚙️ Danh mục Khu - Tủ - Ngăn";
         btnCrudLocations.UseVisualStyleBackColor = false;
@@ -191,6 +192,7 @@ public partial class FrmQuanLyKhoLuuTru
         btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnRefresh.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnRefresh.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
+        btnRefresh.Margin = new System.Windows.Forms.Padding(0, 0, 8, 6);
         btnRefresh.Padding = new System.Windows.Forms.Padding(10, 4, 10, 4);
         btnRefresh.Text = "↻ Làm mới";
         btnRefresh.UseVisualStyleBackColor = false;

@@ -176,6 +176,7 @@ public partial class FrmBanGiaoThiThe
         _dgvEligible.RowHeadersVisible = false;
         _dgvEligible.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
 
+        actionCard.AutoScroll = true;
         actionCard.BackColor = System.Drawing.Color.White;
         actionCard.Controls.Add(_lblSelectedCase);
         actionCard.Controls.Add(lblRel);
@@ -238,6 +239,7 @@ public partial class FrmBanGiaoThiThe
         tabHandovers.Padding = new System.Windows.Forms.Padding(12);
         tabHandovers.Text = "2. Danh sách bàn giao & Chuyển bước";
 
+        filterBar.AutoScroll = true;
         filterBar.BackColor = System.Drawing.Color.White;
         filterBar.Controls.Add(lblSearch);
         filterBar.Controls.Add(_txtKeyword);

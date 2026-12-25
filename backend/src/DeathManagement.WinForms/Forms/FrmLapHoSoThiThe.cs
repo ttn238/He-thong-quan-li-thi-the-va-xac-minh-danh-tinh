@@ -78,6 +78,7 @@ public partial class FrmLapHoSoThiThe : Form
         ThemDong(tbl, "Tuổi ước lượng (0–130)", pnlTuoi);
         ThemDong(tbl, "Chiều cao", pnlChieuCao);
         ThemDong(tbl, "Đặc điểm cơ thể", txtDacDiem);
+        cboTinBao.Dock = DockStyle.Fill;
         ThemDong(tbl, "Liên kết Tin báo", cboTinBao);
     }
 
@@ -148,7 +149,7 @@ public partial class FrmLapHoSoThiThe : Form
             var diaDiem = txtDiaDiem.Text.Trim();
             if (string.IsNullOrEmpty(diaDiem))
             {
-                _err.SetError(txtDiaDiem, "Vui lòng nhập địa điểm phát hiện.");
+                _err.SetError(pnlDiaDiem, "Vui lòng nhập địa điểm phát hiện.");
                 lblTrangThai.Text = "⚠ Vui lòng kiểm tra lại thông tin.";
                 lblTrangThai.ForeColor = UITheme.Red;
                 return;
