@@ -421,7 +421,18 @@ public class StorageService : IStorageService
             daTaoHoSoMoi = true;
         }
 
-        await _storageRepository.AssignStorageLocationAsync(maHoSoThiThe, request.MaViTri, maTaiKhoan);
+        try
+        {
+            await _storageRepository.AssignStorageLocationAsync(maHoSoThiThe, request.MaViTri, maTaiKhoan);
+        }
+        catch
+        {
+            if (daTaoHoSoMoi && _storageRepository is Repositories.StorageRepository concreteRepo)
+            {
+                try { await concreteRepo.TryDeleteOrphanBodyAsync(maHoSoThiThe); } catch { /* best-effort cleanup */ }
+            }
+            throw;
+        }
 
         var ghiChu = string.IsNullOrWhiteSpace(request.GhiChu)
             ? "Tiếp nhận thi thể vào nhà tang lễ"

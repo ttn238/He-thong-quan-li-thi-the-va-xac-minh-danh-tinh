@@ -169,7 +169,7 @@ public partial class FrmThemSuaNguoiMatTich
         pnlBody.Padding = new System.Windows.Forms.Padding(14);
         pnlBody.RowCount = 3;
         pnlBody.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 145F));
-        pnlBody.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 210F));
+        pnlBody.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
         pnlBody.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
         pnlBody.Size = new System.Drawing.Size(920, 570);
         pnlBody.TabIndex = 2;
@@ -290,7 +290,8 @@ public partial class FrmThemSuaNguoiMatTich
         grpRel.Dock = System.Windows.Forms.DockStyle.Fill;
         grpRel.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
         grpRel.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        grpRel.Location = new System.Drawing.Point(17, 372);
+        grpRel.Location = new System.Drawing.Point(17, 472);
+        grpRel.MinimumSize = new System.Drawing.Size(0, 180);
         grpRel.Name = "grpRel";
         grpRel.Padding = new System.Windows.Forms.Padding(10);
         grpRel.Size = new System.Drawing.Size(886, 181);
@@ -373,7 +374,7 @@ public partial class FrmThemSuaNguoiMatTich
         AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
         AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         BackColor = System.Drawing.Color.FromArgb(241, 245, 249);
-        ClientSize = new System.Drawing.Size(920, 680);
+        ClientSize = new System.Drawing.Size(920, 780);
         Controls.Add(pnlBody);
         Controls.Add(pnlFooter);
         Controls.Add(pnlHeader);

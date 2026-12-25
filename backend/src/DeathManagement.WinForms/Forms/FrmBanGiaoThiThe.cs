@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using DeathManagement.API.DTOs.Handover;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Repositories;
@@ -40,7 +41,10 @@ public partial class FrmBanGiaoThiThe : Form
         g.ColumnHeadersDefaultCellStyle.BackColor = UITheme.Navy;
         g.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
         g.ColumnHeadersDefaultCellStyle.Font = UITheme.FontBold(9f);
-        g.ColumnHeadersHeight = 36;
+        g.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+        g.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+        g.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        g.ColumnHeadersHeight = 40;
         g.RowTemplate.Height = 32;
         g.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
     }
@@ -53,12 +57,12 @@ public partial class FrmBanGiaoThiThe : Form
         StyleGrid(_dgvEligible);
         _dgvEligible.Columns.AddRange(
             new DataGridViewTextBoxColumn { Name = "MaXacMinh", HeaderText = "Mã XM", Width = 80 },
-            new DataGridViewTextBoxColumn { Name = "MaHoSoThiThe", HeaderText = "Mã Thi thể", Width = 95 },
-            new DataGridViewTextBoxColumn { Name = "MaHoSoMatTich", HeaderText = "Mã Mất tích", Width = 100 },
+            new DataGridViewTextBoxColumn { Name = "MaHoSoThiThe", HeaderText = "Mã Thi thể", Width = 110 },
+            new DataGridViewTextBoxColumn { Name = "MaHoSoMatTich", HeaderText = "Mã Mất tích", Width = 115 },
             new DataGridViewTextBoxColumn { Name = "HoTenNguoiMatTich", HeaderText = "Họ tên người mất tích", Width = 210 },
-            new DataGridViewTextBoxColumn { Name = "TrangThaiThiThe", HeaderText = "Trạng thái thi thể", Width = 140 },
+            new DataGridViewTextBoxColumn { Name = "TrangThaiThiThe", HeaderText = "Trạng thái thi thể", Width = 155 },
             new DataGridViewTextBoxColumn { Name = "ViTriLuuTruHienThi", HeaderText = "Vị trí lưu trữ", Width = 170 },
-            new DataGridViewTextBoxColumn { Name = "ThoiGianDuyet", HeaderText = "Thời gian duyệt", Width = 145 }
+            new DataGridViewTextBoxColumn { Name = "ThoiGianDuyet", HeaderText = "Thời gian duyệt", Width = 150 }
         );
         _dgvEligible.SelectionChanged += (_, _) => OnEligibleSelectionChanged();
 
@@ -86,15 +90,15 @@ public partial class FrmBanGiaoThiThe : Form
 
         StyleGrid(_dgvHandovers);
         _dgvHandovers.Columns.AddRange(
-            new DataGridViewTextBoxColumn { Name = "MaBanGiao", HeaderText = "Mã BG", Width = 70 },
-            new DataGridViewTextBoxColumn { Name = "MaHoSoThiThe", HeaderText = "Mã Thi thể", Width = 85 },
-            new DataGridViewTextBoxColumn { Name = "HoTenNguoiMatTich", HeaderText = "Họ tên người mất tích", Width = 175 },
+            new DataGridViewTextBoxColumn { Name = "MaBanGiao", HeaderText = "Mã BG", Width = 78 },
+            new DataGridViewTextBoxColumn { Name = "MaHoSoThiThe", HeaderText = "Mã Thi thể", Width = 105 },
+            new DataGridViewTextBoxColumn { Name = "HoTenNguoiMatTich", HeaderText = "Họ tên người mất tích", Width = 190 },
             new DataGridViewTextBoxColumn { Name = "HoTenNguoiThan", HeaderText = "Thân nhân nhận", Width = 160 },
             new DataGridViewTextBoxColumn { Name = "QuanHeNguoiThan", HeaderText = "Quan hệ", Width = 95 },
             new DataGridViewTextBoxColumn { Name = "ViTriLuuTruHienThi", HeaderText = "Vị trí lưu trữ", Width = 135 },
             new DataGridViewTextBoxColumn { Name = "DiaDiem", HeaderText = "Địa điểm", Width = 145 },
-            new DataGridViewTextBoxColumn { Name = "NhanTrangThai", HeaderText = "Trạng thái bàn giao", Width = 140 },
-            new DataGridViewTextBoxColumn { Name = "TrangThaiThiThe", HeaderText = "TT Hồ sơ thi thể", Width = 125 }
+            new DataGridViewTextBoxColumn { Name = "NhanTrangThai", HeaderText = "Trạng thái bàn giao", Width = 165 },
+            new DataGridViewTextBoxColumn { Name = "TrangThaiThiThe", HeaderText = "TT Hồ sơ thi thể", Width = 150 }
         );
         _dgvHandovers.SelectionChanged += (_, _) => UpdateHandoverStepButtons();
 
@@ -242,8 +246,10 @@ public partial class FrmBanGiaoThiThe : Form
         Step(_btnStepDeliver, Handover.StepGiao, ActionHandover, "Chọn biên bản đang kiểm tra.", UITheme.Navy);
         Step(_btnStepConfirm, Handover.StepXacNhan, ActionConfirm, "Chỉ xác nhận sau khi đã giao thi thể.", UITheme.MagnusGreen);
         Step(_btnStepCancel, Handover.StepHuy, ActionCreate, "Chỉ hủy được trước khi giao thi thể.", UITheme.ControlRed);
-        var canClose = AccessControl.Can(ResourceBody, ActionUpdate);
-        _btnCloseBody.AccessibleDescription = !canClose ? "Cần quyền cập nhật hồ sơ." : "Chọn phiếu đã xác nhận có hồ sơ ở trạng thái đã bàn giao.";
+        var canClose = AccessControl.Can(ResourceBody, ActionUpdate)
+            && AccessControl.RoleCode != RoleMorgue
+            && AccessControl.ScopeOf(ResourceBody, ActionUpdate) != ScopePartial;
+        _btnCloseBody.AccessibleDescription = !canClose ? "Chỉ cán bộ xác minh / quản trị mới có quyền đóng hồ sơ." : "Chọn phiếu đã xác nhận có hồ sơ ở trạng thái đã bàn giao.";
         SetButtonState(_btnCloseBody, canClose && h?.TrangThai == Handover.StatusDaXacNhan &&
             h.TrangThaiThiThe == Body.StatusDaBanGiao, UITheme.Navy, Color.White);
     }
@@ -254,8 +260,18 @@ public partial class FrmBanGiaoThiThe : Form
             return;
 
         var diaDiem = string.IsNullOrWhiteSpace(_txtDiaDiem.Text) ? "Nhà xác Trung tâm" : _txtDiaDiem.Text.Trim();
-        if (AccessControl.UserId is not long maNguoiGiao || maNguoiGiao <= 0) return;
-        if (!FormUi.Confirm(this, $"Lập biên bản cho phiên xác minh #{pair.MaXacMinh}, người nhận {choice}, tại {diaDiem}?")) return;
+        var (maNguoiGiao, tenNguoiGiao) = await ResolveDelivererAsync();
+        if (maNguoiGiao <= 0)
+        {
+            MessageBox.Show(
+                "Không tìm thấy tài khoản Nhân viên nhà xác đang hoạt động để phân công giao thi thể.",
+                "Thiếu người giao",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return;
+        }
+        var delivererNote = string.IsNullOrWhiteSpace(tenNguoiGiao) ? "" : $", người giao {tenNguoiGiao}";
+        if (!FormUi.Confirm(this, $"Lập biên bản cho phiên xác minh #{pair.MaXacMinh}, người nhận {choice}{delivererNote}, tại {diaDiem}?")) return;
 
         try
         {
@@ -378,6 +394,32 @@ public partial class FrmBanGiaoThiThe : Form
         btn.BackColor = enabled ? activeBack : UITheme.Soft;
         btn.ForeColor = enabled ? activeFore : UITheme.Muted;
         btn.Cursor = enabled ? Cursors.Hand : Cursors.Default;
+    }
+
+    private static async Task<(long Id, string? Name)> ResolveDelivererAsync()
+    {
+        if (AccessControl.Can(ResourceHandover, ActionHandover) && AccessControl.UserId is long selfId && selfId > 0)
+            return (selfId, null);
+
+        await using var db = Program.NewDb();
+        var conn = db.Database.GetDbConnection();
+        if (conn.State != System.Data.ConnectionState.Open)
+            await conn.OpenAsync();
+
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT TOP 1 tk.MaTaiKhoan, tk.HoTen
+            FROM dbo.TaiKhoanNguoiDung tk
+            JOIN dbo.VaiTro vt ON vt.MaVaiTro = tk.MaVaiTro
+            WHERE tk.TrangThai = N'HoatDong'
+              AND vt.MaCode IN (N'NHA_XAC', N'ADMIN')
+            ORDER BY CASE WHEN vt.MaCode = N'NHA_XAC' THEN 0 ELSE 1 END, tk.MaTaiKhoan ASC
+            """;
+        await using var r = await cmd.ExecuteReaderAsync();
+        if (await r.ReadAsync())
+            return (Convert.ToInt64(r.GetValue(0)), r.IsDBNull(1) ? null : r.GetString(1));
+
+        return (0, null);
     }
 
     private sealed class RelativeChoice(HandoverRelativeDto relative)

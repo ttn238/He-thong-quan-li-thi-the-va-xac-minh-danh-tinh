@@ -228,6 +228,28 @@ public partial class FrmQuanLyKhoLuuTru
         pnlGridTop.Controls.Add(lblMapTu);
         pnlGridTop.Controls.Add(cboMapTu);
         pnlGridTop.Controls.Add(lblLegend);
+        var lblLegendPartial = new System.Windows.Forms.Label
+        {
+            AutoSize = true,
+            BackColor = System.Drawing.Color.FromArgb(254, 243, 199),
+            Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold),
+            ForeColor = System.Drawing.Color.FromArgb(180, 83, 9),
+            Margin = new System.Windows.Forms.Padding(8, 3, 0, 0),
+            Padding = new System.Windows.Forms.Padding(6, 2, 6, 2),
+            Text = "● Đang chứa một phần"
+        };
+        var lblLegendFull = new System.Windows.Forms.Label
+        {
+            AutoSize = true,
+            BackColor = System.Drawing.Color.FromArgb(254, 226, 226),
+            Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold),
+            ForeColor = System.Drawing.Color.FromArgb(185, 28, 28),
+            Margin = new System.Windows.Forms.Padding(8, 3, 0, 0),
+            Padding = new System.Windows.Forms.Padding(6, 2, 6, 2),
+            Text = "● Đã đầy"
+        };
+        pnlGridTop.Controls.Add(lblLegendPartial);
+        pnlGridTop.Controls.Add(lblLegendFull);
         pnlGridTop.Dock = System.Windows.Forms.DockStyle.Top;
         pnlGridTop.Height = 44;
         pnlGridTop.Padding = new System.Windows.Forms.Padding(10, 8, 10, 6);
@@ -250,10 +272,12 @@ public partial class FrmQuanLyKhoLuuTru
         cboMapTu.Width = 140;
 
         lblLegend.AutoSize = true;
+        lblLegend.BackColor = System.Drawing.Color.FromArgb(220, 252, 231);
         lblLegend.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
-        lblLegend.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42);
-        lblLegend.Margin = new System.Windows.Forms.Padding(16, 5, 0, 0);
-        lblLegend.Text = "  🟢 Trống   🟠 Đang chứa một phần   🔴 Đã đầy";
+        lblLegend.ForeColor = System.Drawing.Color.FromArgb(21, 128, 61);
+        lblLegend.Margin = new System.Windows.Forms.Padding(16, 3, 0, 0);
+        lblLegend.Padding = new System.Windows.Forms.Padding(6, 2, 6, 2);
+        lblLegend.Text = "● Trống";
 
         pnlCellDetail.BackColor = System.Drawing.Color.White;
         pnlCellDetail.Controls.Add(pnlOccupantWrap);

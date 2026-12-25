@@ -1661,7 +1661,7 @@ public partial class FrmChiTietThiThe : Form
         tabDvi.Padding = new Padding(14);
         tabMain.TabPages.Add(tabDvi);
 
-        cboDviHoanThien.Items.AddRange(["ChuaCo", "MotPhan", "DayDu"]);
+        cboDviHoanThien.Items.AddRange(DviRecord.ValidLevels);
         cboDviHoanThien.SelectedIndex = 0;
 
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
@@ -1749,7 +1749,15 @@ public partial class FrmChiTietThiThe : Form
             }
 
             txtDviMaChuan.Text = dvi.MaDviChuan ?? "";
-            cboDviHoanThien.SelectedItem = dvi.MucDoHoanThienDVI;
+            var normalizedLevel = dvi.MucDoHoanThienDVI switch
+            {
+                "ChuaCo" => DviRecord.LevelChuaThuThap,
+                "DayDu" => DviRecord.LevelDayDuG1,
+                _ => dvi.MucDoHoanThienDVI
+            };
+            cboDviHoanThien.SelectedItem = cboDviHoanThien.Items.Contains(normalizedLevel)
+                ? normalizedLevel
+                : DviRecord.LevelChuaThuThap;
             txtDviGhiChu.Text = dvi.GhiChuChung ?? "";
 
             chkAdnCoMau.Checked = dvi.AdnCoMau;

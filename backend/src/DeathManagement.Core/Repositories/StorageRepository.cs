@@ -161,6 +161,12 @@ public class StorageRepository : IStorageRepository
     public Task UpdateAsync(StorageLocation location) =>
         WithDbAsync(async db =>
         {
+            var occupancyMap = await GetOccupancyMapAsync(db);
+            var currentOccupancy = occupancyMap.TryGetValue(location.MaViTri, out var occ) ? occ : 0;
+            if (location.SucChua < currentOccupancy)
+                throw new InvalidOperationException(
+                    $"Không thể giảm sức chứa xuống {location.SucChua} vì ngăn đang lưu giữ {currentOccupancy} thi thể.");
+
             db.StorageLocations.Update(location);
             await db.SaveChangesAsync();
         });
@@ -195,6 +201,16 @@ public class StorageRepository : IStorageRepository
                 .Distinct()
                 .OrderBy(x => x)
                 .ToListAsync();
+        });
+
+    internal Task TryDeleteOrphanBodyAsync(long maHoSoThiThe) =>
+        WithDbAsync(async db =>
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DELETE FROM dbo.HoSoThiThe
+                WHERE MaHoSoThiThe = {maHoSoThiThe}
+                  AND NOT EXISTS (SELECT 1 FROM dbo.LichSuLuuTru WHERE MaHoSoThiThe = {maHoSoThiThe})
+                """);
         });
 
     private static async Task<Dictionary<int, int>> GetOccupancyMapAsync(ApplicationDbContext db)
@@ -382,6 +398,11 @@ public class StorageRepository : IStorageRepository
                         SELECT TOP 1 n.MaTaiKhoan, n.HanhDong, n.DoiTuongTacDong
                         FROM dbo.NhatKyHeThong n
                         WHERE n.DoiTuongTacDong LIKE CONCAT(N'LichSuLuuTru#', m.MaLichSu, N'%')
+                           OR (
+                               n.HanhDong = N'DieuChuyenViTri'
+                               AND n.DoiTuongTacDong LIKE CONCAT(N'HoSoThiThe#', m.MaHoSoThiThe, N':%#', m.MaViTri, N')%')
+                               AND ABS(DATEDIFF(SECOND, n.ThoiGian, m.ThoiGianVao)) <= 10
+                           )
                         ORDER BY n.ThoiGian DESC, n.MaNhatKy DESC
                     ) nk
                     LEFT JOIN dbo.TaiKhoanNguoiDung tk ON tk.MaTaiKhoan = nk.MaTaiKhoan
@@ -441,6 +462,14 @@ public class StorageRepository : IStorageRepository
     {
         if (!string.IsNullOrWhiteSpace(doiTuongTacDong))
         {
+            const string reasonMarker = "| LyDo:";
+            var markerIdx = doiTuongTacDong.IndexOf(reasonMarker, StringComparison.OrdinalIgnoreCase);
+            if (markerIdx >= 0)
+            {
+                var reason = doiTuongTacDong[(markerIdx + reasonMarker.Length)..].Trim();
+                if (reason.Length > 0) return reason;
+            }
+
             var colonIdx = doiTuongTacDong.IndexOf(':');
             if (colonIdx >= 0 && colonIdx + 1 < doiTuongTacDong.Length)
             {
@@ -674,6 +703,7 @@ public class StorageRepository : IStorageRepository
                         50404 => new KeyNotFoundException(ex.Message),
                         50400 or 50304 => new InvalidOperationException(ex.Message),
                         50305 => new InvalidOperationException($"Ngăn [{location.Khu} - {location.Tu} - {location.Ngan}] đã đầy, không đủ sức chứa."),
+                        1205 => new InvalidOperationException($"Ngăn [{location.Khu} - {location.Tu} - {location.Ngan}] đang được thao tác đồng thời. Vui lòng tải lại và thử lại."),
                         _ => new InvalidOperationException($"Không thể phân vị trí lưu trữ: {ex.Message}", ex)
                     };
                 }

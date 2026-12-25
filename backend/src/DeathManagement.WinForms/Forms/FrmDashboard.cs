@@ -117,7 +117,7 @@ public partial class FrmDashboard : Form
             FlatStyle = FlatStyle.Flat,
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
             ForeColor = Color.FromArgb(30, 64, 175),
-            Margin = new Padding(8, 0, 0, 0),
+            Margin = new Padding(8, 0, 0, 6),
             MinimumSize = new Size(124, 34),
             Name = "btnThongBao",
             Padding = new Padding(10, 0, 10, 0),
