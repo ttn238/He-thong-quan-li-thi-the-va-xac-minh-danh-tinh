@@ -5,6 +5,10 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
+var siblingApiLocalConfig = Path.GetFullPath(
+    Path.Combine(builder.Environment.ContentRootPath, "..", "DeathManagement.API", "appsettings.local.json"));
+if (File.Exists(siblingApiLocalConfig))
+    builder.Configuration.AddJsonFile(siblingApiLocalConfig, optional: true, reloadOnChange: true);
 builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
 builder.Configuration.AddEnvironmentVariables();
 builder.Logging.ClearProviders();

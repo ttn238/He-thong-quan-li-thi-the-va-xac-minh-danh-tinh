@@ -1,3 +1,4 @@
+#nullable enable
 namespace DeathManagement.API.Forms;
 
 public partial class FrmWelcome

@@ -8,7 +8,7 @@ public partial class FrmQuanLyNguoiMatTich
     private System.Windows.Forms.Panel pnlHeader = null!;
     private System.Windows.Forms.Label lblHeaderTitle = null!;
     private System.Windows.Forms.Label lblHeaderSub = null!;
-    private System.Windows.Forms.Panel pnlFilterContainer = null!;
+    private System.Windows.Forms.TableLayoutPanel pnlFilterContainer = null!;
     private System.Windows.Forms.FlowLayoutPanel row1 = null!;
     private System.Windows.Forms.Label lblKeyword = null!;
     private DeathManagement.API.Forms.ImeSearchTextBox txtKeyword = null!;
@@ -54,7 +54,7 @@ public partial class FrmQuanLyNguoiMatTich
         pnlHeader = new System.Windows.Forms.Panel();
         lblHeaderTitle = new System.Windows.Forms.Label();
         lblHeaderSub = new System.Windows.Forms.Label();
-        pnlFilterContainer = new System.Windows.Forms.Panel();
+        pnlFilterContainer = new System.Windows.Forms.TableLayoutPanel();
         row1 = new System.Windows.Forms.FlowLayoutPanel();
         lblKeyword = new System.Windows.Forms.Label();
         txtKeyword = new DeathManagement.API.Forms.ImeSearchTextBox();
@@ -124,9 +124,15 @@ public partial class FrmQuanLyNguoiMatTich
         pnlFilterContainer.AutoSize = true;
         pnlFilterContainer.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlFilterContainer.BackColor = System.Drawing.Color.White;
-        pnlFilterContainer.Controls.Add(row3);
-        pnlFilterContainer.Controls.Add(row2);
-        pnlFilterContainer.Controls.Add(row1);
+        pnlFilterContainer.ColumnCount = 1;
+        pnlFilterContainer.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        pnlFilterContainer.RowCount = 3;
+        pnlFilterContainer.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlFilterContainer.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlFilterContainer.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlFilterContainer.Controls.Add(row1, 0, 0);
+        pnlFilterContainer.Controls.Add(row2, 0, 1);
+        pnlFilterContainer.Controls.Add(row3, 0, 2);
         pnlFilterContainer.Dock = System.Windows.Forms.DockStyle.Top;
         pnlFilterContainer.Location = new System.Drawing.Point(0, 64);
         pnlFilterContainer.Name = "pnlFilterContainer";
@@ -144,7 +150,7 @@ public partial class FrmQuanLyNguoiMatTich
         row1.Controls.Add(cboGender);
         row1.Controls.Add(lblStatus);
         row1.Controls.Add(cboStatus);
-        row1.Dock = System.Windows.Forms.DockStyle.Top;
+        row1.Dock = System.Windows.Forms.DockStyle.Fill;
         row1.Margin = new System.Windows.Forms.Padding(0);
         row1.Padding = new System.Windows.Forms.Padding(0, 2, 0, 4);
         row1.WrapContents = true;
@@ -196,7 +202,7 @@ public partial class FrmQuanLyNguoiMatTich
         row2.Controls.Add(lblAgeUnit);
         row2.Controls.Add(btnFilter);
         row2.Controls.Add(btnReset);
-        row2.Dock = System.Windows.Forms.DockStyle.Top;
+        row2.Dock = System.Windows.Forms.DockStyle.Fill;
         row2.Margin = new System.Windows.Forms.Padding(0);
         row2.Padding = new System.Windows.Forms.Padding(0, 2, 0, 4);
         row2.WrapContents = true;
@@ -273,7 +279,7 @@ public partial class FrmQuanLyNguoiMatTich
         row3.Controls.Add(btnViewDetail);
         row3.Controls.Add(btnCreate);
         row3.Controls.Add(btnEdit);
-        row3.Dock = System.Windows.Forms.DockStyle.Top;
+        row3.Dock = System.Windows.Forms.DockStyle.Fill;
         row3.Margin = new System.Windows.Forms.Padding(0);
         row3.Padding = new System.Windows.Forms.Padding(0, 2, 0, 2);
         row3.WrapContents = true;
