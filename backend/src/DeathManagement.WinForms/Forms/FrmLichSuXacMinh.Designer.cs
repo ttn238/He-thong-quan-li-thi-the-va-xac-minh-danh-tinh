@@ -221,6 +221,8 @@ public partial class FrmLichSuXacMinh
         split.BackColor = System.Drawing.Color.FromArgb(241, 245, 249);
         split.Dock = System.Windows.Forms.DockStyle.Fill;
         split.Orientation = System.Windows.Forms.Orientation.Horizontal;
+        split.Size = new System.Drawing.Size(1176, 490);
+        split.SplitterDistance = 300;
         split.Panel1.Controls.Add(dgvPhien);
         split.Panel2.Controls.Add(grpDetail);
 

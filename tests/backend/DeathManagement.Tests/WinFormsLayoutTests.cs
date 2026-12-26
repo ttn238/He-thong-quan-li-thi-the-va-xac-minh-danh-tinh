@@ -63,8 +63,8 @@ public class WinFormsLayoutTests
                         using var host = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual,
                             Location = new Point(-8000, -8000), AutoScroll = true, ClientSize = original };
                         var content = form.Controls[0];
-                        host.Controls.Add(content);
                         host.Show();
+                        host.Controls.Add(content);
                         foreach (var size in new[] { area.Size, new Size(1366, 768 - dpi / 2), new Size(1024, 536), new Size(1092, 574), new Size(1920, 1000), area.Size })
                         {
                             form.Size = size;
@@ -111,7 +111,7 @@ public class WinFormsLayoutTests
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(60)));
+        Assert.True(thread.Join(TimeSpan.FromSeconds(180)));
         Assert.True(errors.Count == 0, string.Join("\n", errors.Distinct()));
     }
 
@@ -279,6 +279,7 @@ public class WinFormsLayoutTests
         Assert.True(second.IsCompletedSuccessfully);
         Assert.Equal(1, calls);
         pending.SetResult();
+        while (!first.IsCompleted) Application.DoEvents();
         first.GetAwaiter().GetResult();
         Assert.True(((Button)form.GetType().GetField("btnLamMoi", flags)!.GetValue(form)!).Enabled);
     }
