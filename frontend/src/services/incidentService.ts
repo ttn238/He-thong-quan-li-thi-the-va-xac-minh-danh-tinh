@@ -111,10 +111,12 @@ export const incidentService = {
     files: File[] = []
   ): Promise<SubmitIncidentResult> {
     const formData = new FormData();
-    const viDo = payload.lat != null ? payload.lat : 10.776889;
-    const kinhDo = payload.lng != null ? payload.lng : 106.700806;
-    formData.append('ViDo', String(viDo));
-    formData.append('KinhDo', String(kinhDo));
+    // Không tự gán tọa độ mặc định khi người dùng từ chối GPS: tọa độ giả (Quận 1) sẽ làm định tuyến sai
+    // cơ quan. Backend chấp nhận SOS không có GPS và để cán bộ trực ban phân công thủ công.
+    if (payload.lat != null && payload.lng != null) {
+      formData.append('ViDo', String(payload.lat));
+      formData.append('KinhDo', String(payload.lng));
+    }
     if (payload.diaDiem) formData.append('DiaDiem', payload.diaDiem);
     if (payload.noiDung) formData.append('NoiDung', payload.noiDung);
     if (payload.soDienThoaiNguoiBao) formData.append('SoDienThoaiNguoiBao', payload.soDienThoaiNguoiBao);

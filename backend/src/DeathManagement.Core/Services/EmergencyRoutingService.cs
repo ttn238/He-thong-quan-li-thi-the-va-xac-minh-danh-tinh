@@ -20,8 +20,8 @@ public sealed record NearestAgencyMatch(
     double KhoangCachKm);
 
 public sealed record EmergencyIncidentRequest(
-    double ViDo,
-    double KinhDo,
+    double? ViDo,
+    double? KinhDo,
     string? TieuDe = null,
     string? NoiDung = null,
     string? DiaDiem = null,
@@ -84,17 +84,25 @@ public sealed class EmergencyRoutingService(ApplicationDbContext db, INotificati
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (!GeoDistanceHelper.IsValidCoordinate(request.ViDo, request.KinhDo))
+        var hasGps = request.ViDo.HasValue && request.KinhDo.HasValue;
+        if (request.ViDo.HasValue != request.KinhDo.HasValue)
+            throw new ArgumentException("Cần gửi đủ cả Vĩ độ và Kinh độ, hoặc bỏ trống cả hai khi không có GPS.");
+        if (hasGps && !GeoDistanceHelper.IsValidCoordinate(request.ViDo!.Value, request.KinhDo!.Value))
             throw new ArgumentException("Tọa độ GPS không hợp lệ (Vĩ độ [-90, 90], Kinh độ [-180, 180]).");
 
-        var nearest = await FindNearestAgencyAsync(request.ViDo, request.KinhDo, ct);
+        // Người dùng từ chối GPS -> không định tuyến theo khoảng cách, để cán bộ trực ban phân công thủ công.
+        var nearest = hasGps
+            ? await FindNearestAgencyAsync(request.ViDo!.Value, request.KinhDo!.Value, ct)
+            : null;
         var thoiGian = request.ThoiGianXayRa ?? DateTime.Now;
         var tieuDe = string.IsNullOrWhiteSpace(request.TieuDe)
             ? "Tin báo khẩn cấp phát hiện hiện trường"
             : request.TieuDe.Trim();
         if (tieuDe.Length > 200) tieuDe = tieuDe[..200];
 
-        var gpsText = $"GPS ({request.ViDo:F6}, {request.KinhDo:F6})";
+        var gpsText = hasGps
+            ? $"GPS ({request.ViDo!.Value.ToString("F6", System.Globalization.CultureInfo.InvariantCulture)}, {request.KinhDo!.Value.ToString("F6", System.Globalization.CultureInfo.InvariantCulture)})"
+            : "Không có GPS (người báo từ chối chia sẻ vị trí)";
         var diaDiem = string.IsNullOrWhiteSpace(request.DiaDiem)
             ? gpsText
             : $"{request.DiaDiem.Trim()} [{gpsText}]";
@@ -111,15 +119,27 @@ public sealed class EmergencyRoutingService(ApplicationDbContext db, INotificati
 
         var nguonTin = "NguoiDan";
         var mucDoUuTien = "KhanCap";
-        var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.sp_TaoTinBao
-            {loaiTinBao}, {tieuDe}, {noiDung}, {thoiGian}, {diaDiem},
-            {nguonTin}, {hoTen}, {sdt}, {uid}, {mucDoUuTien}, {pMa} OUTPUT", ct);
+        int maTinBao;
+        if (uid.HasValue && AccessControl.Can(AuthorizationPolicies.ResourceIncident, AuthorizationPolicies.ActionCreate))
+        {
+            var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.sp_TaoTinBao
+                {loaiTinBao}, {tieuDe}, {noiDung}, {thoiGian}, {diaDiem},
+                {nguonTin}, {hoTen}, {sdt}, {uid}, {mucDoUuTien}, {pMa} OUTPUT", ct);
 
-        if (pMa.Value is null or DBNull)
-            throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
+            if (pMa.Value is null or DBNull)
+                throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
+            maTinBao = Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            // SOS 1 chạm không cần đăng nhập: sp_TaoTinBao bắt buộc tài khoản có quyền INCIDENT:CREATE
+            // (NULL -> THROW 50403) nên khách vãng lai phải đi luồng thêm trực tiếp không gắn tài khoản.
+            maTinBao = await TinBaoService.InsertTinBaoKhongTaiKhoanAsync(db,
+                loaiTinBao, tieuDe, noiDung, thoiGian, diaDiem, hoTen, sdt, mucDoUuTien,
+                hasGps ? null : "Người báo không chia sẻ GPS - cần cán bộ trực ban phân công thủ công.", ct);
+        }
 
-        var maTinBao = Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
         var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
 
         if (nearest != null)

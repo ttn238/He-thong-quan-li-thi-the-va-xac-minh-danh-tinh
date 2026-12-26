@@ -31,7 +31,13 @@ export interface SubmitIncidentResult {
   thongBao: string;
   coQuanGanNhat?: string | null;
   khoangCachKm?: number | null;
-  coQuanTiepNhan?: { tenCoQuan?: string | null; khoangCachKm?: number | null } | null;
+  coQuanTiepNhan?: {
+    maCoQuan?: number;
+    tenDonVi?: string | null;
+    tenCoQuan?: string | null;
+    soDienThoai?: string | null;
+    khoangCachKm?: number | null;
+  } | null;
 }
 
 export interface SubmitEmergencyPayload {

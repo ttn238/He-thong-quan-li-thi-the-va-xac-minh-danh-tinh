@@ -327,7 +327,7 @@ public class IncidentController : ControllerBase
             var arrow = row.DoiTuongTacDong?.LastIndexOf(" -> ", StringComparison.Ordinal) ?? -1;
             if (arrow < 0) continue;
             var prefixLength = ("TinBao#" + maTin).Length;
-            var start = row.DoiTuongTacDong!.LastIndexOf(' ', arrow);
+            var start = arrow > 0 ? row.DoiTuongTacDong!.LastIndexOf(' ', arrow - 1) : -1;
             var from = start >= prefixLength ? row.DoiTuongTacDong[(start + 1)..arrow] : null;
             var to = row.DoiTuongTacDong[(arrow + 4)..].Trim();
             if (from != null && IsKnownStatus(to))
@@ -638,7 +638,10 @@ public class IncidentController : ControllerBase
         if (request == null)
             return BadRequest(new { message = "Dữ liệu tin báo khẩn cấp không hợp lệ." });
 
-        if (!GeoDistanceHelper.IsValidCoordinate(request.ViDo, request.KinhDo))
+        // Cho phép gửi SOS khi người dùng từ chối GPS (không có tọa độ); nếu có thì phải đủ & hợp lệ.
+        if (request.ViDo.HasValue != request.KinhDo.HasValue)
+            return BadRequest(new { message = "Cần gửi đủ cả Vĩ độ và Kinh độ, hoặc bỏ trống cả hai khi không có GPS." });
+        if (request.ViDo.HasValue && !GeoDistanceHelper.IsValidCoordinate(request.ViDo.Value, request.KinhDo!.Value))
             return BadRequest(new { message = "Tọa độ GPS không hợp lệ (Vĩ độ [-90, 90], Kinh độ [-180, 180])." });
 
         var dbToUse = _db ?? AppRuntime.NewDb();
@@ -651,10 +654,7 @@ public class IncidentController : ControllerBase
             int uploadedCount = 0;
             if (files is { Count: > 0 })
             {
-                var rootPath = AppRuntime.Config["Storage:RootPath"];
-                if (string.IsNullOrWhiteSpace(rootPath))
-                    rootPath = Path.Combine(AppContext.BaseDirectory, "storage");
-
+                var rootPath = ResolveSafeStorageRoot();
                 var targetDir = Path.Combine(rootPath, "emergency", result.MaTin);
                 Directory.CreateDirectory(targetDir);
 
@@ -669,8 +669,8 @@ public class IncidentController : ControllerBase
                         await file.CopyToAsync(fs, ct);
 
                     await dbToUse.Database.ExecuteSqlInterpolatedAsync($@"
-                        INSERT INTO dbo.TepTin (TenFile, DuongDan, LoaiFile, KichThuoc, MaTinBao)
-                        VALUES ({Path.GetFileName(file.FileName)}, {fullPath}, {file.ContentType}, {file.Length}, {result.MaTinBao})", ct);
+                        INSERT INTO dbo.TepTinBao (MaTinBao, TenTep, DuongDan, LoaiTep, KichThuoc, MaNguoiTaiLen)
+                        VALUES ({result.MaTinBao}, {Path.GetFileName(file.FileName)}, {fullPath}, {"Anh"}, {file.Length}, {AccessControl.UserId})", ct);
                     uploadedCount++;
                 }
             }
@@ -782,7 +782,7 @@ public class IncidentController : ControllerBase
 
                     await dbToUse.Database.ExecuteSqlInterpolatedAsync($"""
                         INSERT INTO dbo.TepTinBao (MaTinBao, TenTep, DuongDan, LoaiTep, KichThuoc, MaNguoiTaiLen)
-                        VALUES ({maTinBao}, {safeName}, {destPath}, {"HinhAnh"}, {file.Length}, NULL)
+                        VALUES ({maTinBao}, {safeName}, {destPath}, {"Anh"}, {file.Length}, NULL)
                         """);
                     uploadedCount++;
                 }
@@ -794,6 +794,27 @@ public class IncidentController : ControllerBase
         }
 
         return uploadedCount;
+    }
+
+    private static string ResolveSafeStorageRoot()
+    {
+        var configured = AppRuntime.Config["Storage:RootPath"];
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            try
+            {
+                var root = Path.GetPathRoot(configured);
+                if (string.IsNullOrEmpty(root) || Directory.Exists(root))
+                {
+                    Directory.CreateDirectory(configured);
+                    return configured;
+                }
+            }
+            catch { }
+        }
+        var fallback = Path.Combine(AppContext.BaseDirectory, "App_Data", "storage");
+        Directory.CreateDirectory(fallback);
+        return fallback;
     }
 
     private sealed class IncidentDetailRow

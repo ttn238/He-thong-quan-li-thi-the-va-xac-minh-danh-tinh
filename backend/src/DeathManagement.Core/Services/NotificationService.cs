@@ -112,13 +112,20 @@ public sealed class NotificationService(ApplicationDbContext db) : INotification
         var text = content.Trim();
         if (text.Length > 1000) text = text[..1000];
 
-        var userIds = await (
+        // Bảng VaiTro lưu TÊN tiếng Việt ("Công an / cán bộ xác minh"), không lưu mã kỹ thuật ("CONG_AN"),
+        // nên phải quy đổi tên -> mã bằng ResolveRoleCode rồi mới so khớp (lọc phía client).
+        var activeUsers = await (
             from u in db.Users.AsNoTracking()
             join r in db.Roles.AsNoTracking() on u.MaVaiTro equals r.MaVaiTro
-            where u.TrangThai == "HoatDong" && codes.Contains(r.TenVaiTro.ToUpper())
-            select u.MaTaiKhoan)
-            .Distinct()
+            where u.TrangThai == "HoatDong"
+            select new { u.MaTaiKhoan, r.TenVaiTro })
             .ToListAsync(ct);
+
+        var userIds = activeUsers
+            .Where(x => codes.Contains(Security.AuthorizationPolicies.ResolveRoleCode(x.TenVaiTro)))
+            .Select(x => x.MaTaiKhoan)
+            .Distinct()
+            .ToList();
 
         if (userIds.Count == 0) return 0;
 

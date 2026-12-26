@@ -159,6 +159,28 @@ public partial class FrmChiTietTinBao : Form
                 }
             }
 
+            // Nạp thêm tệp/ảnh từ TepTinBao (tin báo ẩn danh & SOS khẩn cấp lưu ảnh ở đây)
+            using (var cmdFile = conn.CreateCommand())
+            {
+                cmdFile.CommandText = "SELECT MaTep, TenTep, DuongDan, LoaiTep FROM dbo.TepTinBao WHERE MaTinBao = @id ORDER BY ThoiGianTaiLen DESC";
+                var p = cmdFile.CreateParameter();
+                p.ParameterName = "@id";
+                p.Value = _maTinBao;
+                cmdFile.Parameters.Add(p);
+
+                using var rf = await cmdFile.ExecuteReaderAsync();
+                while (await rf.ReadAsync())
+                {
+                    _detail.TepDinhKem.Add(new IncidentAttachmentDto
+                    {
+                        MaTep = rf.GetInt32(0),
+                        TenFile = rf.GetString(1),
+                        DuongDan = rf.GetString(2),
+                        LoaiTep = rf.GetString(3)
+                    });
+                }
+            }
+
             if (!IsDisposed) BindDetail();
         }
         catch (Exception ex)

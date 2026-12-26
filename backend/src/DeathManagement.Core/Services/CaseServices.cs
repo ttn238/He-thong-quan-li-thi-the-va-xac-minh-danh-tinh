@@ -16,6 +16,24 @@ public class TinBaoService(ApplicationDbContext db)
         AccessControl.Require(ResourceIncident, ActionConfirm);
         var uid = AccessControl.UserId!.Value;           // lấy từ token, không nhận từ UI
         await db.Database.ExecuteSqlInterpolatedAsync($"EXEC sp_XuLyTinBao {maTinBao}, {uid}, {quyetDinh}, {phanHoiNguoiBao}");
+
+        // Tự sinh thông báo cho tài khoản người gửi tin (nếu có và khác cán bộ đang xử lý).
+        try
+        {
+            var owner = await db.Database.SqlQuery<long?>(
+                $"SELECT MaTaiKhoanTiepNhan AS [Value] FROM dbo.TinBao WHERE MaTinBao = {maTinBao}")
+                .ToListAsync();
+            var ownerId = owner.FirstOrDefault();
+            if (ownerId is > 0 && ownerId != uid)
+            {
+                var parts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(quyetDinh)) parts.Add($"trạng thái mới: {quyetDinh}");
+                if (!string.IsNullOrWhiteSpace(phanHoiNguoiBao)) parts.Add($"phản hồi: {phanHoiNguoiBao.Trim()}");
+                await new NotificationService(db).CreateAsync(ownerId.Value,
+                    $"Tin báo {GuiTinBaoRequest.FormatMaTin(maTinBao)} đã được cập nhật ({string.Join("; ", parts)}).");
+            }
+        }
+        catch { /* thông báo là phụ, không chặn việc xử lý tin báo */ }
     }
 
     public async Task<int> GuiTinBaoAsync(GuiTinBaoRequest req)
@@ -41,7 +59,9 @@ public class TinBaoService(ApplicationDbContext db)
         if (pMa.Value is null or DBNull)
             throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
 
-        return Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
+        var maTinBao = Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
+        await NotifyNewIncidentAsync(maTinBao, req.TieuDe.Trim(), req.MucDoUuTien.Trim());
+        return maTinBao;
     }
 
     /// <summary>
@@ -60,17 +80,53 @@ public class TinBaoService(ApplicationDbContext db)
         var soDienThoai = req.AnDanh ? null : NormalizeOptional(req.SoDienThoaiNguoiBao);
         var ghiChu = NormalizeOptional(ghiChuXuLy);
 
-        var maTinBao = await db.Database.SqlQuery<int>($"""
+        var maTinBao = await InsertTinBaoKhongTaiKhoanAsync(db,
+            req.MaLoaiTinBao, req.TieuDe.Trim(), req.NoiDung.Trim(), req.ThoiGianXayRa,
+            diaDiem, hoTen, soDienThoai, req.MucDoUuTien.Trim(), ghiChu);
+
+        await NotifyNewIncidentAsync(maTinBao, req.TieuDe.Trim(), req.MucDoUuTien.Trim());
+        return maTinBao;
+    }
+
+    /// <summary>
+    /// Thêm tin báo không gắn tài khoản (khách vãng lai / SOS ẩn danh).
+    /// Bảng TinBao có trigger nên phải dùng OUTPUT ... INTO biến bảng, và không được
+    /// compose LINQ (SingleAsync) lên câu INSERT (EF sẽ bọc thành sub-query -> lỗi "non-composable SQL").
+    /// </summary>
+    public static async Task<int> InsertTinBaoKhongTaiKhoanAsync(
+        ApplicationDbContext db, int maLoaiTinBao, string tieuDe, string noiDung, DateTime thoiGianXayRa,
+        string diaDiem, string? hoTen, string? soDienThoai, string mucDoUuTien, string? ghiChuXuLy,
+        CancellationToken ct = default)
+    {
+        var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @ids TABLE (MaTinBao INT);
             INSERT INTO dbo.TinBao (
                 MaLoaiTinBao, TieuDe, NoiDung, ThoiGianXayRa, DiaDiem, NguonTin,
                 HoTenNguoiBao, SoDienThoaiNguoiBao, MaTaiKhoanTiepNhan, MucDoUuTien, GhiChuXuLy)
-            OUTPUT INSERTED.MaTinBao AS [Value]
+            OUTPUT INSERTED.MaTinBao INTO @ids (MaTinBao)
             VALUES (
-                {req.MaLoaiTinBao}, {req.TieuDe.Trim()}, {req.NoiDung.Trim()}, {req.ThoiGianXayRa},
-                {diaDiem}, N'NguoiDan', {hoTen}, {soDienThoai}, NULL, {req.MucDoUuTien.Trim()}, {ghiChu})
-            """).SingleAsync();
+                {maLoaiTinBao}, {tieuDe}, {noiDung}, {thoiGianXayRa},
+                {diaDiem}, N'NguoiDan', {hoTen}, {soDienThoai}, NULL, {mucDoUuTien}, {ghiChuXuLy});
+            SELECT TOP (1) {pMa} = MaTinBao FROM @ids;
+            """, ct);
 
-        return maTinBao;
+        if (pMa.Value is null or DBNull)
+            throw new InvalidOperationException("Không lấy được mã tin báo vừa tạo.");
+        return Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Tự sinh thông báo cho cán bộ khi có tin báo mới (không làm hỏng luồng chính nếu lỗi).</summary>
+    private async Task NotifyNewIncidentAsync(int maTinBao, string tieuDe, string mucDoUuTien)
+    {
+        try
+        {
+            var prefix = string.Equals(mucDoUuTien, "KhanCap", StringComparison.OrdinalIgnoreCase) ? "[KHẨN CẤP] " : "";
+            await new NotificationService(db).NotifyRolesAsync(
+                [RoleOfficer, RoleApprover],
+                $"{prefix}Tin báo mới {GuiTinBaoRequest.FormatMaTin(maTinBao)}: {tieuDe}");
+        }
+        catch { /* thông báo là phụ, không chặn việc tiếp nhận tin báo */ }
     }
 
     private static string? NormalizeOptional(string? value)

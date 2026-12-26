@@ -23,7 +23,7 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
 
   function acquireGps() {
     if (!('geolocation' in navigator)) {
-      setGpsStatus('Trình duyệt không hỗ trợ GPS. Hệ thống sẽ định tuyến mặc định.');
+      setGpsStatus('Trình duyệt không hỗ trợ GPS. Hãy nhập địa điểm bổ sung để cán bộ định vị.');
       return;
     }
     setGpsLoading(true);
@@ -38,7 +38,8 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
         setGpsLoading(false);
       },
       () => {
-        setGpsStatus('Không thể lấy GPS tự động. Bạn vẫn có thể chụp ảnh và gửi ngay.');
+        setCoords(null);
+        setGpsStatus('Không lấy được GPS (bị từ chối hoặc hết thời gian). Bạn vẫn có thể gửi ngay — hãy nhập địa điểm bổ sung để cán bộ định vị.');
         setGpsLoading(false);
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
@@ -184,9 +185,13 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                 <p className="text-[var(--noir-text)]">{result.thongBao}</p>
                 <div className="text-[var(--noir-brass)]">
                   Mã tra cứu: <strong>{result.maTin}</strong>
-                  {(result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat)
-                    ? ` · Cơ quan tiếp nhận: ${result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat}`
-                    : ''}
+                  {(() => {
+                    // Backend trả về coQuanTiepNhan.tenDonVi (NearestAgencyMatch); giữ tenCoQuan để tương thích.
+                    const agency = result.coQuanTiepNhan?.tenDonVi || result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat;
+                    return agency
+                      ? ` · Cơ quan tiếp nhận: ${agency}`
+                      : ' · Chưa có GPS: cán bộ trực ban sẽ phân công cơ quan xử lý.';
+                  })()}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link
