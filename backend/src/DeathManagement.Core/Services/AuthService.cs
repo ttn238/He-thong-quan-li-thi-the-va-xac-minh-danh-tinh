@@ -161,6 +161,127 @@ public class AuthService(ApplicationDbContext db) : IAuthService
             new LoginResponse(user.MaTaiKhoan, user.TenDangNhap, user.HoTen, citizenRole.TenVaiTro, null, AuthorizationPolicies.RoleCitizen, token));
     }
 
+    public async Task<(bool Success, int StatusCode, string Message, OtpRequestResultDto? Data)> RequestOtpAsync(OtpRequestDto req)
+    {
+        var identifier = !string.IsNullOrWhiteSpace(req.Cccd)
+            ? req.Cccd.Trim()
+            : (req.TenDangNhap ?? string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(identifier))
+            return (false, 400, "Vui lòng nhập số CCCD hoặc tên đăng nhập.", null);
+
+        var tk = await db.Users.Include(x => x.Role)
+            .FirstOrDefaultAsync(x =>
+                x.CCCD == identifier ||
+                x.TenDangNhap == identifier ||
+                x.SoDienThoai == identifier ||
+                x.Email == identifier);
+
+        if (tk is null)
+            return (false, 404, "Không tìm thấy tài khoản tương ứng với thông tin đã nhập.", null);
+
+        if (tk.TrangThai == "Khoa")
+            return (false, 423, ThongBaoKhoa, null);
+
+        if (tk.TrangThai == KhoaTam && tk.KhoaDenThoiDiem is DateTime den && den > DateTime.Now)
+            return (false, 423, ThongBaoKhoaTam(den, DateTime.Now), null);
+
+        var otp = OtpChallengeStore.IssueOtp(tk.MaTaiKhoan);
+        var masked = OtpChallengeStore.MaskPhone(tk.SoDienThoai);
+        await GhiNhatKyAsync(tk.MaTaiKhoan, $"Yeu cau OTP: {tk.TenDangNhap}");
+
+        var msg = $"Mã OTP 6 số (mô phỏng nội bộ: {otp}) đã được tạo cho SĐT {masked}, hiệu lực {OtpChallengeStore.OtpExpirySeconds} giây.";
+        return (true, 200, msg, new OtpRequestResultDto(masked, OtpChallengeStore.OtpExpirySeconds, msg, otp));
+    }
+
+    public async Task<(bool Success, int StatusCode, string Message, OtpVerifyResultDto? Data)> VerifyOtpAsync(OtpVerifyDto req)
+    {
+        var identifier = !string.IsNullOrWhiteSpace(req.Cccd)
+            ? req.Cccd.Trim()
+            : (req.TenDangNhap ?? string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(identifier))
+            return (false, 400, "Vui lòng nhập số CCCD hoặc tên đăng nhập.", null);
+
+        if (string.IsNullOrWhiteSpace(req.Otp) || req.Otp.Trim().Length != 6 || !req.Otp.Trim().All(char.IsDigit))
+            return (false, 400, "Mã OTP phải gồm đúng 6 chữ số.", null);
+
+        var tk = await db.Users.Include(x => x.Role)
+            .FirstOrDefaultAsync(x =>
+                x.CCCD == identifier ||
+                x.TenDangNhap == identifier ||
+                x.SoDienThoai == identifier ||
+                x.Email == identifier);
+
+        if (tk is null)
+            return (false, 404, "Không tìm thấy tài khoản tương ứng.", null);
+
+        if (tk.TrangThai == "Khoa")
+            return (false, 423, ThongBaoKhoa, null);
+
+        var (valid, err) = OtpChallengeStore.ValidateOtp(tk.MaTaiKhoan, req.Otp);
+        if (!valid)
+            return (false, 401, err, null);
+
+        var needSetPassword = string.Equals(req.Purpose, "set_password", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(req.Purpose, "forgot_password", StringComparison.OrdinalIgnoreCase)
+            || tk.LanDangNhapCuoi is null;
+
+        if (needSetPassword)
+        {
+            var tempToken = OtpChallengeStore.IssueTempToken(tk.MaTaiKhoan);
+            await GhiNhatKyAsync(tk.MaTaiKhoan, $"Xac thuc OTP dat mat khau: {tk.TenDangNhap}");
+            return (true, 200, "Xác thực OTP thành công. Vui lòng thiết lập mật khẩu mới.",
+                new OtpVerifyResultDto("set_password", tempToken, null, null));
+        }
+
+        tk.SoLanDangNhapSai = 0;
+        tk.KhoaDenThoiDiem = null;
+        tk.LanDangNhapCuoi = DateTime.Now;
+        await db.SaveChangesAsync();
+        await GhiNhatKyAsync(tk.MaTaiKhoan, $"Dang nhap OTP thanh cong: {tk.TenDangNhap}");
+
+        var roleCode = AuthorizationPolicies.ResolveRoleCode(tk.Role?.TenVaiTro);
+        var token = JwtTokenService.CreateToken(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, roleCode, tk.DonVi);
+        var userDto = new LoginResponse(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, tk.Role?.TenVaiTro ?? "", tk.DonVi, roleCode, token);
+        return (true, 200, "Đăng nhập bằng OTP thành công.",
+            new OtpVerifyResultDto("login", null, token, userDto));
+    }
+
+    public async Task<(bool Success, int StatusCode, string Message, LoginResponse? TaiKhoan)> SetPasswordWithTempTokenAsync(SetPasswordDto req)
+    {
+        if (string.IsNullOrWhiteSpace(req.TempToken))
+            return (false, 400, "Phiên đặt lại mật khẩu không hợp lệ.", null);
+
+        if (string.IsNullOrEmpty(req.MatKhauMoi) || req.MatKhauMoi.Length < 6)
+            return (false, 400, "Mật khẩu mới phải từ 6 ký tự trở lên.", null);
+
+        var uid = OtpChallengeStore.ConsumeTempToken(req.TempToken);
+        if (uid is null)
+            return (false, 401, "Phiên xác thực OTP đã hết hạn hoặc không hợp lệ. Vui lòng thực hiện lại.", null);
+
+        var tk = await db.Users.Include(x => x.Role).FirstOrDefaultAsync(x => x.MaTaiKhoan == uid.Value);
+        if (tk is null)
+            return (false, 404, "Không tìm thấy tài khoản.", null);
+
+        if (tk.TrangThai == "Khoa")
+            return (false, 423, ThongBaoKhoa, null);
+
+        tk.MatKhauHash = PasswordHasher.HashPassword(req.MatKhauMoi);
+        tk.SoLanDangNhapSai = 0;
+        tk.KhoaDenThoiDiem = null;
+        if (tk.TrangThai == KhoaTam) tk.TrangThai = HoatDong;
+        tk.LanDangNhapCuoi = DateTime.Now;
+        tk.NgayCapNhat = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+        await GhiNhatKyAsync(tk.MaTaiKhoan, $"Dat mat khau qua OTP: {tk.TenDangNhap}");
+
+        var roleCode = AuthorizationPolicies.ResolveRoleCode(tk.Role?.TenVaiTro);
+        var token = JwtTokenService.CreateToken(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, roleCode, tk.DonVi);
+        var dto = new LoginResponse(tk.MaTaiKhoan, tk.TenDangNhap, tk.HoTen, tk.Role?.TenVaiTro ?? "", tk.DonVi, roleCode, token);
+        return (true, 200, "Thiết lập mật khẩu thành công.", dto);
+    }
+
     public static (bool HopLe, string? ThongBao) KiemTraDonViHopLe(
         string roleCode, string? accountDonVi, string? requestDonVi)
     {

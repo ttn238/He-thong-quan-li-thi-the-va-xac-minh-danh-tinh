@@ -19,4 +19,13 @@ public interface IAuthService
 
     Task<(bool Success, string Message, LoginResponse? TaiKhoan)> DangKyCongDanAsync(
         RegisterCitizenRequest req);
+
+    Task<(bool Success, int StatusCode, string Message, OtpRequestResultDto? Data)> RequestOtpAsync(
+        OtpRequestDto req);
+
+    Task<(bool Success, int StatusCode, string Message, OtpVerifyResultDto? Data)> VerifyOtpAsync(
+        OtpVerifyDto req);
+
+    Task<(bool Success, int StatusCode, string Message, LoginResponse? TaiKhoan)> SetPasswordWithTempTokenAsync(
+        SetPasswordDto req);
 }
