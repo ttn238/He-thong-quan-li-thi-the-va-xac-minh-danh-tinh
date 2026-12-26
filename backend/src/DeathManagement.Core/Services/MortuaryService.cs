@@ -51,7 +51,7 @@ public class MortuaryService : IMortuaryService
 
         var tongSoNgan = statuses.Count;
         var soNganConTrong = statuses.Count(IsCompartmentAvailable);
-        var soNganDangDung = tongSoNgan - soNganConTrong;
+        var soNganDangDung = statuses.Count(x => x.DangChua > 0);
 
         var tongSoTu = statuses
             .Where(x => !string.IsNullOrWhiteSpace(x.Khu) && !string.IsNullOrWhiteSpace(x.Tu))

@@ -43,7 +43,7 @@ public class MissingPersonUpdateTests
             if (isOwnScope && currentUserId.HasValue)
                 q = q.Where(x => !x.MaNguoiTao.HasValue || x.MaNguoiTao == currentUserId.Value);
 
-            // Giới tính
+            // Giới tính 
             if (!string.IsNullOrWhiteSpace(filter.GioiTinh) &&
                 !filter.GioiTinh.Equals("TatCa", StringComparison.OrdinalIgnoreCase))
                 q = q.Where(x => x.GioiTinh == filter.GioiTinh.Trim());

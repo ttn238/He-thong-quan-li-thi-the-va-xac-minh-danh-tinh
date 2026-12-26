@@ -124,7 +124,7 @@ public class MortuaryOverviewTests
             Assert.Equal(4, overview.TongSoNgan);
             Assert.Equal(5, overview.TongSucChua);
             Assert.Equal(3, overview.SoLuongThiTheDangLuuGiu);
-            Assert.Equal(2, overview.SoNganDangDung);
+            Assert.Equal(3, overview.SoNganDangDung);
             Assert.Equal(2, overview.SoNganConTrong);
             Assert.Equal(2, overview.SoChoConTrong);
             Assert.Equal(60.0, overview.TiLeLapDay);

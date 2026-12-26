@@ -232,6 +232,12 @@ public class HandoverRepository : IHandoverRepository
                         LEFT JOIN dbo.v_ViTriHienTai vt ON vt.MaHoSoThiThe = c.MaHoSoThiThe
                         LEFT JOIN dbo.ViTriLuuTru v     ON v.MaViTri = vt.MaViTri
                         WHERE h.TrangThai = N'DaXacDinh'
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.BanGiao bg
+                              WHERE bg.MaXacMinh = c.MaXacMinh
+                                AND bg.TrangThai <> N'DaHuy'
+                          )
                         ORDER BY c.ThoiGianDuyet DESC, c.MaXacMinh DESC
                         """;
 
@@ -355,16 +361,38 @@ public class HandoverRepository : IHandoverRepository
             if (!wasOpen) await conn.OpenAsync();
             try
             {
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "dbo.sp_BuocBanGiao";
-                cmd.CommandType = CommandType.StoredProcedure;
+                await using var tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+                try
+                {
+                    using (var lockCmd = conn.CreateCommand())
+                    {
+                        lockCmd.Transaction = tx;
+                        lockCmd.CommandText = "SELECT TrangThai FROM dbo.BanGiao WITH (UPDLOCK, HOLDLOCK) WHERE MaBanGiao = @MaBanGiao";
+                        AddParam(lockCmd, "@MaBanGiao", maBanGiao);
+                        await lockCmd.ExecuteScalarAsync();
+                    }
 
-                AddParam(cmd, "@MaBanGiao", maBanGiao);
-                AddParam(cmd, "@MaTaiKhoan", maTaiKhoan);
-                AddParam(cmd, "@Buoc", buoc);
-                AddParam(cmd, "@DiaDiem", string.IsNullOrWhiteSpace(diaDiem) ? null : diaDiem.Trim());
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.Transaction = tx;
+                        cmd.CommandText = "dbo.sp_BuocBanGiao";
+                        cmd.CommandType = CommandType.StoredProcedure;
 
-                await cmd.ExecuteNonQueryAsync();
+                        AddParam(cmd, "@MaBanGiao", maBanGiao);
+                        AddParam(cmd, "@MaTaiKhoan", maTaiKhoan);
+                        AddParam(cmd, "@Buoc", buoc);
+                        AddParam(cmd, "@DiaDiem", string.IsNullOrWhiteSpace(diaDiem) ? null : diaDiem.Trim());
+
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+
+                    await tx.CommitAsync();
+                }
+                catch
+                {
+                    await tx.RollbackAsync();
+                    throw;
+                }
             }
             catch (SqlException ex)
             {
@@ -383,6 +411,7 @@ public class HandoverRepository : IHandoverRepository
         50404 => new KeyNotFoundException(ex.Message),
         50400 or 50302 or 50313 or 50314 or 50315 or 50316 => new InvalidOperationException(ex.Message),
         547 => new KeyNotFoundException($"Dữ liệu tham chiếu không tồn tại khi {contextAction} (kiểm tra Mã xác minh, Mã người thân, Mã người giao)."),
+        1205 => new InvalidOperationException($"Phiếu bàn giao đang được xử lý đồng thời bởi thao tác khác. Vui lòng tải lại và thử lại."),
         _ => new InvalidOperationException($"Không thể {contextAction}: {ex.Message}", ex)
     };
 

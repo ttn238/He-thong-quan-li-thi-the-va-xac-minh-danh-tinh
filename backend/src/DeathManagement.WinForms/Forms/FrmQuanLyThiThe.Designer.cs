@@ -97,6 +97,8 @@ public partial class FrmQuanLyThiThe
 
         // filters
         filters.AutoSize = true;
+        filters.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
+        filters.WrapContents = true;
         filters.SetFlowBreak(to, true);
         filters.BackColor = System.Drawing.Color.White;
         filters.Controls.Add(keyword);

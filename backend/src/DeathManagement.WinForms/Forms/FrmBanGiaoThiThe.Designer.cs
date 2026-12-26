@@ -178,6 +178,7 @@ public partial class FrmBanGiaoThiThe
         // 
         // actionCard
         // 
+        actionCard.AutoScroll = true;
         actionCard.BackColor = Color.White;
         actionCard.Controls.Add(_lblSelectedCase);
         actionCard.Controls.Add(lblRel);
@@ -450,6 +451,7 @@ public partial class FrmBanGiaoThiThe
         // 
         // filterBar
         // 
+        filterBar.AutoScroll = true;
         filterBar.BackColor = Color.White;
         filterBar.Controls.Add(lblSearch);
         filterBar.Controls.Add(_txtKeyword);

@@ -214,7 +214,11 @@ public partial class FrmThemSuaNguoiMatTich : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Không thể lưu hồ sơ: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            var detail = ex.GetBaseException().Message;
+            var msg = string.Equals(detail, ex.Message, StringComparison.Ordinal)
+                ? ex.Message
+                : $"{ex.Message}\nChi tiết: {detail}";
+            MessageBox.Show($"Không thể lưu hồ sơ: {msg}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {

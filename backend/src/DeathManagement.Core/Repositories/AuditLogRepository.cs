@@ -240,7 +240,7 @@ public class AuditLogRepository : IAuditLogRepository
                 using var r = await cmdLink.ExecuteReaderAsync();
                 if (await r.ReadAsync())
                 {
-                    if (!r.IsDBNull(0)) result.MaTinBao = r.GetInt64(0);
+                    if (!r.IsDBNull(0)) result.MaTinBao = Convert.ToInt64(r.GetValue(0));
                     result.TrangThaiHienTai = r.GetString(1);
                 }
             }
@@ -252,7 +252,7 @@ public class AuditLogRepository : IAuditLogRepository
                 using var r = await cmdLink.ExecuteReaderAsync();
                 if (await r.ReadAsync())
                 {
-                    result.MaHoSoThiThe = r.GetInt64(0);
+                    result.MaHoSoThiThe = Convert.ToInt64(r.GetValue(0));
                     result.TrangThaiHienTai = r.GetString(1);
                 }
             }

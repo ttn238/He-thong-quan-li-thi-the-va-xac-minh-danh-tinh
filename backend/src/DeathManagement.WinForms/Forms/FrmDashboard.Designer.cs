@@ -12,7 +12,7 @@ public partial class FrmDashboard
     private System.Windows.Forms.FlowLayoutPanel pnlNavList = null!;
     private System.Windows.Forms.Panel pnlSidebarFooter = null!;
     private System.Windows.Forms.Label lblSidebarFooter = null!;
-    private System.Windows.Forms.Panel pnlTopBar = null!;
+    private System.Windows.Forms.TableLayoutPanel pnlTopBar = null!;
     private System.Windows.Forms.Label lblPageTitle = null!;
     private System.Windows.Forms.FlowLayoutPanel flowUser = null!;
     private System.Windows.Forms.Button btnDangXuat = null!;
@@ -41,7 +41,7 @@ public partial class FrmDashboard
         pnlNavList = new System.Windows.Forms.FlowLayoutPanel();
         pnlSidebarFooter = new System.Windows.Forms.Panel();
         lblSidebarFooter = new System.Windows.Forms.Label();
-        pnlTopBar = new System.Windows.Forms.Panel();
+        pnlTopBar = new System.Windows.Forms.TableLayoutPanel();
         lblPageTitle = new System.Windows.Forms.Label();
         flowUser = new System.Windows.Forms.FlowLayoutPanel();
         btnDangXuat = new System.Windows.Forms.Button();
@@ -115,22 +115,29 @@ public partial class FrmDashboard
         lblSidebarFooter.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 
         // pnlTopBar
+        pnlTopBar.AutoSize = true;
+        pnlTopBar.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlTopBar.BackColor = System.Drawing.Color.White;
-        pnlTopBar.Controls.Add(lblPageTitle);
-        pnlTopBar.Controls.Add(flowUser);
+        pnlTopBar.ColumnCount = 2;
+        pnlTopBar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+        pnlTopBar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 75F));
+        pnlTopBar.RowCount = 1;
+        pnlTopBar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.AutoSize));
+        pnlTopBar.Controls.Add(lblPageTitle, 0, 0);
+        pnlTopBar.Controls.Add(flowUser, 1, 0);
         pnlTopBar.Dock = System.Windows.Forms.DockStyle.Top;
         pnlTopBar.Location = new System.Drawing.Point(264, 0);
         pnlTopBar.Name = "pnlTopBar";
-        pnlTopBar.Padding = new System.Windows.Forms.Padding(20, 0, 18, 0);
+        pnlTopBar.Padding = new System.Windows.Forms.Padding(20, 8, 18, 8);
         pnlTopBar.Size = new System.Drawing.Size(1136, 64);
         pnlTopBar.TabIndex = 1;
 
         lblPageTitle.AutoEllipsis = true;
-        lblPageTitle.AutoSize = true;
+        lblPageTitle.Dock = System.Windows.Forms.DockStyle.Fill;
         lblPageTitle.Font = new System.Drawing.Font("Segoe UI", 11.5F, System.Drawing.FontStyle.Bold);
         lblPageTitle.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        lblPageTitle.Location = new System.Drawing.Point(20, 19);
         lblPageTitle.Name = "lblPageTitle";
+        lblPageTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
         lblPageTitle.UseMnemonic = false;
 
         flowUser.AutoSize = true;
@@ -140,10 +147,10 @@ public partial class FrmDashboard
         flowUser.Controls.Add(btnDoiMatKhau);
         flowUser.Controls.Add(pnlUserBadge);
         flowUser.Controls.Add(lblDateTime);
-        flowUser.Dock = System.Windows.Forms.DockStyle.Right;
+        flowUser.Dock = System.Windows.Forms.DockStyle.Fill;
         flowUser.FlowDirection = System.Windows.Forms.FlowDirection.RightToLeft;
-        flowUser.Padding = new System.Windows.Forms.Padding(0, 13, 0, 0);
-        flowUser.WrapContents = false;
+        flowUser.Margin = new System.Windows.Forms.Padding(8, 0, 0, 0);
+        flowUser.WrapContents = true;
 
         btnDangXuat.AutoSize = true;
         btnDangXuat.BackColor = System.Drawing.Color.FromArgb(220, 38, 38);
@@ -152,7 +159,7 @@ public partial class FrmDashboard
         btnDangXuat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnDangXuat.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnDangXuat.ForeColor = System.Drawing.Color.White;
-        btnDangXuat.Margin = new System.Windows.Forms.Padding(8, 0, 0, 0);
+        btnDangXuat.Margin = new System.Windows.Forms.Padding(8, 0, 0, 6);
         btnDangXuat.MinimumSize = new System.Drawing.Size(102, 34);
         btnDangXuat.Name = "btnDangXuat";
         btnDangXuat.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
@@ -166,7 +173,7 @@ public partial class FrmDashboard
         btnDoiMatKhau.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         btnDoiMatKhau.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
         btnDoiMatKhau.ForeColor = System.Drawing.Color.FromArgb(15, 39, 68);
-        btnDoiMatKhau.Margin = new System.Windows.Forms.Padding(8, 0, 0, 0);
+        btnDoiMatKhau.Margin = new System.Windows.Forms.Padding(8, 0, 0, 6);
         btnDoiMatKhau.MinimumSize = new System.Drawing.Size(118, 34);
         btnDoiMatKhau.Name = "btnDoiMatKhau";
         btnDoiMatKhau.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
@@ -177,7 +184,7 @@ public partial class FrmDashboard
         pnlUserBadge.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
         pnlUserBadge.Controls.Add(lblUserName);
         pnlUserBadge.Controls.Add(lblUserRole);
-        pnlUserBadge.Margin = new System.Windows.Forms.Padding(14, 0, 8, 0);
+        pnlUserBadge.Margin = new System.Windows.Forms.Padding(14, 0, 8, 6);
         pnlUserBadge.Padding = new System.Windows.Forms.Padding(0, 0, 6, 0);
 
         lblUserName.AutoSize = true;

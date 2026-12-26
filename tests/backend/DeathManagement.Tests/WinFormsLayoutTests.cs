@@ -65,7 +65,6 @@ public class WinFormsLayoutTests
                         var content = form.Controls[0];
                         host.Controls.Add(content);
                         host.Show();
-                        if (form is FrmDashboard dashboard) CheckEmbeddedButtons(dashboard, host, errors);
                         foreach (var size in new[] { area.Size, new Size(1366, 768 - dpi / 2), new Size(1024, 536), new Size(1092, 574), new Size(1920, 1000), area.Size })
                         {
                             form.Size = size;
@@ -100,6 +99,11 @@ public class WinFormsLayoutTests
                                 }
                             }
                         }
+                        if (form is FrmDashboard dashboard)
+                        {
+                            CheckDashboardHeader(dashboard, host, errors);
+                            CheckEmbeddedButtons(dashboard, host, errors);
+                        }
                     }
                     catch (Exception e) { errors.Add(type.Name + " " + e.GetBaseException().Message); }
                 }
@@ -109,6 +113,49 @@ public class WinFormsLayoutTests
         thread.Start();
         Assert.True(thread.Join(TimeSpan.FromSeconds(60)));
         Assert.True(errors.Count == 0, string.Join("\n", errors.Distinct()));
+    }
+
+    private static void CheckDashboardHeader(FrmDashboard dashboard, Form host, List<string> errors)
+    {
+        T Field<T>(string name) => (T)typeof(FrmDashboard)
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(dashboard)!;
+
+        var title = Field<Label>("lblPageTitle");
+        var flow = Field<FlowLayoutPanel>("flowUser");
+        var topBar = Field<Control>("pnlTopBar");
+        var content = Field<Panel>("pnlContent");
+        var notification = Field<Button>("_btnThongBao");
+        Field<Label>("lblUserName").Text = "👤 Nguyễn Văn An";
+        Field<Label>("lblUserRole").Text = "Công an / cán bộ xác minh · Công an Quận 1";
+        Field<Label>("lblDateTime").Text = "24/12/2026 00:48";
+        foreach (var width in new[] { 1432, 1280, 1160, 1920, 1432 })
+        {
+            dashboard.ClientSize = host.ClientSize = new Size(width, 840);
+            foreach (var (page, bell) in new[]
+            {
+                ("Tổng quan hệ thống", "🔔 Thông báo (3)"),
+                ("Kho Hồ sơ Công dân (CCCD) & Đối chiếu", "🚨 KHẨN CẤP (100)")
+            })
+            {
+                title.Text = page;
+                notification.Text = bell;
+                var titleBounds = title.RectangleToScreen(title.ClientRectangle);
+                var headerBounds = topBar.RectangleToScreen(topBar.ClientRectangle);
+                foreach (Control item in flow.Controls)
+                {
+                    var bounds = flow.RectangleToScreen(item.Bounds);
+                    if (titleBounds.IntersectsWith(bounds) || !headerBounds.Contains(bounds))
+                        errors.Add($"Dashboard at {width}: '{page}' overlaps '{item.Text}', or the header clips it.");
+                }
+                if (titleBounds.Width == 0 || !headerBounds.Contains(titleBounds))
+                    errors.Add($"Dashboard at {width}: '{page}' has no space in the header.");
+                if (width == 1432 && page == "Tổng quan hệ thống" &&
+                    TextRenderer.MeasureText(title.Text, title.Font).Width > title.Width)
+                    errors.Add($"Dashboard at {width}: the overview title is truncated.");
+                if (topBar.Bottom > content.Top)
+                    errors.Add($"Dashboard at {width}: the header overlaps the page below.");
+            }
+        }
     }
 
     private static void CheckEmbeddedButtons(FrmDashboard dashboard, Form host, List<string> errors)
@@ -234,6 +281,51 @@ public class WinFormsLayoutTests
         pending.SetResult();
         first.GetAwaiter().GetResult();
         Assert.True(((Button)form.GetType().GetField("btnLamMoi", flags)!.GetValue(form)!).Enabled);
+    }
+
+    [Fact]
+    public void MissingPersonFormRelativesSectionIsNotOverlapped()
+    {
+        var errors = new List<string>();
+        var thread = new Thread(() =>
+        {
+            foreach (long? id in new long?[] { null, 1 })
+            {
+                using var form = new FrmThemSuaNguoiMatTich(id);
+                SkipDataLoads(form);
+                form.Show();
+                var chars = form.Controls.Find("_characteristicsControl", true).Single();
+                var grpRel = form.Controls.Find("grpRel", true).Single();
+                var flpRelInput = form.Controls.Find("flpRelInput", true).Single();
+                var dgvRelatives = form.Controls.Find("dgvRelatives", true).Single();
+                var btnAddRel = form.Controls.Find("btnAddRel", true).Single();
+
+                foreach (var size in new[] { new Size(820, 600), new Size(920, 780), new Size(1920, 1000) })
+                {
+                    form.Size = size;
+                    form.PerformLayout();
+                    var charBounds = chars.RectangleToScreen(chars.ClientRectangle);
+                    var relBounds = grpRel.RectangleToScreen(grpRel.ClientRectangle);
+                    var inputBounds = flpRelInput.RectangleToScreen(flpRelInput.ClientRectangle);
+                    var gridBounds = dgvRelatives.RectangleToScreen(dgvRelatives.ClientRectangle);
+                    var addBounds = btnAddRel.RectangleToScreen(btnAddRel.ClientRectangle);
+
+                    var mode = id.HasValue ? "Edit" : "Create";
+                    if (charBounds.IntersectsWith(relBounds))
+                        errors.Add($"{mode} {size}: _characteristicsControl {charBounds} overlaps grpRel {relBounds}");
+                    if (grpRel.Height < 140)
+                        errors.Add($"{mode} {size}: grpRel height too small ({grpRel.Height})");
+                    if (!flpRelInput.Visible || !btnAddRel.Visible || !dgvRelatives.Visible)
+                        errors.Add($"{mode} {size}: relatives controls not visible");
+                    if (charBounds.IntersectsWith(inputBounds) || charBounds.IntersectsWith(addBounds) || charBounds.IntersectsWith(gridBounds))
+                        errors.Add($"{mode} {size}: _characteristicsControl overlaps relatives input/grid");
+                }
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
+        Assert.True(errors.Count == 0, string.Join("\n", errors));
     }
 
     private static IEnumerable<Button> VisibleButtons(Control control, bool visitAllTabs = true) =>

@@ -511,6 +511,22 @@ public class BodyRepository(ApplicationDbContext db) : IBodyRepository
             });
         }
 
+        // Tránh hiển thị trùng 2 dòng (UPDATE từ trigger + DONG_HO_SO/MO_LAI_HO_SO) cho cùng 1 lần chuyển trạng thái
+        var explicitTransitions = result
+            .Where(x => x.HanhDong is "DONG_HO_SO" or "MO_LAI_HO_SO")
+            .ToList();
+
+        if (explicitTransitions.Count > 0)
+        {
+            result = result
+                .Where(x => !(x.HanhDong == "UPDATE"
+                    && string.IsNullOrWhiteSpace(x.LyDo)
+                    && explicitTransitions.Any(t =>
+                        string.Equals(t.TrangThaiMoi, x.TrangThaiMoi, StringComparison.Ordinal)
+                        && Math.Abs((t.ThoiGian - x.ThoiGian).TotalSeconds) <= 5)))
+                .ToList();
+        }
+
         return result;
     }
 
