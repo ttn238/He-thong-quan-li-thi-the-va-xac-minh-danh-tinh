@@ -126,25 +126,27 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Gửi tin báo khẩn cấp">
-          <div className="dossier-panel dossier-corners w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[var(--noir-surface)] p-4 sm:p-6 space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[var(--noir-border)] pb-3">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/75 p-3 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Gửi tin báo khẩn cấp">
+          <div className="dossier-panel dossier-corners w-full max-w-lg my-auto max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] flex flex-col bg-[var(--noir-surface)]">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--noir-border)] px-4 py-3 sm:px-5 sm:py-4 shrink-0">
               <div>
                 <div className="text-[11px] noir-mono font-bold uppercase tracking-widest text-[#B72C32]">
                   KÊNH KHẨN CẤP CÔNG KHAI
                 </div>
-                <h3 className="mt-1 text-lg font-extrabold uppercase text-[var(--noir-text)]">
+                <h3 className="mt-1 text-base sm:text-lg font-extrabold uppercase text-[var(--noir-text)]">
                   GỬI TIN KHẨN CẤP + GPS + ẢNH
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="border border-[var(--noir-border-hover)] px-2.5 py-1 text-xs noir-mono font-bold text-[var(--noir-muted)] hover:text-[var(--noir-text)]"
+                className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-2.5 py-1 text-xs noir-mono font-bold text-[var(--noir-text)] hover:border-[#B72C32] hover:bg-[#B72C32]/15 shrink-0"
               >
                 ĐÓNG
               </button>
             </div>
+
+            <div className="overflow-y-auto overflow-x-hidden px-4 py-3 sm:px-5 sm:py-4 space-y-3">
 
             <div className="grid grid-cols-2 gap-2">
               <a
@@ -168,7 +170,7 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                   type="button"
                   onClick={acquireGps}
                   disabled={gpsLoading}
-                  className="border border-[var(--noir-border-hover)] px-2 py-0.5 text-[11px] text-[var(--noir-text)]"
+                  className="border border-[var(--noir-border-hover)] bg-[var(--noir-surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--noir-text)] hover:border-[var(--noir-brass)] hover:text-[var(--noir-brass)] disabled:opacity-60 shrink-0"
                 >
                   {gpsLoading ? 'ĐANG LẤY...' : 'LẤY LẠI GPS'}
                 </button>
@@ -184,8 +186,8 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                 <p className="text-[var(--noir-text)]">{result.thongBao}</p>
                 <div className="text-[var(--noir-brass)]">
                   Mã tra cứu: <strong>{result.maTin}</strong>
-                  {(result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat)
-                    ? ` · Cơ quan tiếp nhận: ${result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat}`
+                  {(result.coQuanTiepNhan?.tenDonVi || result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat)
+                    ? ` · Cơ quan tiếp nhận: ${result.coQuanTiepNhan?.tenDonVi || result.coQuanTiepNhan?.tenCoQuan || result.coQuanGanNhat}`
                     : ''}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -199,7 +201,7 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                   <button
                     type="button"
                     onClick={() => setOpen(false)}
-                    className="border border-[var(--noir-border-hover)] px-3 py-2 text-xs font-bold uppercase text-[var(--noir-text)]"
+                    className="border border-[var(--noir-border-hover)] bg-[var(--noir-raised)] px-3 py-2 text-xs font-bold uppercase text-[var(--noir-text)] hover:bg-[var(--noir-surface)]"
                   >
                     ĐÓNG
                   </button>
@@ -291,6 +293,7 @@ export default function EmergencySosButton({ compact = false }: EmergencySosButt
                 </button>
               </div>
             )}
+            </div>
           </div>
         </div>
       )}

@@ -663,14 +663,16 @@ public class IncidentController : ControllerBase
                     if (file.Length <= 0 || !FileHelper.IsValidImageExtension(file.FileName))
                         continue;
 
-                    var safeName = $"{Guid.NewGuid():N}_{Path.GetFileName(file.FileName)}";
+                    var origName = Path.GetFileName(file.FileName);
+                    var safeName = $"{Guid.NewGuid():N}_{origName}";
                     var fullPath = Path.Combine(targetDir, safeName);
                     await using (var fs = System.IO.File.Create(fullPath))
                         await file.CopyToAsync(fs, ct);
 
+                    var uploaderId = AccessControl.UserId;
                     await dbToUse.Database.ExecuteSqlInterpolatedAsync($@"
-                        INSERT INTO dbo.TepTin (TenFile, DuongDan, LoaiFile, KichThuoc, MaTinBao)
-                        VALUES ({Path.GetFileName(file.FileName)}, {fullPath}, {file.ContentType}, {file.Length}, {result.MaTinBao})", ct);
+                        INSERT INTO dbo.TepTinBao (MaTinBao, TenTep, DuongDan, LoaiTep, KichThuoc, MaNguoiTaiLen)
+                        VALUES ({result.MaTinBao}, {origName}, {fullPath}, {("Anh")}, {file.Length}, {uploaderId})", ct);
                     uploadedCount++;
                 }
             }
@@ -782,7 +784,7 @@ public class IncidentController : ControllerBase
 
                     await dbToUse.Database.ExecuteSqlInterpolatedAsync($"""
                         INSERT INTO dbo.TepTinBao (MaTinBao, TenTep, DuongDan, LoaiTep, KichThuoc, MaNguoiTaiLen)
-                        VALUES ({maTinBao}, {safeName}, {destPath}, {"HinhAnh"}, {file.Length}, NULL)
+                        VALUES ({maTinBao}, {safeName}, {destPath}, {"Anh"}, {file.Length}, NULL)
                         """);
                     uploadedCount++;
                 }

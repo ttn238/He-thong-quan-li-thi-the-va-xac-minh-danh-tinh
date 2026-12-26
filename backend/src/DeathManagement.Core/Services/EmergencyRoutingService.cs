@@ -111,24 +111,48 @@ public sealed class EmergencyRoutingService(ApplicationDbContext db, INotificati
 
         var nguonTin = "NguoiDan";
         var mucDoUuTien = "KhanCap";
-        var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.sp_TaoTinBao
-            {loaiTinBao}, {tieuDe}, {noiDung}, {thoiGian}, {diaDiem},
-            {nguonTin}, {hoTen}, {sdt}, {uid}, {mucDoUuTien}, {pMa} OUTPUT", ct);
-
-        if (pMa.Value is null or DBNull)
-            throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
-
-        var maTinBao = Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
-        var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
-
-        if (nearest != null)
+        int maTinBao;
+        if (uid is > 0)
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($@"
-                UPDATE dbo.TinBao
-                SET MaCoQuanTiepNhan = {nearest.MaCoQuan}, MucDoUuTien = N'KhanCap'
-                WHERE MaTinBao = {maTinBao}", ct);
+            var pMa = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            await db.Database.ExecuteSqlInterpolatedAsync($@"EXEC dbo.sp_TaoTinBao
+                {loaiTinBao}, {tieuDe}, {noiDung}, {thoiGian}, {diaDiem},
+                {nguonTin}, {hoTen}, {sdt}, {uid}, {mucDoUuTien}, {pMa} OUTPUT", ct);
+
+            if (pMa.Value is null or DBNull)
+                throw new InvalidOperationException("Thủ tục tạo tin báo không trả về mã tin báo.");
+
+            maTinBao = Convert.ToInt32(pMa.Value, System.Globalization.CultureInfo.InvariantCulture);
+
+            if (nearest != null)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($@"
+                    UPDATE dbo.TinBao
+                    SET MaCoQuanTiepNhan = {nearest.MaCoQuan}, MucDoUuTien = N'KhanCap'
+                    WHERE MaTinBao = {maTinBao}", ct);
+            }
         }
+        else
+        {
+            var maCoQuan = nearest?.MaCoQuan;
+            var pOut = new SqlParameter("@MaTinBaoMoi", SqlDbType.Int) { Direction = ParameterDirection.Output };
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO dbo.TinBao (
+                    MaLoaiTinBao, TieuDe, NoiDung, ThoiGianXayRa, DiaDiem, NguonTin,
+                    HoTenNguoiBao, SoDienThoaiNguoiBao, MaTaiKhoanTiepNhan, MucDoUuTien, MaCoQuanTiepNhan)
+                VALUES (
+                    {loaiTinBao}, {tieuDe}, {noiDung}, {thoiGian}, {diaDiem}, {nguonTin},
+                    {hoTen}, {sdt}, NULL, {mucDoUuTien}, {maCoQuan});
+                SET {pOut} = CAST(SCOPE_IDENTITY() AS INT);
+                """, ct);
+
+            if (pOut.Value is null or DBNull)
+                throw new InvalidOperationException("Không thể tạo tin báo khẩn cấp mới.");
+
+            maTinBao = Convert.ToInt32(pOut.Value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        var maTin = GuiTinBaoRequest.FormatMaTin(maTinBao);
 
         var notifier = notificationService ?? new NotificationService(db);
         var agencyInfo = nearest != null

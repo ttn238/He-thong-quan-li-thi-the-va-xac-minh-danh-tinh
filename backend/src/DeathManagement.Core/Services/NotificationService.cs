@@ -1,3 +1,4 @@
+using DeathManagement.API.Common;
 using DeathManagement.API.Data;
 using DeathManagement.API.Entities;
 using DeathManagement.API.Services.Interfaces;
@@ -103,6 +104,15 @@ public sealed class NotificationService(ApplicationDbContext db) : INotification
         var codes = roleCodes
             .Where(c => !string.IsNullOrWhiteSpace(c))
             .Select(c => c.Trim().ToUpperInvariant())
+            .SelectMany(code => code switch
+            {
+                RoleConstants.Admin => new[] { code, RoleConstants.AdminName.ToUpperInvariant() },
+                RoleConstants.Officer => new[] { code, RoleConstants.OfficerName.ToUpperInvariant() },
+                RoleConstants.Approver => new[] { code, RoleConstants.ApproverName.ToUpperInvariant() },
+                RoleConstants.Morgue => new[] { code, RoleConstants.MorgueName.ToUpperInvariant() },
+                RoleConstants.Citizen => new[] { code, RoleConstants.CitizenName.ToUpperInvariant() },
+                _ => new[] { code }
+            })
             .Distinct()
             .ToList();
 
