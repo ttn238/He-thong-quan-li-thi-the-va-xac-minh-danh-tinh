@@ -79,6 +79,18 @@ BEGIN
                       JOIN XacMinh xm ON xm.MaDoiSanh = ds.MaDoiSanh AND xm.TrangThai = N'DaDuyet'
                       WHERE i.TrangThai = N'DongHoSo' AND d.TrangThai <> N'DongHoSo'
                         AND ds.MaHoSoMatTich = mt.MaHoSoMatTich);
+
+        UPDATE cd SET TrangThai = N'DaMat'
+        FROM HoSoCongDan cd
+        JOIN HoSoNguoiMatTich mt ON mt.HoTen = cd.HoTen AND mt.NgaySinh = cd.NgaySinh
+        WHERE cd.NgaySinh IS NOT NULL
+          AND EXISTS (SELECT 1
+                      FROM inserted i
+                      JOIN deleted d    ON d.MaHoSoThiThe = i.MaHoSoThiThe
+                      JOIN DoiSanh ds ON ds.MaHoSoThiThe = i.MaHoSoThiThe
+                      JOIN XacMinh xm ON xm.MaDoiSanh = ds.MaDoiSanh AND xm.TrangThai = N'DaDuyet' AND xm.KetQua = N'Khop'
+                      WHERE i.TrangThai = N'DongHoSo' AND d.TrangThai <> N'DongHoSo'
+                        AND ds.MaHoSoMatTich = mt.MaHoSoMatTich);
 END
 GO
 

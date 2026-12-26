@@ -1,7 +1,9 @@
+using DeathManagement.API.DTOs.Image;
 using DeathManagement.API.DTOs.Object;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using static DeathManagement.API.Security.AuthorizationPolicies;
 
 namespace DeathManagement.API.Forms;
@@ -95,6 +97,8 @@ public partial class FrmQuanLyDoVat : Form
             using var f = new FrmChiTietThiThe(item.MaHoSoThiThe);
             f.ShowDialog(this);
         };
+
+        btnAnhDoVat.Click += async (_, _) => await OpenItemImagesDialogAsync();
 
         btnSua.Visible = AccessControl.Can(ResourceObject, ActionUpdate);
         btnSua.Click += async (_, _) => await EditSelectedAsync();
@@ -321,6 +325,114 @@ public partial class FrmQuanLyDoVat : Form
         dlg.ShowDialog(owner);
         return saved;
     }
+
+    private async Task OpenItemImagesDialogAsync()
+    {
+        if (GetSelected() is not { } item) return;
+
+        using var dlg = new Form
+        {
+            Text = $"Hình ảnh đồ vật #{item.MaDoVat} — {item.Ten}",
+            ClientSize = new Size(680, 480),
+            StartPosition = FormStartPosition.CenterParent,
+            BackColor = Color.White,
+            Font = UITheme.FontRegular(9f)
+        };
+
+        var topBar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 46,
+            Padding = new Padding(12, 8, 12, 6),
+            BackColor = UITheme.Soft
+        };
+        var lblCount = new Label { AutoSize = true, Margin = new Padding(0, 6, 14, 0), Font = UITheme.FontBold(9f), ForeColor = UITheme.Navy };
+        var btnThemAnh = MakeButton("+ Thêm ảnh đồ vật", UITheme.Navy, Color.White, 150);
+        btnThemAnh.Visible = AccessControl.Can(ResourceObject, ActionUpdate) || AccessControl.Can(ResourceFile, ActionCreate);
+        topBar.Controls.Add(lblCount);
+        topBar.Controls.Add(btnThemAnh);
+
+        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 230 };
+        var lstImages = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.FixedSingle, DisplayMember = "Label" };
+        var pic = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
+        split.Panel1.Controls.Add(lstImages);
+        split.Panel2.Controls.Add(pic);
+
+        dlg.Controls.Add(split);
+        dlg.Controls.Add(topBar);
+
+        var tag = $"DOVAT#{item.MaDoVat}:";
+        async Task ReloadImagesAsync()
+        {
+            using var db = Program.NewDb();
+            var imgs = await db.Images.AsNoTracking()
+                .Where(x => x.MaHoSoThiThe == item.MaHoSoThiThe && x.LoaiHinhAnh == "DoVat" && x.MoTa != null && x.MoTa.StartsWith(tag))
+                .OrderByDescending(x => x.ThoiGianTaiLen)
+                .Select(x => new { x.MaHinhAnh, x.TenGoc, x.DuongDan, x.ThoiGianTaiLen })
+                .ToListAsync();
+
+            lstImages.Items.Clear();
+            foreach (var img in imgs)
+                lstImages.Items.Add(new ItemImageEntry(img.MaHinhAnh, img.DuongDan, $"{img.TenGoc} ({img.ThoiGianTaiLen:dd/MM HH:mm})"));
+            lblCount.Text = $"Số ảnh đính kèm: {imgs.Count}";
+            if (lstImages.Items.Count > 0) lstImages.SelectedIndex = 0;
+        }
+
+        lstImages.SelectedIndexChanged += (_, _) =>
+        {
+            var old = pic.Image;
+            pic.Image = null;
+            old?.Dispose();
+            if (lstImages.SelectedItem is not ItemImageEntry entry) return;
+            using var db = Program.NewDb();
+            var path = new ImageService(db).LayDuongDanVatLy(entry.DuongDan);
+            if (!File.Exists(path)) return;
+            using var fs = File.OpenRead(path);
+            using var ms = new MemoryStream();
+            fs.CopyTo(ms);
+            ms.Position = 0;
+            pic.Image = System.Drawing.Image.FromStream(ms);
+        };
+
+        btnThemAnh.Click += async (_, _) =>
+        {
+            using var ofd = new OpenFileDialog
+            {
+                Title = $"Chọn ảnh cho đồ vật {item.Ten}",
+                Filter = "Ảnh (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp"
+            };
+            if (ofd.ShowDialog(dlg) != DialogResult.OK) return;
+            try
+            {
+                btnThemAnh.Enabled = false;
+                using var db = Program.NewDb();
+                await new ImageService(db).TaiLenHinhAnhAsync(new UploadImageRequest
+                {
+                    FilePath = ofd.FileName,
+                    LoaiHinhAnh = "DoVat",
+                    MoTa = $"{tag} {item.Ten}",
+                    LaNhayCam = false,
+                    MaHoSoThiThe = item.MaHoSoThiThe,
+                    MaTaiKhoanTaiLen = AccessControl.UserId ?? 1
+                });
+                await ReloadImagesAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(dlg, $"Không thể tải ảnh đồ vật: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                btnThemAnh.Enabled = true;
+            }
+        };
+
+        dlg.FormClosed += (_, _) => { pic.Image?.Dispose(); pic.Image = null; };
+        dlg.Load += async (_, _) => await ReloadImagesAsync();
+        dlg.ShowDialog(this);
+    }
+
+    private sealed record ItemImageEntry(long Id, string DuongDan, string Label);
 
     private static Button MakeButton(string text, Color back, Color fore, int width)
     {

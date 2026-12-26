@@ -185,15 +185,15 @@ public class MissingPersonCharacteristicsTests
         });
         var service = new MissingPersonService(repo);
 
-        // 1. Citizen khác (id 99) không thể sửa hồ sơ của user 20
+        // 1. Citizen không thể sửa hồ sơ người mất tích (chỉ cán bộ chuyên trách mới được sửa)
         using (WithRole("99", AuthorizationPolicies.RoleCitizen))
         {
             await Assert.ThrowsAsync<ForbiddenException>(() =>
                 service.UpdateCharacteristicsAsync(1, new UpdateMissingPersonCharacteristicsRequest { ChieuCao = 160m }));
         }
 
-        // 2. Citizen chủ hồ sơ (id 20) sửa được hồ sơ đang mở
-        using (WithRole("20", AuthorizationPolicies.RoleCitizen))
+        // 2. Cán bộ Công an sửa được hồ sơ đang mở
+        using (WithRole("20", AuthorizationPolicies.RoleOfficer))
         {
             var updated = await service.UpdateCharacteristicsAsync(1, new UpdateMissingPersonCharacteristicsRequest
             {

@@ -207,6 +207,30 @@ public class MissingPersonRepository : IMissingPersonRepository
             var executionStrategy = db.Database.CreateExecutionStrategy();
             return await executionStrategy.ExecuteAsync(async () =>
             {
+                if (entity.NgaySinh.HasValue)
+                {
+                    var normalizedName = entity.HoTen.Trim().ToLower();
+                    var dob = entity.NgaySinh.Value.Date;
+
+                    var alreadyClosed = await db.MissingPersons.AsNoTracking().AnyAsync(m =>
+                        m.NgaySinh.HasValue &&
+                        m.NgaySinh.Value.Date == dob &&
+                        m.HoTen.ToLower() == normalizedName &&
+                        (m.TrangThai == MissingPerson.StatusDaTimThay ||
+                         m.TrangThai == MissingPerson.StatusDaXacDinh ||
+                         m.TrangThai == MissingPerson.StatusDaDong));
+                    if (alreadyClosed)
+                        throw new InvalidOperationException("Hồ sơ người này đã được xác minh/đóng hồ sơ, không thể thêm lại vào danh sách.");
+
+                    var isDeceasedCitizen = await db.Citizens.AsNoTracking().AnyAsync(c =>
+                        c.NgaySinh.HasValue &&
+                        c.NgaySinh.Value.Date == dob &&
+                        c.HoTen.ToLower() == normalizedName &&
+                        c.TrangThai == "DaMat");
+                    if (isDeceasedCitizen)
+                        throw new InvalidOperationException("Công dân này đã được ghi nhận qua đời (Đã mất), không thể thêm vào danh sách người mất tích.");
+                }
+
                 await using var transaction = await db.Database.BeginTransactionAsync();
                 try
                 {

@@ -196,18 +196,28 @@ public partial class FrmChiTietTinBao : Form
         {
             foreach (var att in _detail.TepDinhKem)
             {
-                var card = new Panel { Size = new Size(146, 148), Margin = new Padding(4), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
-                var pic = new PictureBox { Dock = DockStyle.Top, Height = 86, SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand };
-                if (File.Exists(att.DuongDan))
+                var resolvedPath = ResolveAttachmentPath(att.DuongDan);
+                var card = new Panel { Size = new Size(156, 152), Margin = new Padding(4), BorderStyle = BorderStyle.FixedSingle, BackColor = Color.White };
+                var pic = new PictureBox { Dock = DockStyle.Top, Height = 96, SizeMode = PictureBoxSizeMode.Zoom, Cursor = Cursors.Hand, BackColor = Color.FromArgb(248, 250, 252) };
+                if (resolvedPath != null && File.Exists(resolvedPath))
                 {
-                    try { pic.Image = Image.FromFile(att.DuongDan); } catch { /* ignore unreadable image */ }
+                    try
+                    {
+                        using var fs = File.OpenRead(resolvedPath);
+                        using var ms = new MemoryStream();
+                        fs.CopyTo(ms);
+                        ms.Position = 0;
+                        using var temp = Image.FromStream(ms);
+                        pic.Image = new Bitmap(temp);
+                    }
+                    catch { /* ignore unreadable image */ }
                 }
                 pic.Click += (_, _) =>
                 {
-                    if (File.Exists(att.DuongDan))
-                        Process.Start(new ProcessStartInfo(att.DuongDan) { UseShellExecute = true });
+                    if (resolvedPath != null && File.Exists(resolvedPath))
+                        Process.Start(new ProcessStartInfo(resolvedPath) { UseShellExecute = true });
                 };
-                var lbl = new Label { Text = att.TenFile, Dock = DockStyle.Fill, Font = MonoRegular(7.5f), TextAlign = ContentAlignment.MiddleCenter };
+                var lbl = new Label { Text = att.TenFile, Dock = DockStyle.Fill, Font = MonoRegular(7.5f), TextAlign = ContentAlignment.MiddleCenter, AutoEllipsis = true };
                 var btnAi = new Button
                 {
                     Text = "🤖 Phân tích AI",
@@ -221,7 +231,7 @@ public partial class FrmChiTietTinBao : Form
                 };
                 btnAi.FlatAppearance.BorderSize = 0;
                 btnAi.Visible = AccessControl.Can(ResourceAiResult, ActionView);
-                btnAi.Click += (_, _) => OpenAiAnalysisForImage(att.DuongDan);
+                btnAi.Click += (_, _) => OpenAiAnalysisForImage(resolvedPath ?? att.DuongDan);
                 card.Controls.Add(lbl);
                 card.Controls.Add(btnAi);
                 card.Controls.Add(pic);
@@ -284,6 +294,23 @@ public partial class FrmChiTietTinBao : Form
         {
             MessageBox.Show(this, $"Không thể chuyển tuyến trên: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static string? ResolveAttachmentPath(string? rawPath)
+    {
+        if (string.IsNullOrWhiteSpace(rawPath)) return null;
+        if (File.Exists(rawPath)) return rawPath;
+
+        var rel = rawPath.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar);
+        var root = AppRuntime.Config["Storage:RootPath"] ?? @"D:\DeathManagementStorage";
+        var candidates = new[]
+        {
+            Path.Combine(root, rel),
+            Path.Combine(root, "public", rel),
+            Path.Combine(root, "secure", rel),
+            Path.Combine(AppContext.BaseDirectory, rel)
+        };
+        return candidates.FirstOrDefault(File.Exists);
     }
 
     private void OpenAiAnalysisForImage(string filePath)

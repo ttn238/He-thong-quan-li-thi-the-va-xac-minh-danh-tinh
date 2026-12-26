@@ -154,7 +154,7 @@ public static class AuthorizationPolicies
         // ---------- NGUOI_DAN ----------
         Grant(RoleCitizen, ScopeOwn, ResourceIncident, V, C, U);
         Grant(RoleCitizen, ScopeOwn, ResourceFile, V, C);
-        Grant(RoleCitizen, ScopeOwn, ResourceMissingPerson, V, C, U);
+        Grant(RoleCitizen, ScopeOwn, ResourceMissingPerson, V);
 
         return m;
     }

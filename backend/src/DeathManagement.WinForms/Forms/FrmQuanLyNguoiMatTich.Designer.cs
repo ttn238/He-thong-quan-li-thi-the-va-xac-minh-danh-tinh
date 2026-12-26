@@ -34,6 +34,7 @@ public partial class FrmQuanLyNguoiMatTich
     private System.Windows.Forms.Button btnViewDetail = null!;
     private System.Windows.Forms.Button btnCreate = null!;
     private System.Windows.Forms.Button btnEdit = null!;
+    private System.Windows.Forms.Button btnDoiSanhNguoiLa = null!;
     private System.Windows.Forms.DataGridView grid = null!;
     private System.Windows.Forms.FlowLayoutPanel footer = null!;
     private System.Windows.Forms.Button btnPrevious = null!;
@@ -80,6 +81,7 @@ public partial class FrmQuanLyNguoiMatTich
         btnViewDetail = new System.Windows.Forms.Button();
         btnCreate = new System.Windows.Forms.Button();
         btnEdit = new System.Windows.Forms.Button();
+        btnDoiSanhNguoiLa = new System.Windows.Forms.Button();
         grid = new System.Windows.Forms.DataGridView();
         footer = new System.Windows.Forms.FlowLayoutPanel();
         btnPrevious = new System.Windows.Forms.Button();
@@ -279,6 +281,7 @@ public partial class FrmQuanLyNguoiMatTich
         row3.Controls.Add(btnViewDetail);
         row3.Controls.Add(btnCreate);
         row3.Controls.Add(btnEdit);
+        row3.Controls.Add(btnDoiSanhNguoiLa);
         row3.Dock = System.Windows.Forms.DockStyle.Fill;
         row3.Margin = new System.Windows.Forms.Padding(0);
         row3.Padding = new System.Windows.Forms.Padding(0, 2, 0, 2);
@@ -313,6 +316,16 @@ public partial class FrmQuanLyNguoiMatTich
         btnEdit.Padding = new System.Windows.Forms.Padding(8, 2, 8, 2);
         btnEdit.Text = "Sửa / Đặc điểm";
         btnEdit.UseVisualStyleBackColor = false;
+
+        btnDoiSanhNguoiLa.AutoSize = true;
+        btnDoiSanhNguoiLa.BackColor = System.Drawing.Color.FromArgb(15, 118, 110);
+        btnDoiSanhNguoiLa.Cursor = System.Windows.Forms.Cursors.Hand;
+        btnDoiSanhNguoiLa.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+        btnDoiSanhNguoiLa.ForeColor = System.Drawing.Color.White;
+        btnDoiSanhNguoiLa.Name = "btnDoiSanhNguoiLa";
+        btnDoiSanhNguoiLa.Padding = new System.Windows.Forms.Padding(8, 2, 8, 2);
+        btnDoiSanhNguoiLa.Text = "📷 Đối sánh ảnh người lạ";
+        btnDoiSanhNguoiLa.UseVisualStyleBackColor = false;
 
         // grid
         grid.AllowUserToAddRows = false;

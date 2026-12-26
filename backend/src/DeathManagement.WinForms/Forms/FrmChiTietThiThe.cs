@@ -22,6 +22,24 @@ public partial class FrmChiTietThiThe : Form
     private BodyDetailDto? _current;
     private bool _changed;
     private System.Drawing.Image? _previewBitmap;
+    private System.Drawing.Image? _thumbBitmap;
+    private readonly PictureBox picThumbChung = new()
+    {
+        Dock = DockStyle.Fill,
+        SizeMode = PictureBoxSizeMode.Zoom,
+        BorderStyle = BorderStyle.FixedSingle,
+        BackColor = UITheme.Soft,
+        Cursor = Cursors.Hand
+    };
+    private readonly Label lblThumbChung = new()
+    {
+        Dock = DockStyle.Bottom,
+        Height = 20,
+        TextAlign = ContentAlignment.MiddleCenter,
+        Font = UITheme.FontRegular(8f),
+        ForeColor = UITheme.Muted,
+        Text = "Chưa có ảnh"
+    };
 
     // ─────────────── Tab 1: State Machine + Thông tin cơ bản + Tin báo ───────────────
     private readonly ComboBox cboTrangThaiMoi = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, Margin = new Padding(0, 4, 8, 4) };
@@ -292,6 +310,8 @@ public partial class FrmChiTietThiThe : Form
         {
             _previewBitmap?.Dispose();
             _previewBitmap = null;
+            _thumbBitmap?.Dispose();
+            _thumbBitmap = null;
         };
         Shown += async (_, _) => await TaiDuLieuAsync();
     }
@@ -515,7 +535,13 @@ public partial class FrmChiTietThiThe : Form
         tbl.Controls.Add(pnlSave, 0, 3);
         tbl.SetColumnSpan(pnlSave, 4);
 
+        var pnlThumbChung = new Panel { Dock = DockStyle.Right, Width = 175, Padding = new Padding(10, 0, 0, 0), BackColor = Color.White };
+        picThumbChung.Click += (_, _) => { if (tabHinhAnh.Parent is TabControl tc) tc.SelectedTab = tabHinhAnh; };
+        pnlThumbChung.Controls.Add(picThumbChung);
+        pnlThumbChung.Controls.Add(lblThumbChung);
+
         grpInfo.Controls.Add(tbl);
+        grpInfo.Controls.Add(pnlThumbChung);
 
         // Group 3: Tin báo gốc
         var grpIncident = new GroupBox
@@ -1152,6 +1178,7 @@ public partial class FrmChiTietThiThe : Form
         btnPhanTichAI.Enabled = dto.HinhAnh.Count > 0;
         tabHinhAnh.Text = $"Hình ảnh ({dto.HinhAnh.Count})";
         HienThiXemTruocAnh();
+        CapNhatAnhDaiDienChung(dto);
 
         // 5. Tab 4: Lưu trữ & Lịch sử
         if (dto.ViTriHienTai != null)
@@ -1206,6 +1233,43 @@ public partial class FrmChiTietThiThe : Form
         {
             tabMain.TabPages.Remove(tabDoiSanh);
         }
+    }
+
+    private void CapNhatAnhDaiDienChung(BodyDetailDto dto)
+    {
+        var old = _thumbBitmap;
+        _thumbBitmap = null;
+        picThumbChung.Image = null;
+        old?.Dispose();
+
+        if (!dto.CoQuyenXemHinhAnh)
+        {
+            lblThumbChung.Text = "Ảnh được bảo vệ";
+            return;
+        }
+
+        var first = dto.HinhAnh.FirstOrDefault(x => x.DuongDan != "PRIVATE_PROTECTED_IMAGE");
+        if (first is null)
+        {
+            lblThumbChung.Text = dto.HinhAnh.Count > 0 ? "Ảnh được bảo vệ" : "Chưa có ảnh";
+            return;
+        }
+
+        lblThumbChung.Text = $"Ảnh ({dto.HinhAnh.Count}) · Bấm xem";
+        try
+        {
+            using var db = Program.NewDb();
+            var path = new ImageService(db).LayDuongDanVatLy(first.DuongDan);
+            if (!File.Exists(path)) return;
+            using var fs = File.OpenRead(path);
+            using var ms = new MemoryStream();
+            fs.CopyTo(ms);
+            ms.Position = 0;
+            using var temp = System.Drawing.Image.FromStream(ms);
+            _thumbBitmap = new Bitmap(temp);
+            picThumbChung.Image = _thumbBitmap;
+        }
+        catch { }
     }
 
     private void HienThiXemTruocAnh()

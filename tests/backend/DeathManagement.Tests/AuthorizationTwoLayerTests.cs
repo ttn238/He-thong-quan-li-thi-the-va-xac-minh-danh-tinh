@@ -110,12 +110,18 @@ public class AuthorizationTwoLayerTests
         AccessControl.PrincipalProvider = () => MakePrincipal("101", RoleCitizen);
         try
         {
-            // Chính chủ (101) được phép
-            AccessControl.RequireOwnerOrAll(ResourceMissingPerson, ActionUpdate, 101);
+            // Chính chủ (101) được phép trên Incident
+            AccessControl.RequireOwnerOrAll(ResourceIncident, ActionUpdate, 101);
 
             // Người khác (202) bị chặn 403 ForbiddenException
             Assert.Throws<ForbiddenException>(() =>
-                AccessControl.RequireOwnerOrAll(ResourceMissingPerson, ActionUpdate, 202));
+                AccessControl.RequireOwnerOrAll(ResourceIncident, ActionUpdate, 202));
+
+            // Công dân không được phép thêm/sửa trực tiếp hồ sơ người mất tích
+            Assert.Throws<ForbiddenException>(() =>
+                AccessControl.Require(ResourceMissingPerson, ActionCreate));
+            Assert.Throws<ForbiddenException>(() =>
+                AccessControl.Require(ResourceMissingPerson, ActionUpdate));
         }
         finally
         {

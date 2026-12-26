@@ -3,6 +3,7 @@ using DeathManagement.API.Entities;
 using DeathManagement.API.Security;
 using DeathManagement.API.Services;
 using DeathManagement.API.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeathManagement.API.Forms;
 
@@ -112,6 +113,7 @@ public partial class FrmQuanLyNguoiMatTich : Form
 
         btnCreate.Visible = AccessControl.Can(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionCreate);
         btnEdit.Visible = AccessControl.Can(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate);
+        btnDoiSanhNguoiLa.Click += async (_, _) => await CompareStrangerPhotoAsync();
     }
 
     private void AddGridColumn(string propertyName, string headerText, int minWidth)
@@ -248,6 +250,75 @@ public partial class FrmQuanLyNguoiMatTich : Form
 
         using var frm = new FrmChiTietNguoiMatTich(maHoSoMatTich);
         frm.ShowDialog(this);
+    }
+
+    private async Task CompareStrangerPhotoAsync()
+    {
+        if (grid.CurrentRow == null)
+        {
+            MessageBox.Show(this, "Vui lòng chọn một hồ sơ người mất tích cần đối sánh.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var cellValue = grid.CurrentRow.Cells["MaHoSoMatTich"]?.Value;
+        if (cellValue == null || !long.TryParse(cellValue.ToString(), out var maHoSoMatTich) || maHoSoMatTich <= 0)
+            return;
+
+        using var ofd = new OpenFileDialog
+        {
+            Title = "Chọn ảnh người lạ cần đối sánh",
+            Filter = "Ảnh (*.jpg;*.jpeg;*.png;*.webp)|*.jpg;*.jpeg;*.png;*.webp"
+        };
+        if (ofd.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        btnDoiSanhNguoiLa.Enabled = false;
+        try
+        {
+            using var db = Program.NewDb();
+            var portrait = await db.Images.AsNoTracking()
+                .Where(x => x.MaHoSoMatTich == maHoSoMatTich)
+                .OrderByDescending(x => x.ThoiGianTaiLen)
+                .FirstOrDefaultAsync();
+
+            if (portrait == null)
+            {
+                MessageBox.Show(this, "Hồ sơ người mất tích này chưa có ảnh chân dung để đối sánh.", "Thiếu ảnh hồ sơ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var imgSvc = new ImageService(db);
+            var targetPath = imgSvc.LayDuongDanVatLy(portrait.DuongDan);
+            if (!File.Exists(targetPath))
+            {
+                MessageBox.Show(this, "Không tìm thấy tệp ảnh chân dung của hồ sơ trên hệ thống lưu trữ.", "Lỗi tệp ảnh", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var strangerBytes = await File.ReadAllBytesAsync(ofd.FileName);
+            var targetBytes = await File.ReadAllBytesAsync(targetPath);
+            var result = await AiResultClient.CompareFacesAsync(
+                strangerBytes, Path.GetFileName(ofd.FileName),
+                targetBytes, Path.GetFileName(targetPath));
+
+            var icon = result.IsMatch ? MessageBoxIcon.Information : MessageBoxIcon.None;
+            var status = result.IsMatch ? "CÓ KHẢ NĂNG TRÙNG KHỚP" : "CHƯA KHỚP";
+            MessageBox.Show(this,
+                $"Kết quả đối sánh AI ({result.AdvisoryLabel}):\n" +
+                $"• Đánh giá: {status}\n" +
+                $"• Độ tương đồng: {result.SimilarityScore:0.0}%\n" +
+                $"• Độ tin cậy: {result.Confidence:0.0}%\n\n" +
+                $"{result.Disclaimer}",
+                "Kết quả đối sánh ảnh người lạ", MessageBoxButtons.OK, icon);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Không thể đối sánh ảnh: {ex.Message}", "Lỗi đối sánh AI", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            btnDoiSanhNguoiLa.Enabled = true;
+        }
     }
 
     private void ResetFilters()

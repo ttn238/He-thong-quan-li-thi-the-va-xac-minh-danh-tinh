@@ -1,3 +1,4 @@
+#nullable enable
 namespace DeathManagement.API.Forms;
 
 public partial class FrmHoSoCongDan
@@ -15,6 +16,9 @@ public partial class FrmHoSoCongDan
     private Label lblThiThe = null!;
     private ComboBox cboThiThe = null!;
     private Button btnDoiChieu = null!;
+    private Button btnThem = null!;
+    private Button btnSua = null!;
+    private Button btnXoa = null!;
     private Panel right = null!;
     private PictureBox picAnh = null!;
     private Panel detailBox = null!;
@@ -43,6 +47,9 @@ public partial class FrmHoSoCongDan
         lblThiThe = new Label();
         cboThiThe = new ComboBox();
         btnDoiChieu = new Button();
+        btnThem = new Button();
+        btnSua = new Button();
+        btnXoa = new Button();
         right = new Panel();
         picAnh = new PictureBox();
         detailBox = new Panel();
@@ -66,6 +73,7 @@ public partial class FrmHoSoCongDan
         top.WrapContents = true;
         top.AutoSize = true;
         top.SetFlowBreak(btnTim, true);
+        top.SetFlowBreak(btnDoiChieu, true);
         top.Controls.Add(lblTuKhoa);
         top.Controls.Add(txtSearch);
         top.Controls.Add(lblGioiTinh);
@@ -76,6 +84,9 @@ public partial class FrmHoSoCongDan
         top.Controls.Add(lblThiThe);
         top.Controls.Add(cboThiThe);
         top.Controls.Add(btnDoiChieu);
+        top.Controls.Add(btnThem);
+        top.Controls.Add(btnSua);
+        top.Controls.Add(btnXoa);
 
         lblTuKhoa.AutoSize = true; lblTuKhoa.Margin = new Padding(0, 6, 6, 0); lblTuKhoa.Text = "Từ khóa:";
         txtSearch.PlaceholderText = "Tìm CCCD, họ tên, quê quán, đặc điểm..."; txtSearch.Width = 260;
@@ -102,6 +113,30 @@ public partial class FrmHoSoCongDan
         btnDoiChieu.Margin = new Padding(6, 0, 0, 0);
         btnDoiChieu.Size = new Size(145, 30);
         btnDoiChieu.Text = "⚖️ Đối chiếu thi thể";
+
+        btnThem.BackColor = Color.FromArgb(22, 163, 74);
+        btnThem.FlatAppearance.BorderSize = 0;
+        btnThem.FlatStyle = FlatStyle.Flat;
+        btnThem.ForeColor = Color.White;
+        btnThem.Margin = new Padding(0, 6, 8, 0);
+        btnThem.Size = new Size(118, 30);
+        btnThem.Text = "+ Thêm CCCD";
+
+        btnSua.BackColor = Color.FromArgb(217, 119, 6);
+        btnSua.FlatAppearance.BorderSize = 0;
+        btnSua.FlatStyle = FlatStyle.Flat;
+        btnSua.ForeColor = Color.White;
+        btnSua.Margin = new Padding(0, 6, 8, 0);
+        btnSua.Size = new Size(110, 30);
+        btnSua.Text = "✏ Sửa CCCD";
+
+        btnXoa.BackColor = Color.FromArgb(220, 38, 38);
+        btnXoa.FlatAppearance.BorderSize = 0;
+        btnXoa.FlatStyle = FlatStyle.Flat;
+        btnXoa.ForeColor = Color.White;
+        btnXoa.Margin = new Padding(0, 6, 0, 0);
+        btnXoa.Size = new Size(110, 30);
+        btnXoa.Text = "🗑 Xóa CCCD";
 
         right.BackColor = Color.White;
         right.Dock = DockStyle.Right;

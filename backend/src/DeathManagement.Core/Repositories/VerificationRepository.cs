@@ -190,14 +190,31 @@ public class VerificationRepository : IVerificationRepository
                 """));
 
     public Task ApproveVerificationAsync(long maXacMinh, long maNguoiDuyet, string quyetDinh, string? yKien) =>
-        WithDbAsync(db =>
-            db.Database.ExecuteSqlInterpolatedAsync($"""
+        WithDbAsync(async db =>
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
                 EXEC dbo.sp_DuyetKetLuan
                     @MaXacMinh = {maXacMinh},
                     @MaNguoiDuyet = {maNguoiDuyet},
                     @QuyetDinh = {quyetDinh},
                     @YKien = {yKien}
-                """));
+                """);
+
+            if (string.Equals(quyetDinh, "Duyet", StringComparison.OrdinalIgnoreCase))
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE cd
+                       SET cd.TrangThai = N'DaMat'
+                    FROM HoSoCongDan cd
+                    JOIN HoSoNguoiMatTich mt ON mt.HoTen = cd.HoTen AND mt.NgaySinh = cd.NgaySinh
+                    JOIN DoiSanh ds ON ds.MaHoSoMatTich = mt.MaHoSoMatTich
+                    JOIN XacMinh xm ON xm.MaDoiSanh = ds.MaDoiSanh
+                    WHERE xm.MaXacMinh = {maXacMinh}
+                      AND xm.KetQua = N'Khop'
+                      AND cd.NgaySinh IS NOT NULL;
+                    """);
+            }
+        });
 
     public Task<VerificationHistoryDto> GetVerificationHistoryAsync(
         long? maHoSoThiThe = null,

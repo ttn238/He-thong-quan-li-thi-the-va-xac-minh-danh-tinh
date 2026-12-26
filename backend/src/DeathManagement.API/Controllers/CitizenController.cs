@@ -32,8 +32,51 @@ public class CitizenController(ICitizenService service) : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateCitizenRequest req)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        var created = await service.CreateAsync(req);
-        return CreatedAtAction(nameof(GetById), new { id = created.MaCongDan }, created);
+        try
+        {
+            var created = await service.CreateAsync(req);
+            return CreatedAtAction(nameof(GetById), new { id = created.MaCongDan }, created);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateCitizenRequest req)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        try
+        {
+            return Ok(await service.UpdateAsync(id, req));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id)
+    {
+        try
+        {
+            await service.DeleteAsync(id);
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPatch("{id:long}/status")]

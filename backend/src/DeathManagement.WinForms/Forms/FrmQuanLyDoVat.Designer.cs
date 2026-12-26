@@ -21,6 +21,7 @@ public partial class FrmQuanLyDoVat
     private System.Windows.Forms.Label lblStatus = null!;
     private System.Windows.Forms.FlowLayoutPanel flpActions = null!;
     private System.Windows.Forms.Button btnMoHoSo = null!;
+    private System.Windows.Forms.Button btnAnhDoVat = null!;
     private System.Windows.Forms.Button btnSua = null!;
     private System.Windows.Forms.Button btnXoa = null!;
 
@@ -51,6 +52,7 @@ public partial class FrmQuanLyDoVat
         lblStatus = new System.Windows.Forms.Label();
         flpActions = new System.Windows.Forms.FlowLayoutPanel();
         btnMoHoSo = new System.Windows.Forms.Button();
+        btnAnhDoVat = new System.Windows.Forms.Button();
         btnSua = new System.Windows.Forms.Button();
         btnXoa = new System.Windows.Forms.Button();
         pnlTop.SuspendLayout();
@@ -188,6 +190,7 @@ public partial class FrmQuanLyDoVat
         flpActions.AutoSize = true;
         flpActions.BackColor = System.Drawing.Color.Transparent;
         flpActions.Controls.Add(btnMoHoSo);
+        flpActions.Controls.Add(btnAnhDoVat);
         flpActions.Controls.Add(btnSua);
         flpActions.Controls.Add(btnXoa);
         flpActions.Dock = System.Windows.Forms.DockStyle.Right;
@@ -206,6 +209,18 @@ public partial class FrmQuanLyDoVat
         btnMoHoSo.Size = new System.Drawing.Size(155, 32);
         btnMoHoSo.Text = "Xem hồ sơ thi thể";
         btnMoHoSo.UseVisualStyleBackColor = false;
+
+        btnAnhDoVat.BackColor = System.Drawing.Color.FromArgb(15, 118, 110);
+        btnAnhDoVat.Cursor = System.Windows.Forms.Cursors.Hand;
+        btnAnhDoVat.FlatAppearance.BorderSize = 0;
+        btnAnhDoVat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+        btnAnhDoVat.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+        btnAnhDoVat.ForeColor = System.Drawing.Color.White;
+        btnAnhDoVat.Margin = new System.Windows.Forms.Padding(0, 0, 8, 0);
+        btnAnhDoVat.Name = "btnAnhDoVat";
+        btnAnhDoVat.Size = new System.Drawing.Size(130, 32);
+        btnAnhDoVat.Text = "📷 Ảnh đồ vật";
+        btnAnhDoVat.UseVisualStyleBackColor = false;
 
         btnSua.BackColor = System.Drawing.Color.FromArgb(15, 39, 68);
         btnSua.Cursor = System.Windows.Forms.Cursors.Hand;

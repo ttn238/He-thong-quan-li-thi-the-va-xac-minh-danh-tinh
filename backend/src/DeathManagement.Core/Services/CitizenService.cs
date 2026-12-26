@@ -101,6 +101,82 @@ public class CitizenService(ApplicationDbContext db) : ICitizenService
         return ToDto(entity);
     }
 
+    public async Task<CitizenProfileDto> UpdateAsync(long id, UpdateCitizenRequest req)
+    {
+        if (!string.Equals(
+            AccessControl.ScopeOf(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate),
+            AuthorizationPolicies.ScopeAll,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ForbiddenException(
+                "Chỉ cán bộ Công an có thẩm quyền mới được chỉnh sửa hồ sơ công dân.",
+                AuthorizationPolicies.ResourceMissingPerson,
+                AuthorizationPolicies.ActionUpdate);
+        }
+
+        var entity = await db.Citizens.FirstOrDefaultAsync(x => x.MaCongDan == id)
+            ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ công dân #{id}.");
+
+        var cccd = req.CCCD.Trim();
+        if (!string.Equals(entity.CCCD, cccd, StringComparison.Ordinal) &&
+            await db.Citizens.AnyAsync(x => x.CCCD == cccd && x.MaCongDan != id))
+        {
+            throw new InvalidOperationException($"Số CCCD '{cccd}' đã tồn tại ở hồ sơ công dân khác.");
+        }
+
+        var normalizedStatus = string.IsNullOrWhiteSpace(req.TrangThai)
+            ? entity.TrangThai
+            : req.TrangThai.Trim();
+        if (normalizedStatus is not ("HoatDong" or "MatTich" or "DaMat"))
+            throw new ArgumentException("Trạng thái công dân chỉ chấp nhận HoatDong, MatTich hoặc DaMat.");
+
+        entity.CCCD = cccd;
+        entity.HoTen = req.HoTen.Trim();
+        entity.NgaySinh = req.NgaySinh;
+        entity.GioiTinh = string.IsNullOrWhiteSpace(req.GioiTinh) ? null : req.GioiTinh.Trim();
+        entity.QueQuan = string.IsNullOrWhiteSpace(req.QueQuan) ? null : req.QueQuan.Trim();
+        entity.NoiThuongTru = string.IsNullOrWhiteSpace(req.NoiThuongTru) ? null : req.NoiThuongTru.Trim();
+        entity.ChieuCao = req.ChieuCao;
+        entity.NhomMau = string.IsNullOrWhiteSpace(req.NhomMau) ? null : req.NhomMau.Trim();
+        entity.DacDiemNhanDang = string.IsNullOrWhiteSpace(req.DacDiemNhanDang) ? null : req.DacDiemNhanDang.Trim();
+        entity.SoDienThoai = string.IsNullOrWhiteSpace(req.SoDienThoai) ? null : req.SoDienThoai.Trim();
+        entity.NguoiLienHeKhanCap = string.IsNullOrWhiteSpace(req.NguoiLienHeKhanCap) ? null : req.NguoiLienHeKhanCap.Trim();
+        entity.SDTLienHeKhanCap = string.IsNullOrWhiteSpace(req.SDTLienHeKhanCap) ? null : req.SDTLienHeKhanCap.Trim();
+        if (req.AnhChanDung is not null)
+            entity.AnhChanDung = string.IsNullOrWhiteSpace(req.AnhChanDung) ? null : req.AnhChanDung.Trim();
+        entity.TrangThai = normalizedStatus;
+
+        await db.SaveChangesAsync();
+        return ToDto(entity);
+    }
+
+    public async Task DeleteAsync(long id)
+    {
+        if (!string.Equals(
+            AccessControl.ScopeOf(AuthorizationPolicies.ResourceMissingPerson, AuthorizationPolicies.ActionUpdate),
+            AuthorizationPolicies.ScopeAll,
+            StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ForbiddenException(
+                "Chỉ cán bộ Công an có thẩm quyền mới được xóa hồ sơ công dân.",
+                AuthorizationPolicies.ResourceMissingPerson,
+                AuthorizationPolicies.ActionDelete);
+        }
+
+        var entity = await db.Citizens.FirstOrDefaultAsync(x => x.MaCongDan == id)
+            ?? throw new KeyNotFoundException($"Không tìm thấy hồ sơ công dân #{id}.");
+
+        var hasMissing = entity.NgaySinh.HasValue && await db.MissingPersons.AnyAsync(x =>
+            x.NgaySinh.HasValue &&
+            x.NgaySinh.Value.Date == entity.NgaySinh.Value.Date &&
+            x.HoTen.ToLower() == entity.HoTen.ToLower());
+        if (hasMissing)
+            throw new InvalidOperationException("Không thể xóa hồ sơ công dân này vì đang liên kết với hồ sơ người mất tích.");
+
+        db.Citizens.Remove(entity);
+        await db.SaveChangesAsync();
+    }
+
     public async Task<CitizenProfileDto> UpdateStatusAsync(long id, string trangThai)
     {
         AccessControl.RequireAny(
